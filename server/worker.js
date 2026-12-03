@@ -19,9 +19,9 @@ const MODELS = [
   {
     id: 'schnell',
     name: 'Blob Schnell',
-    description: 'Blitzschnelle Antworten für den Alltag · DeepSeek',
+    description: 'Blitzschnelle Antworten für den Alltag · Nemotron Lightning',
     provider: 'nvidia',
-    model: 'deepseek-ai/deepseek-v4.1-flash',
+    model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
   },
   {
     id: 'pro',
