@@ -54,6 +54,25 @@ const MODELS = [
   },
 ];
 
+// ---- Bilder erstellen ------------------------------------------
+// Ein festes Bild-Modell (NVIDIA, gleicher Key wie die Chat-Modelle)
+const IMAGE_MODEL = {
+  id: 'bild',
+  name: 'Blob Bild',
+  provider: 'nvidia',
+  model: 'black-forest-labs/flux-3-image-klein',
+  url: 'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux-3-image-klein',
+  promptHelper: 'schnell', // Chat-Modell, das die Beschreibung in einen guten (englischen) Bild-Prompt verwandelt
+};
+// Bildformate (Breite × Höhe, Vielfache von 16, höchstens ~1 Megapixel)
+const ASPECTS = {
+  '1:1': [1024, 1024],
+  '3:4': [896, 1152],
+  '4:3': [1152, 896],
+  '9:16': [768, 1344],
+  '16:9': [1344, 768],
+};
+
 // ---- Anbieter (alle OpenAI-kompatibel) --------------------------
 const PROVIDERS = {
   nvidia:     { url: 'https://integrate.api.nvidia.com/v1/chat/completions', key: 'NVIDIA_API_KEY',
@@ -87,7 +106,7 @@ export default {
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '86400',
-      'Access-Control-Expose-Headers': 'X-Blob-Model',
+      'Access-Control-Expose-Headers': 'X-Blob-Model, X-Blob-Prompt',
     };
     if (allowed) cors['Access-Control-Allow-Origin'] = '*';
 
@@ -102,7 +121,8 @@ export default {
 
     if (path === '/models' && request.method === 'GET') {
       const models = availableModels(env).map(({ id, name, description, vision }) => ({ id, name, description, vision: !!vision }));
-      return json({ models }, 200, cors);
+      const image = imageAvailable(env) ? { id: IMAGE_MODEL.id, name: IMAGE_MODEL.name, aspects: Object.keys(ASPECTS) } : null;
+      return json({ models, image }, 200, cors);
     }
 
     // Prüfseite: testet jedes Modell mit einer Mini-Anfrage
@@ -117,6 +137,10 @@ export default {
 
     if (path === '/chat' && request.method === 'POST') {
       return handleChat(request, env, cors);
+    }
+
+    if (path === '/image' && request.method === 'POST') {
+      return handleImage(request, env, cors);
     }
 
     return json({ error: 'Nicht gefunden.' }, 404, cors);
@@ -217,6 +241,17 @@ async function checkModels(env) {
       return { ...base, ok: false, problem: e.name === 'TimeoutError' ? 'Keine Antwort nach 30 Sekunden' : 'Anbieter nicht erreichbar' };
     }
   }));
+  if (imageAvailable(env)) {
+    const started = Date.now();
+    try {
+      const res = await generateImage(env, 'a small white gumdrop-shaped mascot with two dot eyes, simple flat illustration', 1024, 1024, 30000);
+      const ms = Date.now() - started;
+      if (res.ok) results.push({ id: IMAGE_MODEL.id, name: IMAGE_MODEL.name, model: IMAGE_MODEL.model, ok: true, ms });
+      else results.push({ id: IMAGE_MODEL.id, name: IMAGE_MODEL.name, model: IMAGE_MODEL.model, ok: false, status: res.status, problem: friendlyError(res.status), detail: (await res.text().catch(() => '')).slice(0, 300) });
+    } catch (e) {
+      results.push({ id: IMAGE_MODEL.id, name: IMAGE_MODEL.name, model: IMAGE_MODEL.model, ok: false, problem: e.name === 'TimeoutError' ? 'Keine Antwort nach 30 Sekunden' : 'Anbieter nicht erreichbar' });
+    }
+  }
   return { ok: results.every(r => r.ok), results };
 }
 
@@ -248,6 +283,115 @@ function originAllowed(origin, env) {
   return list.includes(origin === null ? 'null' : origin);
 }
 
+/* ---------------- Bilder erstellen ---------------- */
+function imageAvailable(env) { return !!env[PROVIDERS[IMAGE_MODEL.provider].key]; }
+
+// Beschreibung (z. B. auf Deutsch) → ausführlicher englischer Bild-Prompt
+async function improvePrompt(env, text, previous) {
+  const helper = MODELS.find(m => m.id === IMAGE_MODEL.promptHelper);
+  const provider = helper && PROVIDERS[helper.provider];
+  if (!provider || !env[provider.key]) return text;
+  const system = 'You write prompts for an image generation model. Turn the user\'s request (any language) into ONE English prompt. ' +
+    'Keep everything the user asked for and add helpful visual details (subject, style, colors, lighting, composition). ' +
+    'If the user wants text shown in the image, keep that text exactly as written, in quotes. ' +
+    'The app is used by students: keep it suitable for school. ' +
+    'Answer with the prompt only: no preamble, no quotes around it, at most 90 words.';
+  const user = previous
+    ? 'Previous image prompt: ' + previous + '\nThe new request may change that image (if it clearly refers to it) or ask for something new.\nNew request: ' + text
+    : text;
+  try {
+    const res = await fetch(provider.url, {
+      method: 'POST',
+      signal: AbortSignal.timeout(12000),
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + env[provider.key] },
+      body: JSON.stringify({
+        model: helper.model, stream: false, max_tokens: 400, temperature: 0.6,
+        messages: [{ role: 'system', content: '/no_think\n' + system }, { role: 'user', content: user }],
+        chat_template_kwargs: { enable_thinking: false, thinking: false },
+      }),
+    });
+    if (!res.ok) return text;
+    const j = await res.json();
+    const out = String(j.choices?.[0]?.message?.content || '')
+      .replace(/<think>[\s\S]*?<\/think>/g, '').replace(/<think>[\s\S]*$/, '')
+      .trim().replace(/^["'„“]+|["'“”]+$/g, '').trim();
+    return out && out.length < 1500 ? out : text;
+  } catch (_) {
+    return text;
+  }
+}
+
+// Fragt das Bild-Modell an. Lehnt es Felder ab, wird es mit weniger Feldern erneut versucht.
+async function generateImage(env, prompt, width, height, timeout = 60000) {
+  const key = env[PROVIDERS[IMAGE_MODEL.provider].key];
+  const seed = Math.floor(Math.random() * 2147483647);
+  const bodies = [
+    { prompt, width, height, seed },
+    { prompt, width, height },
+    { prompt },
+  ];
+  const deadline = Date.now() + timeout;
+  let res;
+  for (const body of bodies) {
+    res = await fetch(IMAGE_MODEL.url, {
+      method: 'POST',
+      signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now())),
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify(body),
+    });
+    if (res.status === 503 || res.status === 502) {
+      await new Promise(r => setTimeout(r, 1500));
+      res = await fetch(IMAGE_MODEL.url, {
+        method: 'POST',
+        signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now())),
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': 'Bearer ' + key },
+        body: JSON.stringify(body),
+      });
+    }
+    if (res.status !== 422 && res.status !== 400) break;
+  }
+  // Manche NVIDIA-Endpunkte arbeiten asynchron: 202 + Request-ID → nachfragen, bis das Bild fertig ist
+  while (res.status === 202 && Date.now() < deadline) {
+    const reqId = res.headers.get('NVCF-REQID');
+    if (!reqId) break;
+    await new Promise(r => setTimeout(r, 1000));
+    res = await fetch('https://api.nvcf.nvidia.com/v2/nvcf/pexec/status/' + reqId, {
+      signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now())),
+      headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + key },
+    });
+  }
+  return res;
+}
+
+async function handleImage(request, env, cors) {
+  if (!imageAvailable(env)) return json({ error: 'Bilder erstellen ist gerade nicht verfügbar.' }, 400, cors);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: 'Ungültige Anfrage.' }, 400, cors); }
+  const text = typeof body?.prompt === 'string' ? body.prompt.trim().slice(0, 1500) : '';
+  if (!text) return json({ error: 'Beschreib kurz, was auf dem Bild sein soll.' }, 400, cors);
+  const previous = typeof body.previous === 'string' ? body.previous.slice(0, 1500) : '';
+  const [width, height] = ASPECTS[body.aspect] || ASPECTS['1:1'];
+
+  const prompt = await improvePrompt(env, text, previous);
+  let res;
+  try {
+    res = await generateImage(env, prompt.slice(0, 2000), width, height);
+  } catch (e) {
+    return json({ error: e.name === 'TimeoutError' ? 'Das Bild hat zu lange gedauert. Versuch es gleich nochmal.' : 'Der Bild-Anbieter ist gerade nicht erreichbar.' }, 504, cors);
+  }
+  if (!res.ok || res.status === 202) {
+    const detail = await res.text().catch(() => '');
+    console.log('Bild-Fehler', res.status, detail.slice(0, 500));
+    return json({ error: friendlyError(res.status) }, res.status === 202 ? 504 : res.status, cors);
+  }
+  // Das Bild wird unverändert durchgereicht (spart Rechenzeit) – die App liest es aus.
+  return new Response(res.body, {
+    status: 200,
+    headers: { ...cors, 'Content-Type': 'application/json', 'X-Blob-Model': encodeURIComponent(IMAGE_MODEL.name), 'X-Blob-Prompt': encodeURIComponent(prompt.slice(0, 1500)) },
+  });
+}
+
+/* ---------------- Chat-Nachrichten prüfen ---------------- */
 const RE_IMAGE = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 
 // Inhalt einer Nachricht prüfen: Text oder Liste aus Text- und Bild-Teilen

@@ -77,3 +77,11 @@ Mit dem **+** im Eingabefeld kannst du Fotos anhängen: Arbeitsblätter, Tafelbi
 - Bilder werden in der App verkleinert, bevor sie gesendet werden.
 - Sobald ein Bild im Chat ist, antwortet automatisch das Modell mit `vision: true` in `MODELS`, also **Blob Vision**.
 - Gespeichert werden nur kleine Vorschaubilder, und zwar nur lokal auf dem Gerät.
+
+## Bilder erstellen
+Tippe im Eingabefeld auf **Bild** (oder links auf **Bilder**) und beschreibe, was Blob malen soll. Daneben wählst du das Format: 1:1, 3:4, 4:3, 9:16 oder 16:9. Auch ohne den Knopf klappt es mit Sätzen wie „Mal mir ein Bild von …“.
+
+- Modell: **Blob Bild** (`black-forest-labs/flux-3-image-klein` bei NVIDIA). Das steht in `IMAGE_MODEL` in `server/worker.js` und nutzt denselben `NVIDIA_API_KEY`.
+- Der Server macht aus deiner Beschreibung zuerst mit Blob Schnell einen ausführlichen englischen Bild-Prompt. Das gibt bessere Bilder.
+- „Mach es blauer“ o. Ä. bezieht sich auf das letzte Bild im Chat.
+- `/check` testet auch das Bild-Modell (erstellt dafür ein Testbild).
