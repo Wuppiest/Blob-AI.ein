@@ -52,6 +52,7 @@ input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 ::selection{background:rgba(60,207,176,.28)}
 svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none !important}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* Scrollbars */
@@ -174,6 +175,23 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .popover.open{opacity:1;transform:none;pointer-events:auto}
 .model-menu{top:calc(100% - 4px);left:12px;width:min(340px,calc(100vw - 24px))}
 .app:not(.sb-collapsed) .model-menu{left:12px}
+.effort-btn{
+  display:flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 12px;border-radius:10px;
+  font-size:14px;font-weight:500;color:var(--text-2);transition:background .15s,color .15s;
+}
+.effort-btn:hover,.effort-btn[aria-expanded="true"]{background:var(--surface-2);color:var(--text)}
+.effort-btn .eb-label{color:var(--text-3);font-weight:500}
+.effort-btn .eb-value{color:var(--text)}
+.effort-btn > svg.i{width:16px;height:16px;color:var(--text-3);transition:transform .2s}
+.effort-btn[aria-expanded="true"] > svg.i{transform:rotate(180deg)}
+.effort-menu{top:calc(100% - 4px);right:12px;width:min(320px,calc(100vw - 24px));transform-origin:top right}
+.bars{display:inline-flex;align-items:flex-end;gap:2px;height:14px;flex:none}
+.bars i{width:3px;border-radius:1px;background:var(--surface-3)}
+.bars i:nth-child(1){height:5px}.bars i:nth-child(2){height:8px}.bars i:nth-child(3){height:11px}.bars i:nth-child(4){height:14px}
+.bars[data-level="1"] i:nth-child(-n+1),.bars[data-level="2"] i:nth-child(-n+2),
+.bars[data-level="3"] i:nth-child(-n+3),.bars[data-level="4"] i:nth-child(-n+4){background:var(--text)}
+.model-opt .bars{margin-top:3px}
+.effort-tag{color:var(--text-3)}
 .menu-title{font-size:12px;color:var(--text-3);font-weight:600;padding:8px 10px 6px;letter-spacing:.02em}
 .model-opt{
   display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px;border-radius:10px;text-align:left;transition:background .12s;
@@ -427,6 +445,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   .chip{width:34px;padding:0;justify-content:center}
   .disclaimer{font-size:11px;margin-top:6px}
   .model-btn .sub{display:none}
+  .effort-btn{padding:0 8px;gap:6px}
+  .effort-btn .eb-label{display:none}
 }
 
 @media (prefers-reduced-motion: reduce){
@@ -528,6 +548,15 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       </div>
 
       <div class="spacer"></div>
+      <button class="effort-btn" id="effortBtn" aria-haspopup="listbox" aria-expanded="false" title="Aufwand der Antwort">
+        <span class="bars" id="effortBars" data-level="2"><i></i><i></i><i></i><i></i></span>
+        <span class="eb-label">Aufwand:</span><span class="eb-value" id="effortValue">Normal</span>
+        <svg class="i"><use href="#i-chev"/></svg>
+      </button>
+      <div class="popover effort-menu" id="effortMenu" role="listbox" aria-label="Aufwand wählen">
+        <div class="menu-title">Aufwand</div>
+        <div id="effortList"></div>
+      </div>
       <button class="icon-btn tb-mobile-only" id="newChatBtn3" aria-label="Neuer Chat"><svg class="i"><use href="#i-new"/></svg></button>
     </header>
 
@@ -623,6 +652,28 @@ const BLOB_CONFIG = {
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
     'Antworte standardmäßig auf Deutsch, klar strukturiert und leicht verständlich. ' +
     'Erkläre Lernstoff Schritt für Schritt und nutze Markdown (Überschriften, Listen, Tabellen, Code) wo es hilft.',
+};
+
+// Aufwand: steuert, wie ausführlich und gründlich Blob antwortet
+const EFFORTS = [
+  { id: 'gering', name: 'Gering', level: 1, description: 'Kurze, schnelle Antworten',
+    prompt: 'Aufwand: GERING. Antworte so kurz wie möglich: direkt die Antwort in 1–3 Sätzen oder einer sehr kurzen Liste. ' +
+            'Keine Einleitung, keine Wiederholung der Frage, keine Zusatzinfos, außer der Nutzer fragt ausdrücklich danach.' },
+  { id: 'normal', name: 'Normal', level: 2, description: 'Ausgewogen für den Alltag', prompt: '' },
+  { id: 'hoch', name: 'Hoch', level: 3, description: 'Gründliche Erklärungen für komplexere Fragen',
+    prompt: 'Aufwand: HOCH. Nimm dir Zeit für eine gründliche Antwort. Denke Schritt für Schritt, erkläre Zusammenhänge und das Warum, ' +
+            'nutze passende Beispiele und strukturiere mit Überschriften und Listen. Prüfe Rechnungen und Fakten sorgfältig, ' +
+            'bevor du antwortest, und schließe mit einer kurzen Zusammenfassung.' },
+  { id: 'ultra', name: 'Ultra', level: 4, description: 'Maximale Gründlichkeit für die schwersten Aufgaben',
+    prompt: 'Aufwand: ULTRA. Das ist eine sehr anspruchsvolle Aufgabe – arbeite maximal gründlich. Zerlege das Problem in Teilschritte ' +
+            'und löse jeden Schritt nachvollziehbar. Prüfe Zwischenergebnisse und dein Endergebnis kritisch auf Fehler, betrachte ' +
+            'Sonderfälle und, wo sinnvoll, alternative Lösungswege. Erkläre so, dass man alles vollständig verstehen und selbst ' +
+            'nachvollziehen kann. Schließe mit dem klaren Ergebnis und einer Zusammenfassung der wichtigsten Punkte.' },
+];
+const getEffort = (id) => EFFORTS.find(e => e.id === id) || EFFORTS[1];
+const systemPromptFor = (effortId) => {
+  const e = getEffort(effortId);
+  return BLOB_CONFIG.systemPrompt + (e.prompt ? '\n\n' + e.prompt : '');
 };
 
 const DEMO_MODEL = { id: 'demo', name: 'Blob Demo', badge: 'Demo', description: 'Testmodus ohne KI – zeigt nur das Interface', provider: 'demo' };
@@ -896,6 +947,7 @@ const state = {
   chats: Array.isArray(stored.chats) ? stored.chats : [],
   activeId: null,
   model: stored.model || '',
+  effort: getEffort(stored.effort).id,
   settings: Object.assign({ name: '', enterToSend: !isTouch }, stored.settings || {}),
   sidebarCollapsed: !!stored.sidebarCollapsed,
   generating: false,
@@ -908,7 +960,7 @@ state.chats.forEach(c => c.messages.forEach(m => { if (m.pending) { m.pending = 
 function save() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify({
-      chats: state.chats, model: state.model, settings: state.settings, sidebarCollapsed: state.sidebarCollapsed,
+      chats: state.chats, model: state.model, effort: state.effort, settings: state.settings, sidebarCollapsed: state.sidebarCollapsed,
     }));
   } catch (_) {}
 }
@@ -1108,14 +1160,47 @@ $('#modelList').addEventListener('click', (e) => {
   toast(getModel(state.model).name + ' ausgewählt');
 });
 
+/* Aufwand-Auswahl */
+const effortBtn = $('#effortBtn'), effortMenu = $('#effortMenu');
+const barsHTML = (level) => '<span class="bars" data-level="' + level + '"><i></i><i></i><i></i><i></i></span>';
+function renderEffortButton() {
+  const e = getEffort(state.effort);
+  $('#effortValue').textContent = e.name;
+  $('#effortBars').dataset.level = e.level;
+}
+function renderEffortList() {
+  $('#effortList').innerHTML = EFFORTS.map(e =>
+    '<button class="model-opt' + (e.id === state.effort ? ' selected' : '') + '" role="option" data-id="' + e.id + '">' +
+      barsHTML(e.level) +
+      '<span class="mo-body"><span class="mo-name">' + esc(e.name) + '</span>' +
+      '<span class="mo-desc">' + esc(e.description) + '</span></span>' +
+      icon('i-check', 'mo-check') +
+    '</button>').join('');
+}
+effortBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const open = !effortMenu.classList.contains('open');
+  closePopovers();
+  if (open) { renderEffortList(); effortMenu.classList.add('open'); effortBtn.setAttribute('aria-expanded', 'true'); }
+});
+$('#effortList').addEventListener('click', (e) => {
+  const b = e.target.closest('.model-opt');
+  if (!b) return;
+  state.effort = b.dataset.id;
+  save(); renderEffortButton(); closePopovers();
+  toast('Aufwand: ' + getEffort(state.effort).name);
+});
+
 function closePopovers() {
+  effortMenu.classList.remove('open');
+  effortBtn.setAttribute('aria-expanded', 'false');
   modelMenu.classList.remove('open');
   modelBtn.setAttribute('aria-expanded', 'false');
   ctxMenu.classList.remove('open');
   document.querySelectorAll('.hist-item.menu-open').forEach(el => el.classList.remove('menu-open'));
 }
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.popover') && !e.target.closest('.hist-more') && !e.target.closest('#modelBtn')) closePopovers();
+  if (!e.target.closest('.popover') && !e.target.closest('.hist-more') && !e.target.closest('#modelBtn') && !e.target.closest('#effortBtn')) closePopovers();
 });
 
 /* =========================================================
@@ -1164,7 +1249,8 @@ function buildMessage(m, isLast) {
     el.className = 'msg bot';
     el.innerHTML =
       '<div class="bot-body">' +
-        '<div class="bot-head"><b>Blob-AI</b><span>' + esc(m.modelName || (model ? model.name : '')) + '</span></div>' +
+        '<div class="bot-head"><b>Blob-AI</b><span>' + esc(m.modelName || (model ? model.name : '')) +
+          (m.effort && m.effort !== 'normal' ? ' · Aufwand ' + esc(getEffort(m.effort).name) : '') + '</span></div>' +
         '<div class="md"></div><div class="bot-extra"></div>' +
       '</div>';
     el._msg = m;
@@ -1312,7 +1398,8 @@ function send(text) {
 
 async function generate(c) {
   let model = getModel(state.model);
-  const msg = { role: 'assistant', content: '', model: model.id, modelName: model.name, ts: Date.now(), pending: true };
+  const effort = state.effort;
+  const msg = { role: 'assistant', content: '', model: model.id, modelName: model.name, effort, ts: Date.now(), pending: true };
   const history = c.messages.filter(m => m.content && !m.error).map(m => ({ role: m.role, content: m.content }));
   c.messages.push(msg);
 
@@ -1334,11 +1421,11 @@ async function generate(c) {
       await modelsReady;
       model = getModel(state.model);
       msg.model = model.id; msg.modelName = model.name;
-      el.querySelector('.bot-head span').textContent = model.name;
+      el.querySelector('.bot-head span').textContent = model.name + (effort !== 'normal' ? ' · Aufwand ' + getEffort(effort).name : '');
     }
     const provider = Providers[model.provider];
     if (!provider) throw new Error('Unbekannter Provider: ' + model.provider);
-    const apiMessages = [{ role: 'system', content: BLOB_CONFIG.systemPrompt }, ...history];
+    const apiMessages = [{ role: 'system', content: systemPromptFor(effort) }, ...history];
     for await (const chunk of provider({ model, messages: apiMessages, signal: ctrl.signal })) {
       if (ctrl.signal.aborted) break;
       msg.content += chunk;
@@ -1472,7 +1559,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (confirmModal.classList.contains('open')) settleConfirm(false);
     else if (settingsModal.classList.contains('open')) closeModal(settingsModal);
-    else if (modelMenu.classList.contains('open') || ctxMenu.classList.contains('open')) closePopovers();
+    else if (modelMenu.classList.contains('open') || effortMenu.classList.contains('open') || ctxMenu.classList.contains('open')) closePopovers();
     else if (app.classList.contains('sb-open')) app.classList.remove('sb-open');
     else if (state.generating) stopGeneration();
   }
@@ -1484,6 +1571,7 @@ addEventListener('resize', () => { if (!isMobile()) app.classList.remove('sb-ope
    ========================================================= */
 renderUser();
 renderModelButton();
+renderEffortButton();
 renderHistory();
 renderChat();
 updateSendBtn();
