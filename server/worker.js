@@ -124,23 +124,31 @@ async function handleChat(request, env, cors) {
   if (!messages.some(m => m.role === 'user')) return json({ error: 'Keine Nachricht gesendet.' }, 400, cors);
 
   const provider = PROVIDERS[model.provider];
+  const send = () => fetch(provider.url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + env[provider.key],
+      ...(provider.headers || {}),
+    },
+    body: JSON.stringify({
+      model: model.model,
+      messages,
+      stream: true,
+      max_tokens: LIMITS.maxTokens,
+      ...(model.params || {}),
+    }),
+  });
+
   let upstream;
   try {
-    upstream = await fetch(provider.url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + env[provider.key],
-        ...(provider.headers || {}),
-      },
-      body: JSON.stringify({
-        model: model.model,
-        messages,
-        stream: true,
-        max_tokens: LIMITS.maxTokens,
-        ...(model.params || {}),
-      }),
-    });
+    upstream = await send();
+    // Modell kurz überlastet? Einmal kurz warten und nochmal versuchen.
+    if (upstream.status === 503 || upstream.status === 502) {
+      await upstream.body?.cancel();
+      await new Promise(r => setTimeout(r, 1500));
+      upstream = await send();
+    }
   } catch (_) {
     return json({ error: 'Der KI-Anbieter ist gerade nicht erreichbar.' }, 502, cors);
   }
@@ -228,6 +236,7 @@ function friendlyError(status) {
   if (status === 429) return 'Das Gratis-Limit dieses Modells ist gerade erreicht. Versuch es gleich nochmal oder wähle ein anderes Modell.';
   if (status === 401 || status === 403) return 'Der API-Key für dieses Modell ist ungültig oder abgelaufen.';
   if (status === 404) return 'Das Modell wurde beim Anbieter nicht gefunden (Modell-ID prüfen).';
+  if (status === 503 || status === 502) return 'Dieses Modell ist gerade überlastet. Versuch es gleich nochmal oder wähle ein anderes Modell.';
   if (status === 400) return 'Der Anbieter hat die Anfrage abgelehnt (evtl. ist der Chat zu lang).';
   return 'Der KI-Anbieter hat einen Fehler gemeldet (' + status + '). Versuch es gleich nochmal.';
 }
