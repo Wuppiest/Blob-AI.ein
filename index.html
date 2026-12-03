@@ -184,6 +184,18 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .effort-btn .eb-value{color:var(--text)}
 .effort-btn > svg.i{width:16px;height:16px;color:var(--text-3);transition:transform .2s}
 .effort-btn[aria-expanded="true"] > svg.i{transform:rotate(180deg)}
+.effort-btn > svg.eb-bolt{display:none;width:14px;height:14px;fill:var(--accent);stroke:none;transform:none !important}
+.app.hyper .effort-btn > svg.eb-bolt{display:block}
+.hyper-row{display:flex;align-items:center;gap:10px;padding:10px;margin-top:4px;border-top:1px solid var(--border);border-radius:0 0 10px 10px;cursor:pointer}
+.hyper-row:hover{background:var(--surface-2)}
+.hyper-row .mo-body{flex:1;min-width:0}
+.hyper-row .mo-name{display:block;font-weight:500;font-size:14px}
+.hyper-row .mo-desc{display:block;font-size:12.5px;line-height:1.4;color:var(--text-3);margin-top:2px}
+.hyper-icon{width:22px;display:grid;place-items:center;color:var(--text-3)}
+.hyper-icon svg{width:16px;height:16px}
+.app.hyper .hyper-icon{color:var(--accent)}
+.app.hyper .hyper-icon svg{fill:var(--accent);stroke:none}
+.hyper-row .switch{pointer-events:none}
 .effort-menu{top:calc(100% - 4px);right:12px;width:min(320px,calc(100vw - 24px));transform-origin:top right}
 .bars{display:inline-flex;align-items:flex-end;gap:2px;height:14px;flex:none}
 .bars i{width:3px;border-radius:1px;background:var(--surface-3)}
@@ -227,12 +239,11 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .blob-slot-top{width:46px;height:46px;flex:none;display:none;cursor:pointer}
 .app.blob-compact.blob-in-chat .blob-slot-top{display:block}
 
-.b-breathe,.b-bob,.b-sway,.b-blink,.mouth,.thought circle{transform-box:fill-box}
-.b-breathe,.b-bob,.b-sway{transform-origin:50% 100%}
+.b-blink,.mouth,.thought circle{transform-box:fill-box}
+.b-poke,.b-move{width:100%;height:100%;transform-origin:50% 90%;will-change:transform}
 .b-blink,.mouth,.thought circle{transform-origin:center}
 
 /* Antippen */
-.b-poke{transform-box:fill-box;transform-origin:50% 100%}
 .blob.poke .b-poke{animation:blobPoke .5s cubic-bezier(.3,.7,.3,1)}
 @keyframes blobPoke{0%{transform:scale(1,1)}30%{transform:scale(1.12,.86)}60%{transform:scale(.95,1.08)}100%{transform:scale(1,1)}}
 .blob.poke .m-smile{transform:scale(1.3,1.45)}
@@ -255,7 +266,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .blob-bubble.below::after{top:-6.5px;border-left:1px solid var(--border-2);border-top:1px solid var(--border-2)}
 
 /* Warten */
-.blob[data-state="idle"] .b-breathe{animation:blobBreathe 4.6s ease-in-out infinite}
+.blob[data-state="idle"] .b-move{animation:blobBreathe 4.6s ease-in-out infinite}
 @keyframes blobBreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.97)}}
 .blob.blink .b-blink{animation:blobBlink .17s ease-in-out}
 @keyframes blobBlink{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.08)}}
@@ -265,7 +276,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .blob[data-state="thinking"] .b-gaze{transform:translate(4px,-5px)}
 
 /* Nachdenken */
-.blob[data-state="thinking"] .b-sway{animation:blobSway 2.6s ease-in-out infinite}
+.blob[data-state="thinking"] .b-move{animation:blobSway 2.6s ease-in-out infinite}
 @keyframes blobSway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 .thought circle{fill:#e9ecef;opacity:0;transition:opacity .3s}
 .blob[data-state="thinking"] .thought circle{animation:blobThought 1.5s ease-in-out infinite}
@@ -274,7 +285,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 @keyframes blobThought{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
 
 /* Antworten */
-.blob[data-state="answering"] .b-bob{animation:blobBob .9s ease-in-out infinite}
+.blob[data-state="answering"] .b-move{animation:blobBob .9s ease-in-out infinite}
 @keyframes blobBob{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-3px) scale(.985,1.02)}80%{transform:translateY(0) scale(1.02,.98)}}
 .blob[data-state="answering"] .b-scan{animation:blobScan 1.8s ease-in-out infinite}
 @keyframes blobScan{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
@@ -287,7 +298,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .blob[data-state="answering"] .m-smile{transform:scale(1.15,1.2)}
 
 /* ---------- Chat area ---------- */
-.chat{flex:1;overflow-y:auto;min-height:0;overscroll-behavior:contain;scroll-padding-bottom:24px}
+.chat{contain:layout paint;flex:1;overflow-y:auto;min-height:0;overscroll-behavior:contain;scroll-padding-bottom:24px}
 .thread{max-width:780px;margin:0 auto;padding:12px 24px 40px}
 
 /* Welcome */
@@ -309,7 +320,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .sugg .s-text{font-size:13.5px;color:var(--text-3);line-height:1.45}
 
 /* Messages */
-.msg{margin:0 0 28px;animation:msgIn .22s var(--ease)}
+.msg{contain:layout style;margin:0 0 28px;animation:msgIn .22s var(--ease)}
 @keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .msg.user{display:flex;flex-direction:column;align-items:flex-end}
 .msg.user .bubble{
@@ -362,6 +373,10 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .md blockquote{border-left:2px solid var(--border-2);padding:.1em 0 .1em 1em;color:var(--text-2);margin:0 0 .9em}
 .md blockquote p:last-child{margin-bottom:0}
 .md hr{border:0;border-top:1px solid var(--border);margin:1.5em 0}
+.math-block{overflow-x:auto;overflow-y:hidden;margin:0 0 1em;padding:.15em 0}
+.md .katex{font-size:1.1em}
+.md .katex-display{margin:.2em 0}
+.math-raw{font-family:var(--mono);font-size:.88em;color:var(--text-2)}
 .md .table-wrap{overflow-x:auto;margin:0 0 1em;border:1px solid var(--border);border-radius:10px}
 .md table{border-collapse:collapse;width:100%;font-size:14px}
 .md th,.md td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
@@ -534,6 +549,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 <!-- ============ Icon sprite ============ -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h16"/></symbol>
@@ -610,6 +626,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   <main class="main" id="main">
     <!-- Blob: wird per JS zwischen Startseite (Mitte) und Ecke bewegt -->
     <div class="blob hidden-blob no-anim" id="blob" data-state="idle" role="button" tabindex="0" aria-label="Blob – antippen für Infos">
+      <div class="b-poke"><div class="b-move">
       <svg viewBox="0 0 120 120">
         <defs>
           <radialGradient id="blobShade" cx="38%" cy="28%" r="85%">
@@ -618,7 +635,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
             <stop offset="1" stop-color="#d9dee4"/>
           </radialGradient>
         </defs>
-        <g class="b-poke"><g class="b-sway"><g class="b-bob"><g class="b-breathe">
+        <g>
           <path fill="url(#blobShade)" d="M58 14C82 13 99 30 102 52C105 72 108 88 100 98C91 108 70 109 52 108C34 107 18 103 14 92C10 80 13 60 18 44C24 26 38 14 58 14Z"/>
           <path fill="#cfd5dc" opacity=".55" d="M100 98C91 108 70 109 52 108C34 107 18 103 14 92C26 100 46 102 62 101C80 100 94 96 104 84C105 90 104 95 100 98Z"/>
           <g class="b-gaze"><g class="b-scan"><g class="b-blink">
@@ -627,13 +644,14 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
           </g></g></g>
           <path class="mouth m-smile" d="M53 55.5Q59 60.5 65 55.5" fill="none" stroke="#141416" stroke-width="3.2" stroke-linecap="round"/>
           <path class="mouth m-think" d="M54.5 58.5L63.5 56.5" fill="none" stroke="#141416" stroke-width="3.2" stroke-linecap="round"/>
-        </g></g></g></g>
+        </g>
         <g class="thought">
           <circle cx="98" cy="20" r="3"/>
           <circle cx="106" cy="11" r="4"/>
           <circle cx="116" cy="1" r="5"/>
         </g>
       </svg>
+      </div></div>
     </div>
     <div class="blob-slot-corner" id="blobSlotCorner"></div>
     <div class="blob-bubble" id="blobBubble" role="status" aria-live="polite"></div>
@@ -655,12 +673,18 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <div class="blob-slot-top" id="blobSlotTop"></div>
       <button class="effort-btn" id="effortBtn" aria-haspopup="listbox" aria-expanded="false" title="Aufwand der Antwort">
         <span class="bars" id="effortBars" data-level="2"><i></i><i></i><i></i><i></i></span>
+        <svg class="i eb-bolt"><use href="#i-bolt"/></svg>
         <span class="eb-label">Aufwand:</span><span class="eb-value" id="effortValue">Normal</span>
         <svg class="i"><use href="#i-chev"/></svg>
       </button>
       <div class="popover effort-menu" id="effortMenu" role="listbox" aria-label="Aufwand wählen">
         <div class="menu-title">Aufwand</div>
         <div id="effortList"></div>
+        <div class="hyper-row" id="hyperRow" role="switch" aria-checked="false" tabindex="0">
+          <span class="hyper-icon"><svg class="i"><use href="#i-bolt"/></svg></span>
+          <span class="mo-body"><span class="mo-name">Hyperspeed</span><span class="mo-desc">Allerschnellste Antworten – ohne Nachdenken</span></span>
+          <span class="switch"><input type="checkbox" id="hyperToggle" tabindex="-1" aria-hidden="true"><span></span></span>
+        </div>
       </div>
       <button class="icon-btn tb-mobile-only" id="newChatBtn3" aria-label="Neuer Chat"><svg class="i"><use href="#i-new"/></svg></button>
     </header>
@@ -757,7 +781,8 @@ const BLOB_CONFIG = {
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
     'Antworte standardmäßig auf Deutsch, klar strukturiert und leicht verständlich. ' +
-    'Erkläre Lernstoff Schritt für Schritt und nutze Markdown (Überschriften, Listen, Tabellen, Code) wo es hilft.',
+    'Erkläre Lernstoff Schritt für Schritt und nutze Markdown (Überschriften, Listen, Tabellen, Code) wo es hilft. ' +
+    'Mathe-Formeln schreibst du in LaTeX: $...$ innerhalb des Textes und $$...$$ für Formeln in einer eigenen Zeile.',
 };
 
 // Aufwand: steuert, wie ausführlich und gründlich Blob antwortet
@@ -776,10 +801,12 @@ const EFFORTS = [
             'Sonderfälle und, wo sinnvoll, alternative Lösungswege. Erkläre so, dass man alles vollständig verstehen und selbst ' +
             'nachvollziehen kann. Schließe mit dem klaren Ergebnis und einer Zusammenfassung der wichtigsten Punkte.' },
 ];
+const HYPER_PROMPT = '/no_think\nHYPERSPEED: Antworte sofort, ohne langes Nachdenken. Komm direkt zum Punkt und lass alles Unnötige weg.';
+const metaLabel = (m) => (m.effort && m.effort !== 'normal' ? ' · Aufwand ' + getEffort(m.effort).name : '') + (m.hyper ? ' · Hyperspeed' : '');
 const getEffort = (id) => EFFORTS.find(e => e.id === id) || EFFORTS[1];
-const systemPromptFor = (effortId) => {
+const systemPromptFor = (effortId, hyper) => {
   const e = getEffort(effortId);
-  return BLOB_CONFIG.systemPrompt + (e.prompt ? '\n\n' + e.prompt : '');
+  return (hyper ? HYPER_PROMPT + '\n\n' : '') + BLOB_CONFIG.systemPrompt + (e.prompt ? '\n\n' + e.prompt : '');
 };
 
 const DEMO_MODEL = { id: 'demo', name: 'Blob Demo', badge: 'Demo', description: 'Testmodus ohne KI – zeigt nur das Interface', provider: 'demo' };
@@ -853,14 +880,14 @@ const Providers = {
     }
   },
 
-  async *server({ model, messages, signal }) {
+  async *server({ model, messages, signal, hyper }) {
     let res;
     try {
       res = await fetch(serverBase() + '/chat', {
         method: 'POST',
         signal,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: model.id, messages }),
+        body: JSON.stringify({ model: model.id, messages, hyper: !!hyper }),
       });
     } catch (err) {
       if (err.name === 'AbortError') throw err;
@@ -919,9 +946,52 @@ Sobald die Modelle verbunden sind, bekommst du hier echte Antworten.`;
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ESC[c]);
 
+/* ---------- Mathe-Formeln (KaTeX, wird bei Bedarf geladen) ---------- */
+const KATEX_URL = 'https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/';
+let katexState = 'idle'; // idle | loading | ready | failed
+const mathCache = new Map();
+function loadKatex() {
+  if (katexState !== 'idle') return;
+  katexState = 'loading';
+  const css = document.createElement('link');
+  css.rel = 'stylesheet'; css.href = KATEX_URL + 'katex.min.css';
+  document.head.appendChild(css);
+  const js = document.createElement('script');
+  js.src = KATEX_URL + 'katex.min.js';
+  js.onload = () => { katexState = 'ready'; mathCache.clear(); rerenderMessages(); };
+  js.onerror = () => { katexState = 'failed'; };
+  document.head.appendChild(js);
+}
+function mathHTML(tex, display) {
+  tex = tex.trim();
+  if (katexState === 'ready' && window.katex) {
+    const key = (display ? 'D' : 'I') + tex;
+    if (!mathCache.has(key)) {
+      let html;
+      try { html = katex.renderToString(tex, { displayMode: display, throwOnError: false, strict: 'ignore', output: 'html' }); }
+      catch (_) { html = '<span class="math-raw">' + esc(tex) + '</span>'; }
+      mathCache.set(key, html);
+    }
+    return mathCache.get(key);
+  }
+  loadKatex();
+  return '<span class="math-raw">' + esc(tex) + '</span>';
+}
+// Formeln neu zeichnen, sobald KaTeX geladen ist
+function rerenderMessages() {
+  if (typeof thread === 'undefined') return;
+  thread.querySelectorAll('.msg.bot').forEach(el => { if (el._msg) updateBotMessage(el, el.classList.contains('last')); });
+}
+
 function mdInline(src) {
-  const codes = [];
+  const codes = [], maths = [];
   let s = src.replace(/`([^`\n]+)`/g, (_, c) => { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
+  const keepMath = (tex, display) => { maths.push([tex, display]); return '\u0001' + (maths.length - 1) + '\u0001'; };
+  s = s.replace(/\$\$([^$]+?)\$\$/g, (_, t) => keepMath(t, true));
+  s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_, t) => keepMath(t, true));
+  s = s.replace(/\\\(([\s\S]+?)\\\)/g, (_, t) => keepMath(t, false));
+  // $...$ – aber nicht bei Geldbeträgen wie "5$ und 10$"
+  s = s.replace(/(^|[^\\\w$])\$(?!\s)((?:\\.|[^$\\\n])+?)\$(?![\w$])/g, (m, pre, t) => /\s$/.test(t) ? m : pre + keepMath(t, false));
   s = esc(s);
   s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
   s = s.replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>');
@@ -929,6 +999,7 @@ function mdInline(src) {
   s = s.replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
   s = s.replace(/~~([^~]+?)~~/g, '<del>$1</del>');
   s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => '<code>' + esc(codes[+i]) + '</code>');
+  s = s.replace(/\u0001(\d+)\u0001/g, (_, i) => mathHTML(maths[+i][0], maths[+i][1]));
   return s;
 }
 
@@ -990,12 +1061,31 @@ function renderMarkdown(src) {
   const lines = String(src).replace(/\r\n?/g, '\n').split('\n');
   let html = '', i = 0;
   const isBlockStart = (l, next) =>
-    RE_FENCE.test(l) || /^#{1,6}\s/.test(l) || /^\s*>/.test(l) || RE_LIST.test(l) || RE_HR.test(l) ||
+    RE_FENCE.test(l) || /^\s*(\$\$|\\\[)/.test(l) || /^#{1,6}\s/.test(l) || /^\s*>/.test(l) || RE_LIST.test(l) || RE_HR.test(l) ||
     (l.includes('|') && next !== undefined && RE_TABLE_SEP.test(next));
 
   while (i < lines.length) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
+
+    // Formel-Block: $$ … $$ oder \[ … \] (auch über mehrere Zeilen)
+    const mOpen = line.match(/^\s*(\$\$|\\\[)(.*)$/);
+    if (mOpen) {
+      const close = mOpen[1] === '$$' ? '$$' : '\\]';
+      let rest = mOpen[2], buf = [];
+      let idx = rest.indexOf(close);
+      if (idx >= 0) { buf.push(rest.slice(0, idx)); i++; }
+      else {
+        buf.push(rest); i++;
+        while (i < lines.length) {
+          idx = lines[i].indexOf(close);
+          if (idx >= 0) { buf.push(lines[i].slice(0, idx)); i++; break; }
+          buf.push(lines[i]); i++;
+        }
+      }
+      html += '<div class="math-block">' + mathHTML(buf.join('\n'), true) + '</div>';
+      continue;
+    }
 
     if (RE_FENCE.test(line)) {
       const lang = line.trim().slice(3).trim();
@@ -1054,6 +1144,7 @@ const state = {
   activeId: null,
   model: stored.model || '',
   effort: getEffort(stored.effort).id,
+  hyper: !!stored.hyper,
   settings: Object.assign({ name: '', enterToSend: !isTouch }, stored.settings || {}),
   sidebarCollapsed: !!stored.sidebarCollapsed,
   generating: false,
@@ -1066,7 +1157,7 @@ state.chats.forEach(c => c.messages.forEach(m => { if (m.pending) { m.pending = 
 function save() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify({
-      chats: state.chats, model: state.model, effort: state.effort, settings: state.settings, sidebarCollapsed: state.sidebarCollapsed,
+      chats: state.chats, model: state.model, effort: state.effort, hyper: state.hyper, settings: state.settings, sidebarCollapsed: state.sidebarCollapsed,
     }));
   } catch (_) {}
 }
@@ -1273,7 +1364,18 @@ function renderEffortButton() {
   const e = getEffort(state.effort);
   $('#effortValue').textContent = e.name;
   $('#effortBars').dataset.level = e.level;
+  app.classList.toggle('hyper', state.hyper);
+  $('#hyperToggle').checked = state.hyper;
+  $('#hyperRow').setAttribute('aria-checked', String(state.hyper));
+  effortBtn.title = 'Aufwand: ' + e.name + (state.hyper ? ' · Hyperspeed an' : '');
 }
+function toggleHyper() {
+  state.hyper = !state.hyper;
+  save(); renderEffortButton();
+  toast(state.hyper ? 'Hyperspeed an' : 'Hyperspeed aus', state.hyper ? 'i-bolt' : 'i-check');
+}
+$('#hyperRow').addEventListener('click', (e) => { e.stopPropagation(); toggleHyper(); });
+$('#hyperRow').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleHyper(); } });
 function renderEffortList() {
   $('#effortList').innerHTML = EFFORTS.map(e =>
     '<button class="model-opt' + (e.id === state.effort ? ' selected' : '') + '" role="option" data-id="' + e.id + '">' +
@@ -1468,7 +1570,7 @@ function buildMessage(m, isLast) {
     el.innerHTML =
       '<div class="bot-body">' +
         '<div class="bot-head"><b>Blob-AI</b><span>' + esc(m.modelName || (model ? model.name : '')) +
-          (m.effort && m.effort !== 'normal' ? ' · Aufwand ' + esc(getEffort(m.effort).name) : '') + '</span></div>' +
+          esc(metaLabel(m)) + '</span></div>' +
         '<div class="md"></div><div class="bot-extra"></div>' +
       '</div>';
     el._msg = m;
@@ -1616,8 +1718,8 @@ function send(text) {
 
 async function generate(c) {
   let model = getModel(state.model);
-  const effort = state.effort;
-  const msg = { role: 'assistant', content: '', model: model.id, modelName: model.name, effort, ts: Date.now(), pending: true };
+  const effort = state.effort, hyper = state.hyper;
+  const msg = { role: 'assistant', content: '', model: model.id, modelName: model.name, effort, hyper, ts: Date.now(), pending: true };
   const history = c.messages.filter(m => m.content && !m.error).map(m => ({ role: m.role, content: m.content }));
   c.messages.push(msg);
 
@@ -1645,12 +1747,12 @@ async function generate(c) {
       await modelsReady;
       model = getModel(state.model);
       msg.model = model.id; msg.modelName = model.name;
-      el.querySelector('.bot-head span').textContent = model.name + (effort !== 'normal' ? ' · Aufwand ' + getEffort(effort).name : '');
+      el.querySelector('.bot-head span').textContent = model.name + metaLabel(msg);
     }
     const provider = Providers[model.provider];
     if (!provider) throw new Error('Unbekannter Provider: ' + model.provider);
-    const apiMessages = [{ role: 'system', content: systemPromptFor(effort) }, ...history];
-    for await (const chunk of provider({ model, messages: apiMessages, signal: ctrl.signal })) {
+    const apiMessages = [{ role: 'system', content: systemPromptFor(effort, hyper) }, ...history];
+    for await (const chunk of provider({ model, messages: apiMessages, signal: ctrl.signal, hyper })) {
       if (ctrl.signal.aborted) break;
       msg.content += chunk;
       if (!raf) raf = requestAnimationFrame(paint);
@@ -1681,9 +1783,22 @@ function stopGeneration() {
 /* =========================================================
    Composer
    ========================================================= */
+// Eingabefeld-Höhe: nur messen, wenn nötig (verhindert Ruckeln beim Tippen)
+let lastLen = 0, sizeRaf = 0;
 function autosize() {
-  input.style.height = 'auto';
-  input.style.height = Math.min(input.scrollHeight, 220) + 'px';
+  const len = input.value.length;
+  const shrunk = len < lastLen;
+  lastLen = len;
+  if (sizeRaf) return;
+  sizeRaf = requestAnimationFrame(() => {
+    sizeRaf = 0;
+    if (shrunk || !input.value) {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 220) + 'px';
+    } else if (input.scrollHeight > input.clientHeight + 1 && input.clientHeight < 220) {
+      input.style.height = Math.min(input.scrollHeight, 220) + 'px';
+    }
+  });
 }
 function updateSendBtn() {
   const use = sendBtn.querySelector('use'), svg = sendBtn.querySelector('svg');

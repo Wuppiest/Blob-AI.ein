@@ -63,6 +63,7 @@ const LIMITS = {
   maxMessages: 40,     // so viele Nachrichten gehen höchstens mit (älteste fliegen raus)
   maxChars: 48000,     // Gesamtlänge des Verlaufs in Zeichen
   maxTokens: 8192,     // maximale Länge einer Antwort (inkl. "Nachdenken")
+  hyperMaxTokens: 2048, // Hyperspeed: kürzere Obergrenze
 };
 
 /* ========================================================= */
@@ -124,6 +125,9 @@ async function handleChat(request, env, cors) {
   if (!messages.some(m => m.role === 'user')) return json({ error: 'Keine Nachricht gesendet.' }, 400, cors);
 
   const provider = PROVIDERS[model.provider];
+  const hyper = body.hyper === true;
+  // Hyperspeed: "Nachdenken" abschalten (bei Modellen, die das unterstützen)
+  let extras = hyper ? { chat_template_kwargs: { enable_thinking: false, thinking: false } } : {};
   const send = () => fetch(provider.url, {
     method: 'POST',
     headers: {
@@ -135,8 +139,9 @@ async function handleChat(request, env, cors) {
       model: model.model,
       messages,
       stream: true,
-      max_tokens: LIMITS.maxTokens,
+      max_tokens: hyper ? LIMITS.hyperMaxTokens : LIMITS.maxTokens,
       ...(model.params || {}),
+      ...extras,
     }),
   });
 
@@ -147,6 +152,12 @@ async function handleChat(request, env, cors) {
     if (upstream.status === 503 || upstream.status === 502) {
       await upstream.body?.cancel();
       await new Promise(r => setTimeout(r, 1500));
+      upstream = await send();
+    }
+    // Modell kennt die Hyperspeed-Option nicht? Ohne sie nochmal versuchen.
+    if ((upstream.status === 400 || upstream.status === 422) && Object.keys(extras).length) {
+      await upstream.body?.cancel();
+      extras = {};
       upstream = await send();
     }
   } catch (_) {
