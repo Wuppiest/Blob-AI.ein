@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Blob-AI</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%233ccfb0' d='M50 10C70 10 86 24 89 44C92 62 93 78 80 86C68 93 32 93 20 86C7 78 8 62 11 44C14 24 30 10 50 10Z'/%3E%3Ccircle cx='39' cy='50' r='6' fill='%230c0c0e'/%3E%3Ccircle cx='61' cy='50' r='6' fill='%230c0c0e'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23161719'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='34' font-weight='700' fill='%23ededef' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
 <style>
 /* =========================================================
    Blob-AI — Design Tokens
@@ -76,7 +76,6 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .app.sb-collapsed .sidebar{margin-left:calc(-1 * var(--sb-w))}
 .sb-head{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 10px 16px;height:58px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;letter-spacing:-.01em;user-select:none}
-.brand svg{width:26px;height:26px}
 .brand small{font-size:10.5px;font-weight:600;color:var(--text-3);border:1px solid var(--border-2);border-radius:6px;padding:1px 6px;letter-spacing:.02em}
 .icon-btn{
   width:36px;height:36px;display:inline-grid;place-items:center;border-radius:10px;color:var(--text-2);
@@ -203,8 +202,6 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
   padding:24px 24px 32px;max-width:780px;margin:0 auto;
 }
-.welcome-blob{width:64px;height:64px;margin-bottom:22px;animation:breathe 4.5s ease-in-out infinite;transform-origin:50% 90%}
-@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}}
 .welcome h1{font-size:30px;font-weight:600;letter-spacing:-.025em;text-align:center;line-height:1.2}
 .welcome p.lead{color:var(--text-2);margin-top:8px;font-size:16px;text-align:center}
 .suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin-top:34px}
@@ -227,10 +224,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   padding:10px 16px;border-radius:20px 20px 6px 20px;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;
   font-size:15px;line-height:1.6;
 }
-.msg.bot{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:14px}
-.bot-avatar{width:30px;height:30px;margin-top:-1px}
-.bot-avatar svg{width:30px;height:30px;display:block}
-.msg.bot.pending .bot-avatar svg{animation:breathe 1.4s ease-in-out infinite;transform-origin:50% 90%}
+.msg.bot{display:block}
 .bot-head{display:flex;align-items:baseline;gap:8px;font-size:13.5px;margin:4px 0 6px}
 .bot-head b{font-weight:600}
 .bot-head span{color:var(--text-3);font-size:12.5px}
@@ -421,24 +415,18 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   .welcome{padding:16px 18px 24px;justify-content:flex-end}
   .welcome h1{font-size:25px}
   .welcome p.lead{font-size:15px}
-  .welcome-blob{width:54px;height:54px;margin-bottom:18px}
   .suggestions{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:26px}
   .sugg{min-width:0}
   .sugg{padding:12px 14px;flex-direction:row;align-items:center;gap:10px}
   .sugg .s-head{flex:none}
   .sugg .s-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .sugg .s-head .s-title{display:none}
-  .msg.bot{grid-template-columns:1fr}
-  .bot-avatar{display:none}
-  .bot-head .bh-blob{display:inline-block !important}
   .msg.user .bubble{max-width:88%}
   .chip .chip-label{display:none}
   .chip{width:34px;padding:0;justify-content:center}
   .disclaimer{font-size:11px;margin-top:6px}
   .model-btn .sub{display:none}
 }
-.bh-blob{display:none;width:18px;height:18px;vertical-align:-3px;margin-right:2px}
-.bh-blob svg{width:18px;height:18px}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
@@ -450,12 +438,6 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 <!-- ============ Icon sprite ============ -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <symbol id="blob" viewBox="0 0 100 100">
-      <path fill="#3ccfb0" d="M50 10C70 10 86 24 89 44C92 62 93 78 80 86C68 93 32 93 20 86C7 78 8 62 11 44C14 24 30 10 50 10Z"/>
-      <path fill="#fff" opacity=".18" d="M34 22C40 18 48 17 54 18C46 20 38 25 33 32C30 30 31 25 34 22Z"/>
-      <circle cx="39" cy="50" r="6" fill="#0c0c0e"/>
-      <circle cx="61" cy="50" r="6" fill="#0c0c0e"/>
-    </symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h16"/></symbol>
@@ -493,7 +475,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   <!-- ============ Sidebar ============ -->
   <aside class="sidebar" id="sidebar" aria-label="Seitenleiste">
     <div class="sb-head">
-      <div class="brand"><svg aria-hidden="true"><use href="#blob"/></svg>Blob-AI <small>BETA</small></div>
+      <div class="brand">Blob-AI <small>BETA</small></div>
       <button class="icon-btn sb-collapse-btn" id="sbCollapse" title="Seitenleiste schließen" aria-label="Seitenleiste schließen"><svg class="i"><use href="#i-sidebar"/></svg></button>
       <button class="icon-btn sb-close-btn" id="sbClose" aria-label="Menü schließen"><svg class="i"><use href="#i-x"/></svg></button>
     </div>
@@ -550,7 +532,6 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
     <section class="chat" id="chat" aria-live="polite">
       <div class="welcome" id="welcome">
-        <svg class="welcome-blob" aria-hidden="true"><use href="#blob"/></svg>
         <h1 id="greeting">Hallo!</h1>
         <p class="lead">Womit kann ich dir heute helfen?</p>
         <div class="suggestions" id="suggestions"></div>
@@ -914,7 +895,6 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app'), chatEl = $('#chat'), thread = $('#thread'), welcome = $('#welcome');
 const input = $('#input'), sendBtn = $('#sendBtn'), composer = $('#composer');
 const icon = (id, cls = '') => '<svg class="i ' + cls + '"><use href="#' + id + '"/></svg>';
-const BLOB_SVG = '<svg aria-hidden="true"><use href="#blob"/></svg>';
 
 function toast(text, iconId = 'i-check') {
   const el = document.createElement('div');
@@ -1146,9 +1126,8 @@ function buildMessage(m, isLast) {
     const model = BLOB_CONFIG.models.find(x => x.id === m.model);
     el.className = 'msg bot';
     el.innerHTML =
-      '<div class="bot-avatar">' + BLOB_SVG + '</div>' +
       '<div class="bot-body">' +
-        '<div class="bot-head"><b><span class="bh-blob">' + BLOB_SVG + '</span>Blob-AI</b><span>' + esc(model ? model.name : '') + '</span></div>' +
+        '<div class="bot-head"><b>Blob-AI</b><span>' + esc(model ? model.name : '') + '</span></div>' +
         '<div class="md"></div><div class="bot-extra"></div>' +
       '</div>';
     el._msg = m;
