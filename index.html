@@ -214,20 +214,45 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 /* ---------- Blob (Charakter) ---------- */
 .blob{
-  position:absolute;left:0;top:0;width:96px;height:96px;z-index:15;pointer-events:none;
+  position:absolute;left:0;top:0;width:96px;height:96px;z-index:15;cursor:pointer;outline:none;
+  -webkit-user-select:none;user-select:none;
   transform-origin:0 0;transition:transform .75s cubic-bezier(.34,1.25,.5,1);will-change:transform;
 }
 .blob.no-anim{transition:none}
-.blob.hidden-blob{opacity:0}
+.blob.hidden-blob{opacity:0;pointer-events:none}
+.blob:focus-visible svg{filter:drop-shadow(0 0 0 var(--accent)) drop-shadow(0 0 3px var(--accent))}
 .blob svg{width:100%;height:100%;overflow:visible;display:block}
-.blob-slot{width:88px;height:88px;margin-bottom:20px;flex:none}
-.blob-slot-corner{position:absolute;top:calc(56px + var(--safe-t) + 6px);right:22px;width:56px;height:56px;pointer-events:none}
-.blob-slot-top{width:40px;height:40px;flex:none;display:none}
+.blob-slot{width:112px;height:112px;margin-bottom:18px;flex:none}
+.blob-slot-corner{position:absolute;top:calc(56px + var(--safe-t) + 4px);right:20px;width:72px;height:72px;pointer-events:none}
+.blob-slot-top{width:46px;height:46px;flex:none;display:none;cursor:pointer}
 .app.blob-compact.blob-in-chat .blob-slot-top{display:block}
 
 .b-breathe,.b-bob,.b-sway,.b-blink,.mouth,.thought circle{transform-box:fill-box}
 .b-breathe,.b-bob,.b-sway{transform-origin:50% 100%}
 .b-blink,.mouth,.thought circle{transform-origin:center}
+
+/* Antippen */
+.b-poke{transform-box:fill-box;transform-origin:50% 100%}
+.blob.poke .b-poke{animation:blobPoke .5s cubic-bezier(.3,.7,.3,1)}
+@keyframes blobPoke{0%{transform:scale(1,1)}30%{transform:scale(1.12,.86)}60%{transform:scale(.95,1.08)}100%{transform:scale(1,1)}}
+.blob.poke .m-smile{transform:scale(1.3,1.45)}
+
+/* Sprechblase */
+.blob-bubble{
+  position:absolute;z-index:30;max-width:min(270px,calc(100% - 16px));padding:10px 14px;border-radius:14px;
+  background:var(--surface-2);border:1px solid var(--border-2);color:var(--text);font-size:14px;line-height:1.5;
+  box-shadow:var(--shadow);opacity:0;transform:scale(.9);pointer-events:none;
+  transition:opacity .18s,transform .25s cubic-bezier(.34,1.4,.5,1);
+}
+.blob-bubble.show{opacity:1;transform:none;pointer-events:auto}
+.blob-bubble.above{transform-origin:var(--tail,50%) calc(100% + 8px)}
+.blob-bubble.below{transform-origin:var(--tail,50%) -8px}
+.blob-bubble::after{
+  content:"";position:absolute;left:calc(var(--tail,50%) - 6px);width:11px;height:11px;background:var(--surface-2);
+  transform:rotate(45deg);
+}
+.blob-bubble.above::after{bottom:-6.5px;border-right:1px solid var(--border-2);border-bottom:1px solid var(--border-2)}
+.blob-bubble.below::after{top:-6.5px;border-left:1px solid var(--border-2);border-top:1px solid var(--border-2)}
 
 /* Warten */
 .blob[data-state="idle"] .b-breathe{animation:blobBreathe 4.6s ease-in-out infinite}
@@ -482,7 +507,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   .composer{border-radius:22px;padding:8px 8px 6px}
   .welcome{padding:16px 18px 24px;justify-content:flex-end}
   .welcome h1{font-size:25px}
-  .blob-slot{width:76px;height:76px;margin-bottom:16px}
+  .blob-slot{width:94px;height:94px;margin-bottom:14px}
   .welcome p.lead{font-size:15px}
   .suggestions{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:26px}
   .sugg{min-width:0}
@@ -584,7 +609,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   <!-- ============ Main ============ -->
   <main class="main" id="main">
     <!-- Blob: wird per JS zwischen Startseite (Mitte) und Ecke bewegt -->
-    <div class="blob hidden-blob no-anim" id="blob" data-state="idle" aria-hidden="true">
+    <div class="blob hidden-blob no-anim" id="blob" data-state="idle" role="button" tabindex="0" aria-label="Blob – antippen für Infos">
       <svg viewBox="0 0 120 120">
         <defs>
           <radialGradient id="blobShade" cx="38%" cy="28%" r="85%">
@@ -593,7 +618,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
             <stop offset="1" stop-color="#d9dee4"/>
           </radialGradient>
         </defs>
-        <g class="b-sway"><g class="b-bob"><g class="b-breathe">
+        <g class="b-poke"><g class="b-sway"><g class="b-bob"><g class="b-breathe">
           <path fill="url(#blobShade)" d="M58 14C82 13 99 30 102 52C105 72 108 88 100 98C91 108 70 109 52 108C34 107 18 103 14 92C10 80 13 60 18 44C24 26 38 14 58 14Z"/>
           <path fill="#cfd5dc" opacity=".55" d="M100 98C91 108 70 109 52 108C34 107 18 103 14 92C26 100 46 102 62 101C80 100 94 96 104 84C105 90 104 95 100 98Z"/>
           <g class="b-gaze"><g class="b-scan"><g class="b-blink">
@@ -602,7 +627,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
           </g></g></g>
           <path class="mouth m-smile" d="M53 55.5Q59 60.5 65 55.5" fill="none" stroke="#141416" stroke-width="3.2" stroke-linecap="round"/>
           <path class="mouth m-think" d="M54.5 58.5L63.5 56.5" fill="none" stroke="#141416" stroke-width="3.2" stroke-linecap="round"/>
-        </g></g></g>
+        </g></g></g></g>
         <g class="thought">
           <circle cx="98" cy="20" r="3"/>
           <circle cx="106" cy="11" r="4"/>
@@ -611,6 +636,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       </svg>
     </div>
     <div class="blob-slot-corner" id="blobSlotCorner"></div>
+    <div class="blob-bubble" id="blobBubble" role="status" aria-live="polite"></div>
     <header class="topbar">
       <button class="icon-btn tb-mobile-only" id="menuBtn" aria-label="Menü öffnen"><svg class="i"><use href="#i-menu"/></svg></button>
       <button class="icon-btn tb-collapsed-only" id="sbExpand" title="Seitenleiste öffnen" aria-label="Seitenleiste öffnen"><svg class="i"><use href="#i-sidebar"/></svg></button>
@@ -1322,12 +1348,13 @@ const Blob = (() => {
   function place(animate = true) {
     const inChat = welcome.hidden;
     const free = (main.clientWidth - 780) / 2;
-    app.classList.toggle('blob-compact', free < 90);
+    app.classList.toggle('blob-compact', free < 110);
     app.classList.toggle('blob-in-chat', inChat);
     const slot = !inChat ? $('#blobSlotCenter')
       : app.classList.contains('blob-compact') ? $('#blobSlotTop') : $('#blobSlotCorner');
     const mr = main.getBoundingClientRect(), r = slot.getBoundingClientRect();
     if (!r.width) return;
+    if (animate) hideBubble(); else if (bubble.classList.contains('show')) requestAnimationFrame(positionBubble);
     if (!animate) el.classList.add('no-anim');
     el.style.transform = 'translate(' + (r.left - mr.left) + 'px,' + (r.top - mr.top) + 'px) scale(' + (r.width / BASE) + ')';
     el.classList.remove('hidden-blob');
@@ -1335,8 +1362,62 @@ const Blob = (() => {
   }
   const placeSoon = (animate = true) => requestAnimationFrame(() => place(animate));
 
+  /* Antippen → kleine Reaktion + Sprechblase */
+  const bubble = $('#blobBubble');
+  let bubbleTimer = 0, tipIndex = 0;
+  const TIPS = [
+    () => 'Hi' + (state.settings.name.trim() ? ' ' + state.settings.name.trim() : '') + '! Ich bin Blob – deine KI für Schule und Alltag.',
+    () => 'Ich erkläre dir Lernstoff, helfe bei Hausaufgaben und beantworte deine Fragen – rund um die Uhr.',
+    () => 'Tipp: Oben links wählst du mein Modell, oben rechts, wie ausführlich ich antworte.',
+    () => 'Bald kann ich auch Bilder verstehen und erstellen, Tafelbilder machen und mit dir sprechen.',
+    () => 'Hihi, das kitzelt!',
+  ];
+  function positionBubble() {
+    const mr = main.getBoundingClientRect(), br = el.getBoundingClientRect();
+    const below = welcome.hidden; // im Chat: unter dem Blob, auf der Startseite: darüber
+    bubble.classList.toggle('below', below);
+    bubble.classList.toggle('above', !below);
+    const w = bubble.offsetWidth, h = bubble.offsetHeight;
+    const cx = br.left + br.width / 2 - mr.left;
+    let x = below ? br.right - mr.left - w + 6 : cx - w / 2;
+    let y = below ? br.bottom - mr.top + 10 : br.top - mr.top - h - 12;
+    x = Math.max(8, Math.min(x, mr.width - w - 8));
+    y = Math.max(8, y);
+    bubble.style.left = x + 'px';
+    bubble.style.top = y + 'px';
+    bubble.style.setProperty('--tail', Math.max(16, Math.min(w - 16, cx - x)) + 'px');
+  }
+  function hideBubble() { clearTimeout(bubbleTimer); bubble.classList.remove('show'); }
+  function say(text) {
+    bubble.textContent = text;
+    positionBubble();
+    bubble.classList.remove('show');
+    void bubble.offsetWidth;
+    bubble.classList.add('show');
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(hideBubble, 3200 + text.length * 40);
+  }
+  function poke() {
+    el.classList.remove('poke');
+    void el.getBoundingClientRect();
+    el.classList.add('poke');
+    setTimeout(() => el.classList.remove('poke'), 520);
+  }
+  function tap() {
+    poke();
+    const st = el.dataset.state;
+    if (st === 'thinking') return say('Moment … ich denke gerade nach.');
+    if (st === 'answering') return say('Ich schreibe gerade an deiner Antwort!');
+    say(TIPS[tipIndex++ % TIPS.length]());
+  }
+  el.addEventListener('click', (e) => { e.stopPropagation(); tap(); });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } });
+  $('#blobSlotTop').addEventListener('click', (e) => { e.stopPropagation(); tap(); });
+  bubble.addEventListener('click', hideBubble);
+  document.addEventListener('click', (e) => { if (!e.target.closest('#blobBubble')) hideBubble(); });
+
   scheduleBlink();
-  return { setState, relax, place, placeSoon, blink };
+  return { setState, relax, place, placeSoon, blink, say, hideBubble };
 })();
 
 /* =========================================================
