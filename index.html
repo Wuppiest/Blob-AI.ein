@@ -38,13 +38,12 @@
   --safe-t:env(safe-area-inset-top,0px);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
 body{
   background:var(--bg);color:var(--text);
   font:15px/1.55 var(--font);
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   overflow:hidden;-webkit-tap-highlight-color:transparent;
-  text-rendering:optimizeLegibility;
 }
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:disabled{cursor:default}
@@ -64,7 +63,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 /* =========================================================
    Layout
    ========================================================= */
-.app{display:flex;height:100vh;height:100dvh;width:100%;overflow:hidden}
+.app{display:flex;height:100vh;height:100dvh;height:var(--app-h,100dvh);width:100%;overflow:hidden}
 
 /* ---------- Sidebar ---------- */
 .sidebar{
@@ -242,6 +241,9 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .b-blink,.mouth,.thought circle{transform-box:fill-box}
 .b-poke,.b-move{width:100%;height:100%;transform-origin:50% 90%;will-change:transform}
 .b-blink,.mouth,.thought circle{transform-origin:center}
+
+/* Beim Tippen pausieren */
+.app.typing .blob .b-move{animation-play-state:paused}
 
 /* Antippen */
 .blob.poke .b-poke{animation:blobPoke .5s cubic-bezier(.3,.7,.3,1)}
@@ -441,9 +443,9 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .modal-backdrop{
   position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px;
   opacity:0;pointer-events:none;transition:opacity .18s;
-  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+  visibility:hidden;
 }
-.modal-backdrop.open{opacity:1;pointer-events:auto}
+.modal-backdrop.open{opacity:1;pointer-events:auto;visibility:visible;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .modal{
   width:min(480px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--surface);border:1px solid var(--border-2);
   border-radius:18px;box-shadow:var(--shadow);transform:translateY(8px) scale(.98);transition:transform .2s var(--ease);
@@ -1800,26 +1802,49 @@ function autosize() {
     }
   });
 }
+let sendMode = '';
 function updateSendBtn() {
+  const mode = state.generating ? 'stop' : 'send';
+  const disabled = state.generating ? false : !/\S/.test(input.value);
+  if (sendBtn.disabled !== disabled) sendBtn.disabled = disabled;
+  if (mode === sendMode) return; // Icon & Texte nur beim Wechsel anfassen
+  sendMode = mode;
   const use = sendBtn.querySelector('use'), svg = sendBtn.querySelector('svg');
-  if (state.generating) {
-    sendBtn.disabled = false;
-    use.setAttribute('href', '#i-stop-fill');
-    svg.classList.add('i-stop');
-    sendBtn.setAttribute('aria-label', 'Antwort stoppen');
-    sendBtn.title = 'Stoppen';
-  } else {
-    sendBtn.disabled = !input.value.trim();
-    use.setAttribute('href', '#i-up');
-    svg.classList.remove('i-stop');
-    sendBtn.setAttribute('aria-label', 'Senden');
-    sendBtn.title = 'Senden';
-  }
+  const stop = mode === 'stop';
+  use.setAttribute('href', stop ? '#i-stop-fill' : '#i-up');
+  svg.classList.toggle('i-stop', stop);
+  sendBtn.setAttribute('aria-label', stop ? 'Antwort stoppen' : 'Senden');
+  sendBtn.title = stop ? 'Stoppen' : 'Senden';
 }
 // Stopp-Symbol (gefülltes Quadrat)
 document.querySelector('defs').insertAdjacentHTML('beforeend', '<symbol id="i-stop-fill" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/></symbol>');
 
-input.addEventListener('input', () => { autosize(); updateSendBtn(); });
+let typingTimer = 0;
+input.addEventListener('input', () => {
+  autosize();
+  updateSendBtn();
+  // Während getippt wird, pausieren die Blob-Animationen (entlastet Tablets/Handys)
+  if (!app.classList.contains('typing')) app.classList.add('typing');
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => app.classList.remove('typing'), 900);
+});
+
+// Handy/Tablet: App genau an den sichtbaren Bereich über der Tastatur anpassen,
+// damit Safari beim Tippen nicht die ganze Seite verschiebt
+if (isTouch && window.visualViewport) {
+  const vv = window.visualViewport;
+  let fitRaf = 0;
+  const fit = () => {
+    fitRaf = 0;
+    if (Math.abs(vv.scale - 1) > 0.01) return; // beim Zoomen nichts anfassen
+    document.documentElement.style.setProperty('--app-h', Math.round(vv.height) + 'px');
+    if (window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0);
+  };
+  const queue = () => { if (!fitRaf) fitRaf = requestAnimationFrame(fit); };
+  vv.addEventListener('resize', queue);
+  vv.addEventListener('scroll', queue);
+  fit();
+}
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && state.settings.enterToSend) {
     e.preventDefault();
