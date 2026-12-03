@@ -15,6 +15,8 @@
 // name:        Anzeigename in der App
 // provider:    Schlüssel aus PROVIDERS
 // model:       exakte Modell-ID beim Anbieter
+// key:         (optional) eigener Key nur für dieses Modell.
+//              Fehlt er, wird der allgemeine Key des Anbieters genommen (z. B. NVIDIA_API_KEY).
 const MODELS = [
   {
     id: 'schnell',
@@ -22,6 +24,7 @@ const MODELS = [
     description: 'Blitzschnelle Antworten für den Alltag · Nemotron Lightning',
     provider: 'nvidia',
     model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+    key: 'NVIDIA_KEY_SCHNELL',
   },
   {
     id: 'pro',
@@ -29,6 +32,7 @@ const MODELS = [
     description: 'Denkt gründlich – für Lernstoff & schwere Aufgaben · Kimi',
     provider: 'nvidia',
     model: 'moonshotai/kimi-k3.1-pro',
+    key: 'NVIDIA_KEY_PRO',
   },
   {
     id: 'ultra',
@@ -36,6 +40,7 @@ const MODELS = [
     description: 'Das größte Modell – für besonders knifflige Fragen · Nemotron',
     provider: 'nvidia',
     model: 'nvidia/nemotron-3-ultra-550b-a55b',
+    key: 'NVIDIA_KEY_ULTRA',
   },
   {
     id: 'kompakt',
@@ -43,6 +48,7 @@ const MODELS = [
     description: 'Schnell und vielseitig, gut zum Schreiben · GLM',
     provider: 'nvidia',
     model: 'z-ai/glm-5.3-flash',
+    key: 'NVIDIA_KEY_KOMPAKT',
   },
 ];
 
@@ -130,7 +136,7 @@ async function handleChat(request, env, cors) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + env[provider.key],
+        'Authorization': 'Bearer ' + keyFor(model, env),
         ...(provider.headers || {}),
       },
       body: JSON.stringify({
@@ -163,13 +169,13 @@ async function checkModels(env) {
   const results = await Promise.all(MODELS.map(async (m) => {
     const provider = PROVIDERS[m.provider];
     const base = { id: m.id, name: m.name, model: m.model };
-    if (!provider || !env[provider.key]) return { ...base, ok: false, problem: 'Kein Key eingetragen: ' + (provider ? provider.key : m.provider) };
+    if (!provider || !keyFor(m, env)) return { ...base, ok: false, problem: 'Kein Key eingetragen: ' + (m.key || (provider ? provider.key : m.provider)) };
     const started = Date.now();
     try {
       const res = await fetch(provider.url, {
         method: 'POST',
         signal: AbortSignal.timeout(30000),
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + env[provider.key], ...(provider.headers || {}) },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + keyFor(m, env), ...(provider.headers || {}) },
         body: JSON.stringify({ model: m.model, messages: [{ role: 'user', content: 'Antworte nur mit: OK' }], max_tokens: 64, stream: false }),
       });
       const ms = Date.now() - started;
@@ -185,9 +191,10 @@ async function checkModels(env) {
 
 async function listCatalog(env, cors) {
   const provider = PROVIDERS.nvidia;
+  const key = env[provider.key] || MODELS.map(m => m.key && env[m.key]).find(Boolean);
   try {
     const res = await fetch(provider.catalog, {
-      headers: env[provider.key] ? { 'Authorization': 'Bearer ' + env[provider.key] } : {},
+      headers: key ? { 'Authorization': 'Bearer ' + key } : {},
     });
     const data = await res.json();
     const ids = (data.data || []).map(m => m.id).sort();
@@ -200,7 +207,14 @@ async function listCatalog(env, cors) {
 /* ---------- Hilfsfunktionen ---------- */
 
 function availableModels(env) {
-  return MODELS.filter(m => PROVIDERS[m.provider] && env[PROVIDERS[m.provider].key]);
+  return MODELS.filter(m => PROVIDERS[m.provider] && keyFor(m, env));
+}
+
+// Eigener Key des Modells, sonst der allgemeine Key des Anbieters
+function keyFor(m, env) {
+  const own = m.key && env[m.key];
+  const general = PROVIDERS[m.provider] && env[PROVIDERS[m.provider].key];
+  return String(own || general || '').trim();
 }
 
 // Optional: Variable ALLOWED_ORIGINS im Dashboard, z. B.

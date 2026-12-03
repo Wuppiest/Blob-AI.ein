@@ -31,7 +31,11 @@ Im Worker: **Settings** → **Variables and Secrets** → **Add**. Typ **Secret*
 
 | Name des Secrets      | Anbieter   |
 |-----------------------|------------|
-| `NVIDIA_API_KEY`      | NVIDIA NIM (build.nvidia.com) – **ein Key für alle Modelle** |
+| `NVIDIA_KEY_SCHNELL`  | NVIDIA – Key für Blob Schnell |
+| `NVIDIA_KEY_PRO`      | NVIDIA – Key für Blob Pro |
+| `NVIDIA_KEY_ULTRA`    | NVIDIA – Key für Blob Ultra |
+| `NVIDIA_KEY_KOMPAKT`  | NVIDIA – Key für Blob Kompakt |
+| `NVIDIA_API_KEY`      | NVIDIA – optional: ein Key für alle Modelle, falls ein eigener fehlt |
 | `GROQ_API_KEY`        | Groq       |
 | `GEMINI_API_KEY`      | Google Gemini (AI Studio) |
 | `OPENROUTER_API_KEY`  | OpenRouter |
