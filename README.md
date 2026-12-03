@@ -1,0 +1,62 @@
+# Blob-AI
+
+Schnelle KI für Schule und Alltag. Die App ist eine einzige Datei: `index.html`.
+
+- **App:** `index.html` (über GitHub Pages oder einfach im Browser öffnen)
+- **Server:** `server/worker.js` (kostenloser Cloudflare Worker, der die API-Keys geheim hält)
+
+Ohne Server läuft die App im **Demo-Modus** (Beispielantworten, keine echte KI).
+
+---
+
+## Server einrichten (einmalig, kostenlos, ca. 10 Minuten)
+
+Die API-Keys liegen **nur** auf dem Server, nie in der `index.html`. So kann sie niemand aus dem Quelltext kopieren.
+
+### 1. Cloudflare-Konto
+Kostenlos registrieren auf <https://dash.cloudflare.com/sign-up>. Der Gratis-Plan reicht völlig.
+
+### 2. Worker erstellen
+1. Im Dashboard links **Workers & Pages** öffnen → **Create** → **Worker** (bzw. „Hello World“-Vorlage).
+2. Als Name z. B. `blob-ai` eingeben → **Deploy**.
+3. **Edit code** klicken, den ganzen Beispielcode löschen und den Inhalt von [`server/worker.js`](server/worker.js) einfügen → **Deploy**.
+
+### 3. API-Keys eintragen
+Im Worker: **Settings** → **Variables and Secrets** → **Add**. Typ **Secret** wählen und für jeden Anbieter, von dem du einen Key hast, einen Eintrag anlegen:
+
+| Name des Secrets      | Anbieter   |
+|-----------------------|------------|
+| `GROQ_API_KEY`        | Groq       |
+| `GEMINI_API_KEY`      | Google Gemini (AI Studio) |
+| `OPENROUTER_API_KEY`  | OpenRouter |
+| `MISTRAL_API_KEY`     | Mistral    |
+| `CEREBRAS_API_KEY`    | Cerebras   |
+
+Nur Modelle, deren Key eingetragen ist, erscheinen später in der App.
+
+### 4. Testen
+Die Adresse deines Workers steht oben im Dashboard, z. B. `https://blob-ai.DEIN-NAME.workers.dev`.
+Öffne `https://blob-ai.DEIN-NAME.workers.dev/models` im Browser. Du solltest eine Liste mit Modellen sehen.
+
+### 5. Server in der App eintragen
+In `index.html` ganz oben im Script:
+
+```js
+serverUrl: 'https://blob-ai.DEIN-NAME.workers.dev',
+```
+
+Fertig. Die Adresse darf öffentlich sein, sie enthält keine Keys.
+
+---
+
+## Optional: Zugriff einschränken
+Damit nur deine Seite den Server benutzt, im Worker eine Variable (Typ *Text*) anlegen:
+
+- Name: `ALLOWED_ORIGINS`
+- Wert: `https://wuppiest.github.io,null`
+
+(`null` steht für die lokal geöffnete HTML-Datei, z. B. wenn du sie deinem Freund schickst.)
+Das ist kein perfekter Schutz, hält aber andere Webseiten fern. Da es Gratis-Keys sind, kann im schlimmsten Fall das Tageslimit aufgebraucht werden. Kosten entstehen nicht.
+
+## Modelle ändern
+Welche Modelle es gibt und wie sie heißen, steht oben in `server/worker.js` (`MODELS`). Nach einer Änderung den Code im Cloudflare-Dashboard erneut einfügen und **Deploy** klicken.

@@ -182,10 +182,11 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .model-opt:disabled{opacity:.5}
 .model-opt .mo-body{flex:1;min-width:0}
 .model-opt .mo-name{display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px}
-.model-opt .mo-desc{font-size:12.5px;color:var(--text-3);margin-top:2px}
+.model-opt .mo-desc{display:block;font-size:12.5px;line-height:1.4;color:var(--text-3);margin-top:2px}
 .model-opt .mo-check{width:18px;height:18px;color:var(--text);opacity:0;margin-top:2px}
 .model-opt.selected .mo-check{opacity:1}
 
+.model-status{font-size:12.5px;color:var(--text-3);padding:8px 10px 6px;border-top:1px solid var(--border);margin-top:4px}
 .menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;font-size:14px;text-align:left}
 .menu-item:hover{background:var(--surface-2)}
 .menu-item svg{width:16px;height:16px;color:var(--text-2)}
@@ -610,34 +611,77 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 <script>
 /* =========================================================
    BLOB-AI — KONFIGURATION
-   Hier kommen später die Modelle + API-Keys rein (Schritt 2).
-   provider: "demo"   -> Offline-Testmodus (kein Key nötig)
-   provider: "openai" -> jede OpenAI-kompatible API (Groq, OpenRouter, Mistral, ...)
+   serverUrl: Adresse deines Blob-AI Servers (Cloudflare Worker, siehe server/).
+   Die API-Keys liegen NUR auf dem Server – nie in dieser Datei.
+   Ist kein Server eingetragen oder erreichbar, läuft die App im Demo-Modus.
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.1.0',
-  defaultModel: 'blob-demo',
+  version: '0.2.0',
+  serverUrl: '', // z. B. 'https://blob-ai.DEIN-NAME.workers.dev'
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
     'Antworte standardmäßig auf Deutsch, klar strukturiert und leicht verständlich. ' +
     'Erkläre Lernstoff Schritt für Schritt und nutze Markdown (Überschriften, Listen, Tabellen, Code) wo es hilft.',
-  models: [
-    { id: 'blob-demo',   name: 'Blob Demo',    badge: 'Demo', description: 'Testmodus ohne KI – zeigt das Interface', provider: 'demo' },
-    { id: 'blob-fast',   name: 'Blob Schnell', badge: 'Bald', description: 'Blitzschnelle Antworten für den Alltag', provider: 'openai', disabled: true,
-      endpoint: '', apiKey: '', model: '' },
-    { id: 'blob-pro',    name: 'Blob Pro',     badge: 'Bald', description: 'Gründlich – für Lernstoff & schwere Aufgaben', provider: 'openai', disabled: true,
-      endpoint: '', apiKey: '', model: '' },
-    { id: 'blob-vision', name: 'Blob Vision',  badge: 'Bald', description: 'Versteht Bilder, Fotos & Tafelbilder', provider: 'openai', disabled: true,
-      endpoint: '', apiKey: '', model: '' },
-  ],
 };
+
+const DEMO_MODEL = { id: 'demo', name: 'Blob Demo', badge: 'Demo', description: 'Testmodus ohne KI – zeigt nur das Interface', provider: 'demo' };
+
+// Modellliste: wird beim Start vom Server geladen
+const models = {
+  list: [DEMO_MODEL],
+  status: BLOB_CONFIG.serverUrl ? 'loading' : 'none', // loading | ready | offline | empty | none
+};
+const serverBase = () => BLOB_CONFIG.serverUrl.trim().replace(/\/+$/, '');
+
+async function loadModels() {
+  if (!serverBase()) return;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const res = await fetch(serverBase() + '/models', { signal: ctrl.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const list = (data.models || []).map(m => ({ id: m.id, name: m.name, description: m.description || '', provider: 'server' }));
+    if (list.length) { models.list = list; models.status = 'ready'; }
+    else models.status = 'empty';
+  } catch (_) {
+    models.status = 'offline';
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /* =========================================================
    Provider-Schicht
    Jeder Provider ist ein async Generator, der Text-Stücke liefert.
    ========================================================= */
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+// Liest einen OpenAI-kompatiblen SSE-Stream und liefert die Text-Stücke
+async function* readSSE(res) {
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let idx;
+    while ((idx = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, idx).trim();
+      buf = buf.slice(idx + 1);
+      if (!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if (data === '[DONE]') return;
+      let j;
+      try { j = JSON.parse(data); } catch (_) { continue; }
+      if (j.error) throw new Error(j.error.message || 'Der KI-Anbieter hat einen Fehler gemeldet.');
+      const delta = j.choices?.[0]?.delta?.content;
+      if (delta) yield delta;
+    }
+  }
+}
 
 const Providers = {
   async *demo({ messages, signal }) {
@@ -652,39 +696,25 @@ const Providers = {
     }
   },
 
-  // OpenAI-kompatibles Streaming (Chat Completions + SSE). Wird in Schritt 2 aktiviert.
-  async *openai({ model, messages, signal }) {
-    const res = await fetch(model.endpoint, {
-      method: 'POST',
-      signal,
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + model.apiKey },
-      body: JSON.stringify({ model: model.model, stream: true, messages }),
-    });
+  async *server({ model, messages, signal }) {
+    let res;
+    try {
+      res = await fetch(serverBase() + '/chat', {
+        method: 'POST',
+        signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: model.id, messages }),
+      });
+    } catch (err) {
+      if (err.name === 'AbortError') throw err;
+      throw new Error('Server nicht erreichbar. Prüfe deine Internetverbindung.');
+    }
     if (!res.ok) {
-      let detail = '';
-      try { detail = await res.text(); } catch (_) {}
-      throw new Error('Anfrage fehlgeschlagen (HTTP ' + res.status + ')' + (detail ? ': ' + detail.slice(0, 180) : ''));
+      let msg = 'Server-Fehler (' + res.status + ')';
+      try { const j = await res.json(); if (j.error) msg = j.error; } catch (_) {}
+      throw new Error(msg);
     }
-    const reader = res.body.getReader();
-    const dec = new TextDecoder();
-    let buf = '';
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let idx;
-      while ((idx = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, idx).trim();
-        buf = buf.slice(idx + 1);
-        if (!line.startsWith('data:')) continue;
-        const data = line.slice(5).trim();
-        if (data === '[DONE]') return;
-        try {
-          const delta = JSON.parse(data).choices?.[0]?.delta?.content;
-          if (delta) yield delta;
-        } catch (_) {}
-      }
-    }
+    yield* readSSE(res);
   },
 };
 
@@ -705,7 +735,7 @@ function demoReply(input) {
 | Bereich | Status |
 |---|---|
 | Chat-Oberfläche | Fertig |
-| Modelle & API-Keys | Schritt 2 |
+| Modelle & API-Keys | Server verbinden |
 | Blob-Charakter | Bald |
 | Bilder, Clips, Tafel, Sprachchat | Bald |
 `;
@@ -865,7 +895,7 @@ const stored = loadStore();
 const state = {
   chats: Array.isArray(stored.chats) ? stored.chats : [],
   activeId: null,
-  model: stored.model || BLOB_CONFIG.defaultModel,
+  model: stored.model || '',
   settings: Object.assign({ name: '', enterToSend: !isTouch }, stored.settings || {}),
   sidebarCollapsed: !!stored.sidebarCollapsed,
   generating: false,
@@ -884,9 +914,8 @@ function save() {
 }
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const getModel = (id) => BLOB_CONFIG.models.find(m => m.id === id && !m.disabled) || BLOB_CONFIG.models.find(m => !m.disabled);
+const getModel = (id) => models.list.find(m => m.id === id) || models.list[0];
 const activeChat = () => state.chats.find(c => c.id === state.activeId) || null;
-if (!getModel(state.model) || getModel(state.model).id !== state.model) state.model = getModel(state.model).id;
 
 /* =========================================================
    DOM-Helfer
@@ -1046,16 +1075,24 @@ const modelBtn = $('#modelBtn'), modelMenu = $('#modelMenu');
 function renderModelButton() {
   const m = getModel(state.model);
   $('#modelBtnName').textContent = 'Blob-AI';
-  $('#modelBtnSub').textContent = m.name.replace(/^Blob\s*/, '');
+  $('#modelBtnSub').textContent = models.status === 'loading' ? '…' : m.name.replace(/^Blob\s*/, '');
 }
+const MODEL_STATUS = {
+  loading: 'Modelle werden geladen …',
+  offline: 'Server nicht erreichbar – Demo-Modus aktiv.',
+  empty: 'Auf dem Server ist noch kein API-Key eingetragen.',
+  none: 'Noch kein Server verbunden – Demo-Modus aktiv.',
+};
 function renderModelList() {
-  $('#modelList').innerHTML = BLOB_CONFIG.models.map(m =>
-    '<button class="model-opt' + (m.id === state.model ? ' selected' : '') + '" role="option" data-id="' + m.id + '"' + (m.disabled ? ' disabled' : '') + '>' +
+  const current = getModel(state.model).id;
+  $('#modelList').innerHTML = models.list.map(m =>
+    '<button class="model-opt' + (m.id === current ? ' selected' : '') + '" role="option" data-id="' + m.id + '"' + (m.disabled ? ' disabled' : '') + '>' +
       '<span class="mo-body"><span class="mo-name">' + esc(m.name) +
         (m.badge ? '<span class="badge' + (m.disabled ? '' : ' accent') + '">' + esc(m.badge) + '</span>' : '') +
       '</span><span class="mo-desc">' + esc(m.description || '') + '</span></span>' +
       icon('i-check', 'mo-check') +
-    '</button>').join('');
+    '</button>').join('') +
+    (MODEL_STATUS[models.status] ? '<div class="model-status">' + esc(MODEL_STATUS[models.status]) + '</div>' : '');
 }
 modelBtn.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -1123,11 +1160,11 @@ function buildMessage(m, isLast) {
       '<button class="icon-btn" data-act="copy" title="Kopieren" aria-label="Kopieren">' + icon('i-copy') + '</button></div>';
     el.querySelector('.bubble').textContent = m.content;
   } else {
-    const model = BLOB_CONFIG.models.find(x => x.id === m.model);
+    const model = models.list.find(x => x.id === m.model);
     el.className = 'msg bot';
     el.innerHTML =
       '<div class="bot-body">' +
-        '<div class="bot-head"><b>Blob-AI</b><span>' + esc(model ? model.name : '') + '</span></div>' +
+        '<div class="bot-head"><b>Blob-AI</b><span>' + esc(m.modelName || (model ? model.name : '')) + '</span></div>' +
         '<div class="md"></div><div class="bot-extra"></div>' +
       '</div>';
     el._msg = m;
@@ -1233,7 +1270,7 @@ function openChat(id) {
   if (state.generating) stopGeneration();
   state.activeId = id;
   const c = activeChat();
-  if (c && c.model && getModel(c.model).id === c.model) { state.model = c.model; renderModelButton(); }
+  if (c && c.model && models.list.some(m => m.id === c.model)) { state.model = c.model; renderModelButton(); }
   renderHistory(); renderChat();
   if (isMobile()) app.classList.remove('sb-open');
 }
@@ -1265,9 +1302,8 @@ function send(text) {
 }
 
 async function generate(c) {
-  const model = getModel(state.model);
-  const provider = Providers[model.provider];
-  const msg = { role: 'assistant', content: '', model: model.id, ts: Date.now(), pending: true };
+  let model = getModel(state.model);
+  const msg = { role: 'assistant', content: '', model: model.id, modelName: model.name, ts: Date.now(), pending: true };
   const history = c.messages.filter(m => m.content && !m.error).map(m => ({ role: m.role, content: m.content }));
   c.messages.push(msg);
 
@@ -1284,6 +1320,14 @@ async function generate(c) {
   const paint = () => { raf = 0; updateBotMessage(el, true); if (stick) scrollToBottom(false); };
 
   try {
+    // Falls die Modellliste noch lädt: kurz warten, damit nicht versehentlich die Demo antwortet
+    if (models.status === 'loading') {
+      await modelsReady;
+      model = getModel(state.model);
+      msg.model = model.id; msg.modelName = model.name;
+      el.querySelector('.bot-head span').textContent = model.name;
+    }
+    const provider = Providers[model.provider];
     if (!provider) throw new Error('Unbekannter Provider: ' + model.provider);
     const apiMessages = [{ role: 'system', content: BLOB_CONFIG.systemPrompt }, ...history];
     for await (const chunk of provider({ model, messages: apiMessages, signal: ctrl.signal })) {
@@ -1434,6 +1478,12 @@ renderHistory();
 renderChat();
 updateSendBtn();
 if (!isTouch) input.focus();
+const modelsReady = loadModels();
+modelsReady.then(() => {
+  renderModelButton();
+  if (modelMenu.classList.contains('open')) renderModelList();
+  if (models.status === 'offline') toast('Server nicht erreichbar – Demo-Modus aktiv', 'i-alert');
+});
 </script>
 </body>
 </html>
