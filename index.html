@@ -472,6 +472,14 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .gen-frame .gen-label small{color:var(--text-3);font-size:12.5px;font-variant-numeric:tabular-nums}
 .gen-frame button{display:block;width:100%;padding:0;cursor:zoom-in}
 .gen-frame img{display:block;width:100%;height:auto}
+.mem-note{display:flex;align-items:flex-start;gap:6px;margin-top:8px;font-size:12.5px;color:var(--text-3)}
+.mem-note svg{width:14px;height:14px;color:var(--accent);margin-top:2px}
+.mem-list{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+.mem-item{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;border-radius:10px;background:var(--surface-2);font-size:13.5px}
+.mem-item span{flex:1;min-width:0;overflow-wrap:anywhere}
+.mem-item .icon-btn{width:26px;height:26px;border-radius:7px;flex:none}
+.mem-item .icon-btn svg{width:14px;height:14px}
+.mem-empty{font-size:13px;color:var(--text-3);margin-top:8px}
 .gen-note{color:var(--text-3);font-size:13px;margin-top:8px;max-width:440px}
 .composer.drop{border-color:var(--text-2);box-shadow:0 0 0 3px rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.25)}
 .lightbox{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:rgba(8,8,10,.9);opacity:0;pointer-events:none;transition:opacity .18s}
@@ -833,6 +841,14 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       </div>
       <div class="field">
         <div class="field-row">
+          <div><span class="f-label">Gedächtnis</span><div class="hint">Blob merkt sich Dinge über dich (z. B. Klasse, Fächer, Vorlieben) – nur auf diesem Gerät.</div></div>
+          <label class="switch"><input type="checkbox" id="setMemory" aria-label="Gedächtnis an"><span></span></label>
+        </div>
+        <div id="memList" class="mem-list"></div>
+        <div class="field-row" id="memFoot" style="margin-top:10px;justify-content:flex-end"><button class="btn" id="memClear">Alles vergessen</button></div>
+      </div>
+      <div class="field">
+        <div class="field-row">
           <div><span class="f-label">Alle Chats löschen</span><div class="hint">Chats werden nur auf diesem Gerät gespeichert.</div></div>
           <button class="btn danger" id="clearAllBtn">Löschen</button>
         </div>
@@ -866,7 +882,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.2.0',
+  version: '0.3.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -896,8 +912,68 @@ const metaLabel = (m) => (m.effort && m.effort !== 'normal' ? ' · Aufwand ' + g
 const getEffort = (id) => EFFORTS.find(e => e.id === id) || EFFORTS[1];
 const systemPromptFor = (effortId, hyper) => {
   const e = getEffort(effortId);
-  return (hyper ? HYPER_PROMPT + '\n\n' : '') + BLOB_CONFIG.systemPrompt + (e.prompt ? '\n\n' + e.prompt : '');
+  return (hyper ? HYPER_PROMPT + '\n\n' : '') + BLOB_CONFIG.systemPrompt + (e.prompt ? '\n\n' + e.prompt : '') + contextPrompt();
 };
+
+// Werkzeuge (Bilder, Gedächtnis) und was Blob über den Nutzer weiß
+function contextPrompt() {
+  const lines = [];
+  const name = state.settings.name.trim();
+  if (name) lines.push('Der Nutzer heißt ' + name + '.');
+  const mem = state.settings.memoryOn ? state.memory : [];
+  if (mem.length) {
+    lines.push('Gedächtnis – das weißt du aus früheren Gesprächen über den Nutzer. Nutze es natürlich, wenn es passt, ohne es ständig zu erwähnen:\n' +
+      mem.map(m => '- ' + m.text).join('\n'));
+  }
+  const tools = [];
+  if (models.image) {
+    tools.push('[[bild: genaue Beschreibung]] – malt ein neues Bild. Nutze das, wenn der Nutzer ein Bild, Foto, eine Zeichnung, ein Logo, Poster, Schaubild o. Ä. möchte – auch wenn er sich auf vorher Besprochenes bezieht („mal das mal“). Die Beschreibung muss für sich allein verständlich sein (Inhalt aus dem Gespräch einsetzen). Optional mit Format: [[bild 16:9: …]] (1:1, 3:4, 4:3, 9:16 oder 16:9).');
+    tools.push('[[bild-ändern: was geändert werden soll]] – bearbeitet direkt das letzte Bild im Chat (auch ein vom Nutzer hochgeladenes Foto): z. B. andere Farbe, anderer Hintergrund, etwas hinzufügen oder entfernen, anderer Stil („als Comic“).');
+  }
+  if (state.settings.memoryOn) {
+    tools.push('[[merken: kurze Notiz]] – merkt sich dauerhaft etwas über den Nutzer (Name, Klasse, Schule, Fächer, Lehrer, anstehende Tests, Vorlieben, Ziele) oder etwas, worum er dich bittet. Nur bei wirklich dauerhaften, nützlichen Infos, nicht bei Kleinkram; nichts doppelt merken.');
+    tools.push('[[vergessen: Stichwort]] – löscht gemerkte Notizen, wenn der Nutzer das möchte.');
+  }
+  if (tools.length) {
+    lines.push('Werkzeuge: Schreibe einen Befehl genau so in eine eigene Zeile, er wird für den Nutzer ausgeblendet und automatisch ausgeführt.\n' +
+      tools.map(t => '- ' + t).join('\n') +
+      (models.image ? '\nSag nie, dass du keine Bilder malen oder bearbeiten kannst. Schreib zu einem Bild höchstens einen kurzen Satz und beschreibe es nicht vorab ausführlich.' : ''));
+  }
+  return lines.length ? '\n\n' + lines.join('\n\n') : '';
+}
+
+// Befehle in Antworten: [[bild: …]], [[bild-ändern: …]], [[merken: …]], [[vergessen: …]]
+const TAG_RE = /\[\[\s*(bild-ändern|bild-aendern|bild-bearbeiten|bild|merken|vergessen)(?:\s+(\d{1,2}:\d{1,2}))?\s*:\s*([\s\S]*?)\]\]/gi;
+const stripTags = (t) => String(t || '').replace(TAG_RE, '').replace(/\[\[[^\]]*\]?$/, '').replace(/\n{3,}/g, '\n\n').trim();
+
+function takeActions(msg) {
+  const actions = [];
+  const raw = msg.content;
+  raw.replace(TAG_RE, (_, kind, aspect, text) => {
+    kind = kind.toLowerCase(); text = text.trim();
+    if (text) actions.push({ kind: kind === 'bild' ? 'image' : kind.startsWith('bild') ? 'edit' : kind === 'merken' ? 'remember' : 'forget', aspect: ASPECT_LIST.includes(aspect) ? aspect : '', text });
+    return '';
+  });
+  msg.content = stripTags(raw);
+  if (state.settings.memoryOn) {
+    for (const a of actions) {
+      if (a.kind === 'remember') {
+        const text = a.text.slice(0, 200);
+        if (!state.memory.some(m => m.text.toLowerCase() === text.toLowerCase())) {
+          state.memory.push({ id: uid(), text, ts: Date.now() });
+          if (state.memory.length > 80) state.memory.shift();
+          (msg.remembered = msg.remembered || []).push(text);
+        }
+      } else if (a.kind === 'forget') {
+        const key = a.text.toLowerCase();
+        const before = state.memory.length;
+        state.memory = state.memory.filter(m => !m.text.toLowerCase().includes(key) && !key.includes(m.text.toLowerCase()));
+        if (before !== state.memory.length) msg.forgot = (msg.forgot || 0) + before - state.memory.length;
+      }
+    }
+  }
+  return actions.filter(a => a.kind === 'image' || a.kind === 'edit').slice(0, 2);
+}
 
 const DEMO_MODEL = { id: 'demo', name: 'Blob Demo', badge: 'Demo', description: 'Testmodus ohne KI – zeigt nur das Interface', provider: 'demo' };
 
@@ -1244,8 +1320,9 @@ const state = {
   effort: getEffort(stored.effort).id,
   hyper: !!stored.hyper,
   imageMode: false,
+  memory: Array.isArray(stored.memory) ? stored.memory : [],
   aspect: stored.aspect || '1:1',
-  settings: Object.assign({ name: '', enterToSend: !isTouch }, stored.settings || {}),
+  settings: Object.assign({ name: '', enterToSend: !isTouch, memoryOn: true }, stored.settings || {}),
   sidebarCollapsed: !!stored.sidebarCollapsed,
   generating: false,
   abort: null,
@@ -1256,7 +1333,7 @@ state.chats.forEach(c => c.messages.forEach(m => { if (m.pending) { m.pending = 
 
 function save() {
   const write = () => localStorage.setItem(STORE_KEY, JSON.stringify({
-    chats: state.chats, model: state.model, effort: state.effort, hyper: state.hyper, aspect: state.aspect, settings: state.settings, sidebarCollapsed: state.sidebarCollapsed,
+    chats: state.chats, model: state.model, effort: state.effort, hyper: state.hyper, aspect: state.aspect, memory: state.memory, settings: state.settings, sidebarCollapsed: state.sidebarCollapsed,
   }));
   try { write(); return; } catch (_) {}
   // Speicher voll → Vorschaubilder der ältesten Chats nach und nach entfernen
@@ -1580,6 +1657,8 @@ const Blob = (() => {
     () => 'Tipp: Oben links wählst du mein Modell, oben rechts, wie ausführlich ich antworte.',
     () => 'Du kannst mir Fotos schicken, z. B. von einem Arbeitsblatt oder der Tafel. Tipp einfach aufs Plus, dann lese und erkläre ich es dir.',
     () => 'Ich kann auch malen! Tipp auf „Bild“ und beschreib, was du sehen willst – oder schreib einfach „Mal mir ein Bild von …“.',
+    () => 'Ich merke mir, was du mir über dich erzählst – z. B. deine Klasse oder Fächer. Was ich weiß, siehst du in den Einstellungen.',
+    () => 'Ich kann Bilder auch bearbeiten: Schick mir ein Foto oder sag nach einem Bild einfach „mach den Himmel rot“.',
     () => 'Bald kann ich auch Tafelbilder machen und mit dir sprechen.',
     () => 'Hihi, das kitzelt!',
   ];
@@ -1731,7 +1810,7 @@ function updateBotMessage(el, isLast) {
   const md = el.querySelector('.md'), extra = el.querySelector('.bot-extra');
   el.classList.toggle('pending', !!m.pending);
   el.classList.toggle('last', !!isLast);
-  const shown = stripThink(m.content);
+  const shown = stripTags(stripThink(m.content));
   if (m.pending && !shown.trim()) {
     md.innerHTML = '<div class="thinking"><span class="dots"><i></i><i></i><i></i></span>' + (m.reading ? 'Schaut sich das Bild an …' : 'Denkt nach …') + '</div>';
   } else {
@@ -1746,6 +1825,8 @@ function updateBotMessage(el, isLast) {
   let x = '';
   if (m.error) x += '<div class="msg-error">' + icon('i-alert') + '<span>' + esc(m.error) + '</span></div>';
   if (m.stopped && !m.error) x += '<div class="stopped-note">Antwort angehalten</div>';
+  if (m.remembered) m.remembered.forEach(t => { x += '<div class="mem-note">' + icon('i-check') + '<span>Gemerkt: ' + esc(t) + '</span></div>'; });
+  if (m.forgot) x += '<div class="mem-note">' + icon('i-check') + '<span>Vergessen (' + m.forgot + ' Notiz' + (m.forgot > 1 ? 'en' : '') + ')</span></div>';
   if (!m.pending) {
     x += '<div class="msg-actions">' +
       (m.content ? '<button class="icon-btn" data-act="copy" title="Kopieren" aria-label="Kopieren">' + icon('i-copy') + '</button>' : '') +
@@ -1779,7 +1860,7 @@ thread.addEventListener('click', async (e) => {
     const old = c.messages[idx];
     if (old.role === 'assistant') c.messages.splice(idx, 1);
     thread.lastElementChild?.remove();
-    if (old.kind === 'image') createImage(c, old.prompt, old.aspect); else generate(c);
+    if (old.kind === 'image') createImage(c, old.prompt, ASPECT_LIST.includes(old.aspect) ? old.aspect : state.aspect, old.reqMode || 'auto'); else generate(c);
   }
   if (btn.dataset.act === 'save') saveImage(c.messages[idx]);
 });
@@ -1836,7 +1917,8 @@ function send(text) {
     state.chats.push(c);
     state.activeId = c.id;
   }
-  const makeImage = !images.length && text && (state.imageMode || wantsImage(text));
+  // Bild-Modus (oder „Mal mir ein Bild …“): malen – mit angehängtem Foto wird es bearbeitet
+  const makeImage = !!text && (state.imageMode || (!images.length && wantsImage(text)));
   const userMsg = { role: 'user', content: text, ts: Date.now() };
   if (makeImage) userMsg.gen = true;
   if (images.length) {
@@ -1858,13 +1940,14 @@ function send(text) {
     thread.appendChild(buildMessage(c.messages[c.messages.length - 1], true));
   }
   stick = true; scrollToBottom(false);
-  if (makeImage) createImage(c, text, state.aspect); else generate(c);
+  if (makeImage) createImage(c, text, state.aspect, images.length ? 'edit' : 'auto'); else generate(c);
 }
 
 async function generate(c) {
   let model = getModel(state.model);
   const effort = state.effort, hyper = state.hyper;
   const msg = { role: 'assistant', content: '', model: model.id, modelName: model.name, effort, hyper, ts: Date.now(), pending: true };
+  let actions = [];
   const history = c.messages.filter(m => (m.content || (m.images && m.images.length)) && !m.error).map(apiMessage).filter(Boolean);
   const withImages = history.some(m => Array.isArray(m.content));
   // Bilder im Chat → das Bild-Modell übernimmt (der Server leitet sowieso dorthin um)
@@ -1885,7 +1968,7 @@ async function generate(c) {
     raf = 0;
     updateBotMessage(el, true);
     if (stick) scrollToBottom(false);
-    Blob.setState(stripThink(msg.content).trim() ? 'answering' : waitState);
+    Blob.setState(/\[\[\s*bild/i.test(msg.content) ? 'painting' : stripTags(stripThink(msg.content)) ? 'answering' : waitState);
   };
   // Neues Bild in dieser Nachricht → Blob holt die Lupe raus
   const last = history[history.length - 1];
@@ -1923,6 +2006,8 @@ async function generate(c) {
   } finally {
     if (raf) cancelAnimationFrame(raf);
     msg.content = stripThink(msg.content).trim();
+    if (!msg.error && !msg.stopped) actions = takeActions(msg);
+    else msg.content = stripTags(msg.content);
     msg.pending = false; delete msg.reading;
     c.updatedAt = Date.now();
     if (state.abort === ctrl) { state.generating = false; state.abort = null; }
@@ -1930,13 +2015,24 @@ async function generate(c) {
     if (state.abort === null) Blob.relax();
     save(); renderHistory(); updateSendBtn();
   }
+  // Bilder malen / bearbeiten, die das Modell angefordert hat
+  if (actions.length && state.activeId === c.id) {
+    if (!msg.content && !msg.remembered && !msg.forgot) {
+      c.messages.splice(c.messages.indexOf(msg), 1);
+      el.remove();
+    }
+    for (const a of actions) {
+      if (state.activeId !== c.id || state.generating) break;
+      await createImage(c, a.text, a.aspect || state.aspect, a.kind === 'edit' ? 'edit' : 'new');
+    }
+  }
 }
 
 /* =========================================================
    Bilder erstellen
    ========================================================= */
 const ASPECT_LIST = ['1:1', '3:4', '4:3', '9:16', '16:9'];
-const aspectRatio = (a) => { const [w, h] = (a || '1:1').split(':').map(Number); return w / h; };
+const aspectRatio = (a) => { const [w, h] = String(a || '1:1').split(':').map(Number); return w > 0 && h > 0 ? w / h : 1; };
 
 // Erkennt Wünsche wie "Mal mir ein Bild von …" auch ohne den Bild-Knopf
 function wantsImage(text) {
@@ -1984,9 +2080,30 @@ function dataUrlToImage(url) {
   });
 }
 
-async function createImage(c, prompt, aspect = '1:1') {
-  const msg = { role: 'assistant', kind: 'image', content: '', prompt, aspect, model: 'bild', modelName: 'Blob Bild', ts: Date.now(), pending: true };
-  const previous = [...c.messages].reverse().find(m => m.kind === 'image' && m.enhanced);
+// Neuestes Bild im Chat (selbst erstellt oder hochgeladen) – Grundlage für Bearbeitungen
+function latestImage(c) {
+  for (let i = c.messages.length - 1; i >= 0; i--) {
+    const m = c.messages[i];
+    if (!m.images || !m.images.length || m.error) continue;
+    const img = m.images[m.images.length - 1];
+    const url = imageStore.get(img.id) || img.thumb;
+    if (url) return { url, w: img.w, h: img.h, desc: m.kind === 'image' ? (m.enhanced || m.prompt || '') : '' };
+  }
+  return null;
+}
+// Kurzer Gesprächsverlauf als Text (für Bild-Wünsche wie „mal das mal“)
+function chatContext(c) {
+  return c.messages.filter(m => !m.error && !m.pending).slice(-8).map(m => {
+    if (m.kind === 'image') return 'Blob: [Bild erstellt: ' + (m.enhanced || m.prompt || '') + ']';
+    const t = (m.content || '') + (m.images && m.images.length ? ' [Foto hochgeladen]' : '');
+    return (m.role === 'user' ? 'Nutzer: ' : 'Blob: ') + t.slice(0, 500);
+  }).join('\n');
+}
+
+async function createImage(c, prompt, aspect = '1:1', mode = 'auto') {
+  const msg = { role: 'assistant', kind: 'image', content: '', prompt, aspect, reqMode: mode, model: 'bild', modelName: 'Blob Bild', ts: Date.now(), pending: true };
+  const ref = mode === 'new' ? null : latestImage(c);
+  const context = chatContext(c);
   c.messages.push(msg);
   thread.querySelectorAll('.msg.last').forEach(el => { el.classList.remove('last'); if (el._msg) updateBotMessage(el, false); });
   const el = buildMessage(msg, true);
@@ -2007,12 +2124,20 @@ async function createImage(c, prompt, aspect = '1:1') {
     if (models.status === 'loading') await modelsReady;
     if (!models.image) throw new Error(models.status === 'ready' ? 'Bilder erstellen ist auf dem Server noch nicht eingerichtet.' : 'Bilder erstellen geht nur, wenn der Server verbunden ist.');
     msg.modelName = models.image.name;
+    // Ausgangsbild für Bearbeitungen verkleinern (max. 1024 px)
+    let image = null, size = null;
+    if (ref) {
+      try {
+        const r = encode(await dataUrlToImage(ref.url), 1024, 900000, 0.9);
+        image = r.url; size = { w: r.w, h: r.h };
+      } catch (_) {}
+    }
     let res;
     try {
       res = await fetch(serverBase() + '/image', {
         method: 'POST', signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, aspect, previous: previous ? previous.enhanced : '' }),
+        body: JSON.stringify({ prompt, aspect, mode: image ? mode : 'new', image, size, previous: ref ? ref.desc : '', context }),
       });
     } catch (err) {
       if (err.name === 'AbortError') throw err;
@@ -2029,6 +2154,15 @@ async function createImage(c, prompt, aspect = '1:1') {
     msg.images = [{ id, thumb: thumb.url, w: img.naturalWidth, h: img.naturalHeight }];
     const used = res.headers.get('X-Blob-Prompt');
     if (used) { try { msg.enhanced = decodeURIComponent(used); } catch (_) {} }
+    const how = res.headers.get('X-Blob-Mode') || 'new';
+    if (how !== 'new') {
+      msg.edited = true;
+      msg.modelName = models.image.name + ' · bearbeitet';
+      if (img.naturalWidth && img.naturalHeight) msg.aspect = img.naturalWidth + ':' + img.naturalHeight;
+      if (how === 'edit-fallback') msg.note = 'Direkt bearbeiten ging hier nicht – ich habe das Bild mit deiner Änderung neu gemalt.';
+    }
+    const head = el.querySelector('.bot-head span');
+    if (head) head.textContent = msg.modelName;
   } catch (err) {
     if (err.name === 'AbortError' || ctrl.signal.aborted) msg.stopped = true;
     else msg.error = (err && err.message) || 'Unbekannter Fehler';
@@ -2068,6 +2202,7 @@ function updateImageMessage(el, isLast) {
   let x = '';
   if (m.error) x += '<div class="msg-error">' + icon('i-alert') + '<span>' + esc(m.error) + '</span></div>';
   if (m.stopped && !m.error) x += '<div class="stopped-note">Bild abgebrochen</div>';
+  if (m.note && !m.pending) x += '<div class="gen-note">' + esc(m.note) + '</div>';
   if (!m.pending) {
     x += '<div class="msg-actions">' +
       (src ? '<button class="icon-btn" data-act="save" title="Bild speichern" aria-label="Bild speichern">' + icon('i-download') + '</button>' : '') +
@@ -2099,7 +2234,7 @@ async function saveImage(m) {
 // Chat-Nachricht → Format für die API (Bilder als image_url-Teile)
 const IMAGE_PROMPT = 'Was ist auf diesem Bild zu sehen? Lies den Text darauf und erkläre den Inhalt.';
 function apiMessage(m) {
-  if (m.kind === 'image') return { role: 'assistant', content: '(Ich habe dazu ein Bild erstellt. Bildbeschreibung: ' + (m.enhanced || m.prompt || '') + ')' };
+  if (m.kind === 'image') return { role: 'assistant', content: '(Ich habe ' + (m.edited ? 'das Bild bearbeitet' : 'ein Bild erstellt') + '. Bildbeschreibung: ' + (m.enhanced || m.prompt || '') + ')' };
   if (m.role !== 'user' || !m.images || !m.images.length) return { role: m.role, content: m.content };
   const urls = m.images.map(i => imageStore.get(i.id) || i.thumb).filter(Boolean);
   if (!urls.length) return m.content ? { role: m.role, content: m.content + '\n[Bild]' } : null;
@@ -2329,6 +2464,7 @@ function renderUser() {
 $('#userBtn').onclick = () => {
   $('#setName').value = state.settings.name;
   $('#setEnter').checked = state.settings.enterToSend;
+  renderMemory();
   $('#aboutLine').textContent = BLOB_CONFIG.appName + ' · Version ' + BLOB_CONFIG.version;
   if (isMobile()) app.classList.remove('sb-open');
   openModal(settingsModal);
@@ -2338,6 +2474,27 @@ $('#setName').addEventListener('input', (e) => {
   save(); renderUser(); if (!welcome.hidden) renderWelcome();
 });
 $('#setEnter').addEventListener('change', (e) => { state.settings.enterToSend = e.target.checked; save(); });
+
+/* Gedächtnis */
+function renderMemory() {
+  $('#setMemory').checked = state.settings.memoryOn;
+  const list = $('#memList');
+  list.innerHTML = '';
+  if (!state.memory.length) {
+    list.innerHTML = '<div class="mem-empty">' + (state.settings.memoryOn ? 'Noch nichts gemerkt. Erzähl Blob z. B., in welche Klasse du gehst.' : 'Das Gedächtnis ist aus.') + '</div>';
+  }
+  [...state.memory].reverse().forEach(m => {
+    const row = document.createElement('div');
+    row.className = 'mem-item';
+    row.innerHTML = '<span></span><button class="icon-btn" aria-label="Vergessen" title="Vergessen">' + icon('i-x') + '</button>';
+    row.firstChild.textContent = m.text;
+    row.lastChild.onclick = () => { state.memory = state.memory.filter(x => x !== m); save(); renderMemory(); };
+    list.appendChild(row);
+  });
+  $('#memFoot').hidden = !state.memory.length;
+}
+$('#setMemory').addEventListener('change', (e) => { state.settings.memoryOn = e.target.checked; save(); renderMemory(); });
+$('#memClear').onclick = () => { state.memory = []; save(); renderMemory(); toast('Gedächtnis gelöscht'); };
 $('#clearAllBtn').onclick = async () => {
   closeModal(settingsModal);
   if (!state.chats.length) { toast('Keine Chats vorhanden', 'i-bulb'); return; }

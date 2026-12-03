@@ -106,7 +106,7 @@ export default {
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '86400',
-      'Access-Control-Expose-Headers': 'X-Blob-Model, X-Blob-Prompt',
+      'Access-Control-Expose-Headers': 'X-Blob-Model, X-Blob-Prompt, X-Blob-Mode',
     };
     if (allowed) cors['Access-Control-Allow-Origin'] = '*';
 
@@ -286,46 +286,89 @@ function originAllowed(origin, env) {
 /* ---------------- Bilder erstellen ---------------- */
 function imageAvailable(env) { return !!env[PROVIDERS[IMAGE_MODEL.provider].key]; }
 
-// Beschreibung (z. B. auf Deutsch) → ausführlicher englischer Bild-Prompt
-async function improvePrompt(env, text, previous) {
+// Wunsch (z. B. auf Deutsch) → englischer Bild-Prompt im passenden Stil.
+// Gibt es ein Bild zum Bearbeiten, entscheidet das Hilfsmodell auch: neues Bild oder Bearbeitung?
+const STYLE_GUIDE =
+  'Pick the style that fits the request best, unless the user names one: photorealistic photo (people, animals, places, food, products), ' +
+  'digital illustration, comic / cartoon, anime / manga, 3D render (Pixar-like), watercolor, oil painting, pencil or ink sketch, pixel art, ' +
+  'flat vector logo or icon (simple shapes, plain background), sticker, poster or cover, clean educational diagram or infographic ' +
+  '(for school topics: clear labels, few short words, white background), realistic blackboard drawing, map, cross-section, timeline. ' +
+  'Describe subject, setting, composition, colors and lighting concretely.';
+
+async function improvePrompt(env, { text, previous, context, hasImage, mode }) {
+  const fallback = { mode: hasImage && mode !== 'new' ? 'edit' : 'new', prompt: text };
   const helper = MODELS.find(m => m.id === IMAGE_MODEL.promptHelper);
   const provider = helper && PROVIDERS[helper.provider];
-  if (!provider || !env[provider.key]) return text;
-  const system = 'You write prompts for an image generation model. Turn the user\'s request (any language) into ONE English prompt. ' +
-    'Keep everything the user asked for and add helpful visual details (subject, style, colors, lighting, composition). ' +
-    'If the user wants text shown in the image, keep that text exactly as written, in quotes. ' +
-    'The app is used by students: keep it suitable for school. ' +
-    'Answer with the prompt only: no preamble, no quotes around it, at most 90 words.';
-  const user = previous
-    ? 'Previous image prompt: ' + previous + '\nThe new request may change that image (if it clearly refers to it) or ask for something new.\nNew request: ' + text
-    : text;
+  if (!provider || !env[provider.key]) return fallback;
+  const decide = hasImage && mode === 'auto';
+  const system = [
+    'You write prompts for an image generation model that can also edit an existing image.',
+    'Turn the user\'s request (any language) into ONE English prompt.',
+    decide ? 'There is an existing image (described below). Decide: "edit" if the request changes, extends, restyles or refers to that image ' +
+             '(e.g. "make it red", "add a hat", "as a comic", "remove the background", "make him smile"); "new" if it asks for a different picture.'
+           : hasImage && mode !== 'new' ? 'The request is an EDIT of the existing image.' : 'The request is a NEW image.',
+    'For "edit": write a precise edit instruction (what to change, and "keep everything else exactly the same"), do not describe the whole image again.',
+    'For "new": keep everything the user asked for and add helpful visual details. ' + STYLE_GUIDE,
+    'Use the conversation for context, e.g. when the user says "draw that" or refers to something discussed.',
+    'If the user wants text in the image, keep that text exactly as written, in quotes, and keep it short.',
+    'The app is used by students: keep it suitable for school.',
+    'Answer ONLY with JSON: {"mode":"new" or "edit","prompt":"..."} – the prompt at most 90 words.',
+  ].join('\n');
+  const user = [
+    context ? 'Conversation so far (most recent last):\n' + context : '',
+    previous ? 'Existing image: ' + previous : hasImage ? 'Existing image: a photo or picture the user uploaded.' : '',
+    'Request: ' + text,
+  ].filter(Boolean).join('\n\n');
   try {
     const res = await fetch(provider.url, {
       method: 'POST',
       signal: AbortSignal.timeout(12000),
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + env[provider.key] },
       body: JSON.stringify({
-        model: helper.model, stream: false, max_tokens: 400, temperature: 0.6,
+        model: helper.model, stream: false, max_tokens: 500, temperature: 0.5,
         messages: [{ role: 'system', content: '/no_think\n' + system }, { role: 'user', content: user }],
         chat_template_kwargs: { enable_thinking: false, thinking: false },
       }),
     });
-    if (!res.ok) return text;
+    if (!res.ok) return fallback;
     const j = await res.json();
     const out = String(j.choices?.[0]?.message?.content || '')
-      .replace(/<think>[\s\S]*?<\/think>/g, '').replace(/<think>[\s\S]*$/, '')
-      .trim().replace(/^["'„“]+|["'“”]+$/g, '').trim();
-    return out && out.length < 1500 ? out : text;
+      .replace(/<think>[\s\S]*?<\/think>/g, '').replace(/<think>[\s\S]*$/, '').trim();
+    let parsed = null;
+    const m = out.match(/\{[\s\S]*\}/);
+    if (m) { try { parsed = JSON.parse(m[0]); } catch (_) {} }
+    let prompt = String(parsed?.prompt || (parsed ? '' : out)).trim().replace(/^["'„“]+|["'“”]+$/g, '').trim();
+    if (!prompt || prompt.length > 1500) prompt = text;
+    let outMode = parsed?.mode === 'edit' ? 'edit' : 'new';
+    if (!hasImage) outMode = 'new';
+    else if (mode === 'edit') outMode = 'edit';
+    else if (mode === 'new') outMode = 'new';
+    return { mode: outMode, prompt };
   } catch (_) {
-    return text;
+    return fallback;
   }
 }
 
+// Größe für Bearbeitungen: Seitenverhältnis des Ausgangsbilds, ca. 1 Megapixel, Vielfache von 16
+function sizeFor(w, h) {
+  const r = Math.min(3, Math.max(1 / 3, (w > 0 && h > 0) ? w / h : 1));
+  let width = Math.sqrt(1048576 * r), height = width / r;
+  const fit = (v) => Math.min(1568, Math.max(512, Math.floor(v / 16) * 16));
+  width = fit(width); height = fit(height);
+  while (width * height > 1062400) { if (width >= height) width -= 16; else height -= 16; }
+  return [width, height];
+}
+
 // Fragt das Bild-Modell an. Lehnt es Felder ab, wird es mit weniger Feldern erneut versucht.
-async function generateImage(env, prompt, width, height, timeout = 60000) {
+async function generateImage(env, prompt, width, height, timeout = 60000, image = null) {
   const key = env[PROVIDERS[IMAGE_MODEL.provider].key];
   const seed = Math.floor(Math.random() * 2147483647);
-  const bodies = [
+  const bodies = image ? [
+    { prompt, image: [image], width, height, seed },
+    { prompt, image: [image], width, height },
+    { prompt, image: [image] },
+    { prompt, image },
+  ] : [
     { prompt, width, height, seed },
     { prompt, width, height },
     { prompt },
@@ -370,12 +413,26 @@ async function handleImage(request, env, cors) {
   const text = typeof body?.prompt === 'string' ? body.prompt.trim().slice(0, 1500) : '';
   if (!text) return json({ error: 'Beschreib kurz, was auf dem Bild sein soll.' }, 400, cors);
   const previous = typeof body.previous === 'string' ? body.previous.slice(0, 1500) : '';
-  const [width, height] = ASPECTS[body.aspect] || ASPECTS['1:1'];
+  const context = typeof body.context === 'string' ? body.context.slice(-3000) : '';
+  const image = typeof body.image === 'string' && body.image.length <= LIMITS.maxImageChars && RE_IMAGE.test(body.image) ? body.image : null;
+  const mode = ['new', 'edit', 'auto'].includes(body.mode) ? body.mode : 'auto';
 
-  const prompt = await improvePrompt(env, text, previous);
+  const plan = await improvePrompt(env, { text, previous, context, hasImage: !!image, mode });
+  let prompt = plan.prompt.slice(0, 2000);
+  let outMode = plan.mode;
+  let [width, height] = ASPECTS[body.aspect] || ASPECTS['1:1'];
+  if (outMode === 'edit') [width, height] = sizeFor(Number(body.size?.w), Number(body.size?.h));
   let res;
   try {
-    res = await generateImage(env, prompt.slice(0, 2000), width, height);
+    res = await generateImage(env, prompt, width, height, 60000, outMode === 'edit' ? image : null);
+    // Bearbeiten nicht möglich? Dann das Bild mit der Änderung neu malen.
+    if (outMode === 'edit' && !res.ok && res.status !== 202 && res.status !== 429 && res.status !== 401 && res.status !== 403) {
+      console.log('Bearbeiten fehlgeschlagen', res.status, (await res.text().catch(() => '')).slice(0, 300));
+      const redo = await improvePrompt(env, { text: text + (previous ? '\n(Based on the existing image: ' + previous + ')' : ''), previous: '', context, hasImage: false, mode: 'new' });
+      prompt = redo.prompt.slice(0, 2000);
+      res = await generateImage(env, prompt, width, height);
+      outMode = 'edit-fallback';
+    }
   } catch (e) {
     return json({ error: e.name === 'TimeoutError' ? 'Das Bild hat zu lange gedauert. Versuch es gleich nochmal.' : 'Der Bild-Anbieter ist gerade nicht erreichbar.' }, 504, cors);
   }
@@ -387,7 +444,7 @@ async function handleImage(request, env, cors) {
   // Das Bild wird unverändert durchgereicht (spart Rechenzeit) – die App liest es aus.
   return new Response(res.body, {
     status: 200,
-    headers: { ...cors, 'Content-Type': 'application/json', 'X-Blob-Model': encodeURIComponent(IMAGE_MODEL.name), 'X-Blob-Prompt': encodeURIComponent(prompt.slice(0, 1500)) },
+    headers: { ...cors, 'Content-Type': 'application/json', 'X-Blob-Model': encodeURIComponent(IMAGE_MODEL.name), 'X-Blob-Prompt': encodeURIComponent(prompt.slice(0, 1500)), 'X-Blob-Mode': outMode },
   });
 }
 

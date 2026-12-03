@@ -85,3 +85,9 @@ Tippe im Eingabefeld auf **Bild** (oder links auf **Bilder**) und beschreibe, wa
 - Der Server macht aus deiner Beschreibung zuerst mit Blob Schnell einen ausführlichen englischen Bild-Prompt. Das gibt bessere Bilder.
 - „Mach es blauer“ o. Ä. bezieht sich auf das letzte Bild im Chat.
 - `/check` testet auch das Bild-Modell (erstellt dafür ein Testbild).
+
+## Gedächtnis & Kontext
+- **Im Chat:** Blob bekommt den bisherigen Verlauf mit (bis zu 40 Nachrichten) und versteht Rückbezüge wie „mal das mal“ oder „erklär das nochmal einfacher“.
+- **Über Chats hinweg:** Erzählst du Blob etwas Dauerhaftes (Klasse, Fächer, Tests, Vorlieben), merkt er sich das. Unter der Antwort steht dann „Gemerkt: …“. In den **Einstellungen → Gedächtnis** siehst und löschst du alles, dort kannst du das Gedächtnis auch ausschalten. Gespeichert wird nur lokal auf dem Gerät.
+- **Bilder aus dem Gespräch:** Das Chat-Modell kann selbst Bilder malen (`[[bild: …]]`) oder das letzte Bild bearbeiten (`[[bild-ändern: …]]`). Das gilt auch für hochgeladene Fotos („mach daraus einen Comic“). Diese Befehle sind für den Nutzer unsichtbar.
+- **Stil:** Der Server wählt automatisch den passenden Bildstil, z. B. Foto, Comic, Anime, Skizze, Aquarell, 3D, Logo, Poster oder Schaubild.
