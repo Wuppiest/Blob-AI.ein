@@ -44,6 +44,14 @@ const MODELS = [
     provider: 'nvidia',
     model: 'z-ai/glm-5.3-flash',
   },
+  {
+    id: 'vision',
+    name: 'Blob Vision',
+    description: 'Versteht Bilder: liest Arbeitsblätter, Tafelbilder & Fotos',
+    provider: 'nvidia',
+    model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+    vision: true, // kann Bilder verarbeiten – Nachrichten mit Bildern landen automatisch hier
+  },
 ];
 
 // ---- Anbieter (alle OpenAI-kompatibel) --------------------------
@@ -64,6 +72,8 @@ const LIMITS = {
   maxChars: 48000,     // Gesamtlänge des Verlaufs in Zeichen
   maxTokens: 8192,     // maximale Länge einer Antwort (inkl. "Nachdenken")
   hyperMaxTokens: 2048, // Hyperspeed: kürzere Obergrenze
+  maxImages: 4,         // Bilder pro Nachricht
+  maxImageChars: 2000000, // max. Größe eines Bildes (base64-Zeichen, ca. 1,5 MB)
 };
 
 /* ========================================================= */
@@ -77,6 +87,7 @@ export default {
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '86400',
+      'Access-Control-Expose-Headers': 'X-Blob-Model',
     };
     if (allowed) cors['Access-Control-Allow-Origin'] = '*';
 
@@ -90,7 +101,7 @@ export default {
     }
 
     if (path === '/models' && request.method === 'GET') {
-      const models = availableModels(env).map(({ id, name, description }) => ({ id, name, description }));
+      const models = availableModels(env).map(({ id, name, description, vision }) => ({ id, name, description, vision: !!vision }));
       return json({ models }, 200, cors);
     }
 
@@ -118,11 +129,18 @@ async function handleChat(request, env, cors) {
     return json({ error: 'Ungültige Anfrage.' }, 400, cors);
   }
 
-  const model = availableModels(env).find(m => m.id === body?.model);
+  let model = availableModels(env).find(m => m.id === body?.model);
   if (!model) return json({ error: 'Dieses Modell ist gerade nicht verfügbar.' }, 400, cors);
 
   const messages = cleanMessages(body.messages);
   if (!messages.some(m => m.role === 'user')) return json({ error: 'Keine Nachricht gesendet.' }, 400, cors);
+
+  // Bilder dabei? Dann automatisch ein Modell nehmen, das Bilder versteht.
+  if (hasImages(messages) && !model.vision) {
+    const visionModel = availableModels(env).find(m => m.vision);
+    if (!visionModel) return json({ error: 'Gerade ist kein Modell verfügbar, das Bilder versteht.' }, 400, cors);
+    model = visionModel;
+  }
 
   const provider = PROVIDERS[model.provider];
   const hyper = body.hyper === true;
@@ -172,7 +190,7 @@ async function handleChat(request, env, cors) {
 
   return new Response(upstream.body, {
     status: 200,
-    headers: { ...cors, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache' },
+    headers: { ...cors, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Blob-Model': encodeURIComponent(model.name) },
   });
 }
 
@@ -230,15 +248,49 @@ function originAllowed(origin, env) {
   return list.includes(origin === null ? 'null' : origin);
 }
 
+const RE_IMAGE = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+
+// Inhalt einer Nachricht prüfen: Text oder Liste aus Text- und Bild-Teilen
+function cleanContent(content, role) {
+  if (typeof content === 'string') return content.slice(0, LIMITS.maxChars);
+  if (!Array.isArray(content) || role !== 'user') return '';
+  const parts = [];
+  let images = 0;
+  for (const p of content) {
+    if (p?.type === 'text' && typeof p.text === 'string' && p.text.trim()) {
+      parts.push({ type: 'text', text: p.text.slice(0, LIMITS.maxChars) });
+    } else if (p?.type === 'image_url' && typeof p.image_url?.url === 'string'
+      && p.image_url.url.length <= LIMITS.maxImageChars && RE_IMAGE.test(p.image_url.url) && images < LIMITS.maxImages) {
+      parts.push({ type: 'image_url', image_url: { url: p.image_url.url } });
+      images++;
+    }
+  }
+  return parts.length ? parts : '';
+}
+const isEmpty = (c) => typeof c === 'string' ? !c.trim() : !c.length;
+const textOf = (c) => typeof c === 'string' ? c : c.filter(p => p.type === 'text').map(p => p.text).join('\n');
+const imagesIn = (c) => Array.isArray(c) && c.some(p => p.type === 'image_url');
+function hasImages(msgs) { return msgs.some(m => imagesIn(m.content)); }
+
 function cleanMessages(input) {
   if (!Array.isArray(input)) return [];
   let msgs = input
-    .filter(m => m && ['system', 'user', 'assistant'].includes(m.role) && typeof m.content === 'string' && m.content.trim())
-    .map(m => ({ role: m.role, content: m.content.slice(0, LIMITS.maxChars) }));
+    .filter(m => m && ['system', 'user', 'assistant'].includes(m.role))
+    .map(m => ({ role: m.role, content: cleanContent(m.content, m.role) }))
+    .filter(m => !isEmpty(m.content));
+
+  // Nur die neueste Nachricht mit Bildern behält ihre Bilder (hält Anfragen klein)
+  let lastWithImages = -1;
+  msgs.forEach((m, i) => { if (imagesIn(m.content)) lastWithImages = i; });
+  msgs = msgs.map((m, i) => {
+    if (!imagesIn(m.content) || i === lastWithImages) return m;
+    const n = m.content.filter(p => p.type === 'image_url').length;
+    return { role: m.role, content: (textOf(m.content) + '\n[' + n + ' Bild' + (n > 1 ? 'er' : '') + ' – nicht mehr mitgeschickt]').trim() };
+  });
 
   const system = msgs.filter(m => m.role === 'system').slice(0, 1);
   let rest = msgs.filter(m => m.role !== 'system').slice(-LIMITS.maxMessages);
-  const size = () => [...system, ...rest].reduce((n, m) => n + m.content.length, 0);
+  const size = () => [...system, ...rest].reduce((n, m) => n + textOf(m.content).length, 0);
   while (rest.length > 1 && size() > LIMITS.maxChars) rest.shift();
   return [...system, ...rest];
 }
@@ -248,7 +300,8 @@ function friendlyError(status) {
   if (status === 401 || status === 403) return 'Der API-Key für dieses Modell ist ungültig oder abgelaufen.';
   if (status === 404) return 'Das Modell wurde beim Anbieter nicht gefunden (Modell-ID prüfen).';
   if (status === 503 || status === 502) return 'Dieses Modell ist gerade überlastet. Versuch es gleich nochmal oder wähle ein anderes Modell.';
-  if (status === 400) return 'Der Anbieter hat die Anfrage abgelehnt (evtl. ist der Chat zu lang).';
+  if (status === 413) return 'Das Bild ist zu groß. Versuch es mit einem kleineren Bild.';
+  if (status === 400) return 'Der Anbieter hat die Anfrage abgelehnt (evtl. ist der Chat oder das Bild zu groß).';
   return 'Der KI-Anbieter hat einen Fehler gemeldet (' + status + '). Versuch es gleich nochmal.';
 }
 

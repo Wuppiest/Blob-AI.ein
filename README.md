@@ -70,3 +70,10 @@ Das ist kein perfekter Schutz, hält aber andere Webseiten fern. Da es Gratis-Ke
 
 ## Modelle ändern
 Welche Modelle es gibt und wie sie heißen, steht oben in `server/worker.js` (`MODELS`). Nach einem Push wird der Server automatisch neu gebaut.
+
+## Bilder verstehen
+Mit dem **+** im Eingabefeld kannst du Fotos anhängen: Arbeitsblätter, Tafelbilder oder Screenshots. Auf dem Handy geht auch direkt die Kamera, am Computer klappen Einfügen (Strg/⌘ + V) und Drag & Drop. Pro Nachricht gehen bis zu 4 Bilder.
+
+- Bilder werden in der App verkleinert, bevor sie gesendet werden.
+- Sobald ein Bild im Chat ist, antwortet automatisch das Modell mit `vision: true` in `MODELS`, also **Blob Vision**.
+- Gespeichert werden nur kleine Vorschaubilder, und zwar nur lokal auf dem Gerät.

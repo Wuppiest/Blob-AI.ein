@@ -299,6 +299,21 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .blob[data-state="thinking"] .m-think{opacity:1;transform:none}
 .blob[data-state="answering"] .m-smile{transform:scale(1.15,1.2)}
 
+/* Bilder analysieren: Lupe wandert über die Augen */
+.lens{opacity:0;transform:translate(-14px,6px) scale(.6);transform-box:view-box;transform-origin:73px 47px;transition:opacity .25s,transform .35s cubic-bezier(.34,1.4,.5,1)}
+.lens .glass{fill:rgba(190,214,238,.28);stroke:#2b2f36;stroke-width:3.4}
+.lens .shine{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;opacity:.85}
+.lens .handle{stroke:#2b2f36;stroke-width:5.5;stroke-linecap:round}
+.blob[data-state="looking"] .lens{opacity:1;transform:none;animation:lensScan 2.6s ease-in-out .35s infinite}
+@keyframes lensScan{0%,100%{transform:translate(0,0)}25%{transform:translate(-14px,2px)}50%{transform:translate(-28px,0)}75%{transform:translate(-14px,-2px)}}
+.blob[data-state="looking"] .b-scan{animation:eyeScan 2.6s ease-in-out .35s infinite}
+@keyframes eyeScan{0%,100%{transform:translateX(2px)}50%{transform:translateX(-3px)}}
+.blob[data-state="looking"] .b-move{animation:blobLean 2.6s ease-in-out .35s infinite}
+@keyframes blobLean{0%,100%{transform:rotate(2deg) translateY(-1px)}50%{transform:rotate(-2deg) translateY(-1px)}}
+.blob[data-state="looking"] .m-smile{opacity:0;transform:scale(.6)}
+.blob[data-state="looking"] .m-o{opacity:1;transform:none}
+.m-o{opacity:0;transform:scale(.4)}
+
 /* ---------- Chat area ---------- */
 .chat{contain:layout paint;flex:1;overflow-y:auto;min-height:0;overscroll-behavior:contain;scroll-padding-bottom:24px}
 .thread{max-width:780px;margin:0 auto;padding:12px 24px 40px}
@@ -338,6 +353,12 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .msg-actions{display:flex;gap:2px;margin-top:8px;opacity:0;transition:opacity .15s}
 .msg:hover .msg-actions,.msg.last .msg-actions{opacity:1}
 .msg.user .msg-actions{margin-top:4px}
+.msg-images{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-bottom:6px;max-width:min(85%,620px)}
+.msg-images button{display:block;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:var(--surface-2);cursor:zoom-in;padding:0}
+.msg-images img{display:block;width:auto;height:auto;max-width:min(280px,100%);max-height:280px;object-fit:cover}
+.msg-images.multi button{width:128px;height:128px}
+.msg-images.multi img{width:100%;height:100%;max-width:none;max-height:none}
+.msg-images .img-gone{display:grid;place-items:center;width:128px;height:96px;font-size:12px;color:var(--text-3);text-align:center;padding:8px;cursor:default}
 .msg-actions .icon-btn{width:30px;height:30px;border-radius:8px}
 .msg-actions .icon-btn svg{width:16px;height:16px}
 
@@ -411,6 +432,20 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   font-size:16px;line-height:1.5;padding:6px 8px 8px;max-height:220px;min-height:28px;color:var(--text);
 }
 .composer textarea::placeholder{color:var(--text-3)}
+.attach-row{display:flex;gap:8px;padding:2px 4px 6px;overflow-x:auto;scrollbar-width:none}
+.attach-row::-webkit-scrollbar{display:none}
+.att{position:relative;flex:none;width:64px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--border-2);background:var(--surface-2)}
+.att img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.att.loading::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--border-2);border-top-color:var(--text);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.att .att-x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(12,12,14,.78);color:#fff;border:1px solid rgba(255,255,255,.18)}
+.att .att-x svg{width:12px;height:12px;stroke-width:2.6}
+.composer.drop{border-color:var(--text-2);box-shadow:0 0 0 3px rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.25)}
+.lightbox{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:rgba(8,8,10,.9);opacity:0;pointer-events:none;transition:opacity .18s}
+.lightbox.open{opacity:1;pointer-events:auto}
+.lightbox img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.6);transform:scale(.97);transition:transform .2s var(--ease)}
+.lightbox.open img{transform:none}
+.lightbox .icon-btn{position:absolute;top:calc(12px + var(--safe-t));right:12px;background:rgba(255,255,255,.08)}
 .composer-row{display:flex;align-items:center;gap:4px}
 .composer-row .spacer{flex:1}
 .chip{
@@ -646,6 +681,12 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
           </g></g></g>
           <path class="mouth m-smile" d="M53 55.5Q59 60.5 65 55.5" fill="none" stroke="#141416" stroke-width="3.2" stroke-linecap="round"/>
           <path class="mouth m-think" d="M54.5 58.5L63.5 56.5" fill="none" stroke="#141416" stroke-width="3.2" stroke-linecap="round"/>
+          <ellipse class="mouth m-o" cx="59" cy="58" rx="2.6" ry="3" fill="#141416"/>
+          <g class="lens">
+            <line class="handle" x1="81.5" y1="56" x2="93" y2="68"/>
+            <circle class="glass" cx="73" cy="47" r="11.5"/>
+            <path class="shine" d="M66.5 43.5Q68 39.5 72 38.5"/>
+          </g>
         </g>
         <g class="thought">
           <circle cx="98" cy="20" r="3"/>
@@ -704,9 +745,11 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
     <footer class="composer-wrap">
       <button class="scroll-down" id="scrollDown" aria-label="Nach unten scrollen"><svg class="i"><use href="#i-down"/></svg></button>
       <form class="composer" id="composer" autocomplete="off">
+        <div class="attach-row" id="attachRow" hidden></div>
         <textarea id="input" rows="1" placeholder="Frag Blob-AI etwas …" aria-label="Nachricht"></textarea>
+        <input type="file" id="fileInput" accept="image/*" multiple hidden>
         <div class="composer-row">
-          <button type="button" class="icon-btn" id="attachBtn" title="Dateien & Bilder (bald)" aria-label="Datei anhängen"><svg class="i"><use href="#i-plus"/></svg></button>
+          <button type="button" class="icon-btn" id="attachBtn" title="Bilder hinzufügen" aria-label="Bild hinzufügen"><svg class="i"><use href="#i-plus"/></svg></button>
           <button type="button" class="chip" id="imgChip" title="Bild erstellen (bald)"><svg class="i"><use href="#i-image"/></svg><span class="chip-label">Bild</span></button>
           <button type="button" class="chip" id="learnChip" title="Lernmodus (bald)"><svg class="i"><use href="#i-book"/></svg><span class="chip-label">Lernen</span></button>
           <div class="spacer"></div>
@@ -768,6 +811,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 </div>
 
 <div class="toasts" id="toasts"></div>
+<div class="lightbox" id="lightbox" aria-hidden="true"><img alt="Bild in groß"><button class="icon-btn" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></div>
 
 <script>
 /* =========================================================
@@ -784,7 +828,7 @@ const BLOB_CONFIG = {
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
     'Antworte standardmäßig auf Deutsch, klar strukturiert und leicht verständlich. ' +
     'Erkläre Lernstoff Schritt für Schritt und nutze Markdown (Überschriften, Listen, Tabellen, Code) wo es hilft. ' +
-    'Mathe-Formeln schreibst du in LaTeX: $...$ innerhalb des Textes und $$...$$ für Formeln in einer eigenen Zeile.',
+    'Mathe-Formeln schreibst du in LaTeX: $...$ innerhalb des Textes und $$...$$ für Formeln in einer eigenen Zeile. Wenn du ein Bild bekommst, lies sämtlichen Text darauf genau (auch Handschrift, Tabellen und Formeln) und beziehe dich konkret darauf. Bei Arbeitsblättern oder Aufgaben: gib kurz wieder, was dort steht, und löse bzw. erkläre es Schritt für Schritt. Wenn etwas unscharf oder nicht lesbar ist, sag das ehrlich, statt zu raten.',
 };
 
 // Aufwand: steuert, wie ausführlich und gründlich Blob antwortet
@@ -828,7 +872,7 @@ async function loadModels() {
     const res = await fetch(serverBase() + '/models', { signal: ctrl.signal });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    const list = (data.models || []).map(m => ({ id: m.id, name: m.name, description: m.description || '', provider: 'server' }));
+    const list = (data.models || []).map(m => ({ id: m.id, name: m.name, description: m.description || '', vision: !!m.vision, provider: 'server' }));
     if (list.length) { models.list = list; models.status = 'ready'; }
     else models.status = 'empty';
   } catch (_) {
@@ -872,7 +916,7 @@ async function* readSSE(res) {
 const Providers = {
   async *demo({ messages, signal }) {
     const lastUser = [...messages].reverse().find(m => m.role === 'user');
-    const text = demoReply(lastUser ? lastUser.content : '');
+    const text = demoReply(lastUser ? textOfContent(lastUser.content) : '', lastUser && Array.isArray(lastUser.content));
     await sleep(650 + Math.random() * 500);
     const tokens = text.match(/\S+\s*|\s+/g) || [];
     for (const t of tokens) {
@@ -882,7 +926,7 @@ const Providers = {
     }
   },
 
-  async *server({ model, messages, signal, hyper }) {
+  async *server({ model, messages, signal, hyper, onModel }) {
     let res;
     try {
       res = await fetch(serverBase() + '/chat', {
@@ -900,11 +944,17 @@ const Providers = {
       try { const j = await res.json(); if (j.error) msg = j.error; } catch (_) {}
       throw new Error(msg);
     }
+    // Der Server sagt, welches Modell wirklich antwortet (z. B. Blob Vision bei Bildern)
+    const used = res.headers.get('X-Blob-Model');
+    if (used && onModel) { try { onModel(decodeURIComponent(used)); } catch (_) {} }
     yield* readSSE(res);
   },
 };
 
-function demoReply(input) {
+const textOfContent = (c) => typeof c === 'string' ? c : (c || []).filter(p => p.type === 'text').map(p => p.text).join('\n');
+
+function demoReply(input, withImage) {
+  if (withImage) return 'Ich sehe, dass du mir ein Bild geschickt hast. Im **Demo-Modus** kann ich Bilder aber noch nicht lesen. Sobald der Server verbunden ist, übernimmt das **Blob Vision**.';
   const snippet = input.trim().replace(/\s+/g, ' ').slice(0, 140) + (input.trim().length > 140 ? ' …' : '');
   const wantsCode = /code|programm|python|javascript|html|css/i.test(input);
   let out =
@@ -1157,11 +1207,17 @@ const state = {
 state.chats.forEach(c => c.messages.forEach(m => { if (m.pending) { m.pending = false; m.stopped = true; } }));
 
 function save() {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({
-      chats: state.chats, model: state.model, effort: state.effort, hyper: state.hyper, settings: state.settings, sidebarCollapsed: state.sidebarCollapsed,
-    }));
-  } catch (_) {}
+  const write = () => localStorage.setItem(STORE_KEY, JSON.stringify({
+    chats: state.chats, model: state.model, effort: state.effort, hyper: state.hyper, settings: state.settings, sidebarCollapsed: state.sidebarCollapsed,
+  }));
+  try { write(); return; } catch (_) {}
+  // Speicher voll → Vorschaubilder der ältesten Chats nach und nach entfernen
+  const old = [...state.chats].sort((a, b) => a.updatedAt - b.updatedAt);
+  for (const c of old) for (const m of c.messages) {
+    if (!m.images || !m.images.some(i => i.thumb)) continue;
+    m.images.forEach(i => { i.thumb = null; });
+    try { write(); return; } catch (_) {}
+  }
 }
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -1473,7 +1529,8 @@ const Blob = (() => {
     () => 'Hi' + (state.settings.name.trim() ? ' ' + state.settings.name.trim() : '') + '! Ich bin Blob – deine KI für Schule und Alltag.',
     () => 'Ich erkläre dir Lernstoff, helfe bei Hausaufgaben und beantworte deine Fragen – rund um die Uhr.',
     () => 'Tipp: Oben links wählst du mein Modell, oben rechts, wie ausführlich ich antworte.',
-    () => 'Bald kann ich auch Bilder verstehen und erstellen, Tafelbilder machen und mit dir sprechen.',
+    () => 'Du kannst mir Fotos schicken, z. B. von einem Arbeitsblatt oder der Tafel. Tipp einfach aufs Plus, dann lese und erkläre ich es dir.',
+    () => 'Bald kann ich auch Bilder erstellen, Tafelbilder machen und mit dir sprechen.',
     () => 'Hihi, das kitzelt!',
   ];
   function positionBubble() {
@@ -1565,7 +1622,26 @@ function buildMessage(m, isLast) {
     el.className = 'msg user' + (isLast ? ' last' : '');
     el.innerHTML = '<div class="bubble"></div><div class="msg-actions">' +
       '<button class="icon-btn" data-act="copy" title="Kopieren" aria-label="Kopieren">' + icon('i-copy') + '</button></div>';
-    el.querySelector('.bubble').textContent = m.content;
+    const bubble = el.querySelector('.bubble');
+    if (m.content) bubble.textContent = m.content; else bubble.remove();
+    if (m.images && m.images.length) {
+      const wrap = document.createElement('div');
+      wrap.className = 'msg-images' + (m.images.length > 1 ? ' multi' : '');
+      m.images.forEach(img => {
+        const src = imageStore.get(img.id) || img.thumb;
+        if (!src) { wrap.insertAdjacentHTML('beforeend', '<div class="img-gone">Bild nicht mehr gespeichert</div>'); return; }
+        const b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('aria-label', 'Bild vergrößern');
+        const im = document.createElement('img');
+        im.src = img.thumb || src; im.alt = 'Hochgeladenes Bild'; im.decoding = 'async';
+        if (img.w && img.h) { im.width = img.w; im.height = img.h; }
+        b.appendChild(im);
+        b.onclick = () => openLightbox(imageStore.get(img.id) || img.thumb);
+        wrap.appendChild(b);
+      });
+      el.prepend(wrap);
+    }
+    if (!m.content) el.querySelector('[data-act="copy"]')?.remove();
   } else {
     const model = models.list.find(x => x.id === m.model);
     el.className = 'msg bot';
@@ -1605,7 +1681,7 @@ function updateBotMessage(el, isLast) {
   el.classList.toggle('last', !!isLast);
   const shown = stripThink(m.content);
   if (m.pending && !shown.trim()) {
-    md.innerHTML = '<div class="thinking"><span class="dots"><i></i><i></i><i></i></span>Denkt nach …</div>';
+    md.innerHTML = '<div class="thinking"><span class="dots"><i></i><i></i><i></i></span>' + (m.reading ? 'Schaut sich das Bild an …' : 'Denkt nach …') + '</div>';
   } else {
     md.innerHTML = renderMarkdown(shown);
     if (m.pending) {
@@ -1664,6 +1740,8 @@ function updateScrollBtn() {
 }
 chatEl.addEventListener('scroll', () => { updateScrollBtn(); if (!welcome.hidden) Blob.place(false); }, { passive: true });
 $('#scrollDown').onclick = () => scrollToBottom(true);
+// Ändert sich die Höhe des Chatbereichs (Bildvorschau, Tastatur …), Blob auf der Startseite nachführen
+if (window.ResizeObserver) new ResizeObserver(() => { if (!welcome.hidden) Blob.placeSoon(false); }).observe(chatEl);
 
 /* =========================================================
    Senden & Generieren
@@ -1693,15 +1771,24 @@ function openChat(id) {
 }
 
 function send(text) {
+  const fromInput = text == null;
   text = (text ?? input.value).trim();
-  if (!text || state.generating) return;
+  const images = fromInput ? attachments.filter(a => a.full) : [];
+  if ((!text && !images.length) || state.generating) return;
+  if (fromInput && attachments.some(a => !a.full)) { toast('Bild wird noch vorbereitet …', 'i-image'); return; }
   let c = activeChat();
   if (!c) {
-    c = { id: uid(), title: makeTitle(text), model: state.model, createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
+    c = { id: uid(), title: makeTitle(text || 'Bild-Analyse'), model: state.model, createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
     state.chats.push(c);
     state.activeId = c.id;
   }
-  c.messages.push({ role: 'user', content: text, ts: Date.now() });
+  const userMsg = { role: 'user', content: text, ts: Date.now() };
+  if (images.length) {
+    userMsg.images = images.map(a => ({ id: a.id, thumb: a.thumb, w: a.w, h: a.h }));
+    images.forEach(a => imageStore.set(a.id, a.full));
+    clearAttachments();
+  }
+  c.messages.push(userMsg);
   c.updatedAt = Date.now();
   c.model = state.model;
   input.value = ''; autosize(); updateSendBtn();
@@ -1722,7 +1809,10 @@ async function generate(c) {
   let model = getModel(state.model);
   const effort = state.effort, hyper = state.hyper;
   const msg = { role: 'assistant', content: '', model: model.id, modelName: model.name, effort, hyper, ts: Date.now(), pending: true };
-  const history = c.messages.filter(m => m.content && !m.error).map(m => ({ role: m.role, content: m.content }));
+  const history = c.messages.filter(m => (m.content || (m.images && m.images.length)) && !m.error).map(apiMessage).filter(Boolean);
+  const withImages = history.some(m => Array.isArray(m.content));
+  // Bilder im Chat → das Bild-Modell übernimmt (der Server leitet sowieso dorthin um)
+  if (withImages && !model.vision) { const v = models.list.find(m => m.vision); if (v) { model = v; msg.model = v.id; msg.modelName = v.name; } }
   c.messages.push(msg);
 
   thread.querySelectorAll('.msg.last').forEach(el => el.classList.remove('last'));
@@ -1739,22 +1829,33 @@ async function generate(c) {
     raf = 0;
     updateBotMessage(el, true);
     if (stick) scrollToBottom(false);
-    Blob.setState(stripThink(msg.content).trim() ? 'answering' : 'thinking');
+    Blob.setState(stripThink(msg.content).trim() ? 'answering' : waitState);
   };
-  Blob.setState('thinking');
+  // Neues Bild in dieser Nachricht → Blob holt die Lupe raus
+  const last = history[history.length - 1];
+  const waitState = last && Array.isArray(last.content) ? 'looking' : 'thinking';
+  if (waitState === 'looking') { msg.reading = true; updateBotMessage(el, true); }
+  Blob.setState(waitState);
 
   try {
     // Falls die Modellliste noch lädt: kurz warten, damit nicht versehentlich die Demo antwortet
     if (models.status === 'loading') {
       await modelsReady;
       model = getModel(state.model);
+      if (withImages && !model.vision) { const v = models.list.find(m => m.vision); if (v) model = v; }
       msg.model = model.id; msg.modelName = model.name;
       el.querySelector('.bot-head span').textContent = model.name + metaLabel(msg);
     }
     const provider = Providers[model.provider];
     if (!provider) throw new Error('Unbekannter Provider: ' + model.provider);
     const apiMessages = [{ role: 'system', content: systemPromptFor(effort, hyper) }, ...history];
-    for await (const chunk of provider({ model, messages: apiMessages, signal: ctrl.signal, hyper })) {
+    const onModel = (name) => {
+      if (!name || name === msg.modelName) return;
+      msg.modelName = name;
+      const head = el.querySelector('.bot-head span');
+      if (head) head.textContent = name + metaLabel(msg);
+    };
+    for await (const chunk of provider({ model, messages: apiMessages, signal: ctrl.signal, hyper, onModel })) {
       if (ctrl.signal.aborted) break;
       msg.content += chunk;
       if (!raf) raf = requestAnimationFrame(paint);
@@ -1766,13 +1867,22 @@ async function generate(c) {
   } finally {
     if (raf) cancelAnimationFrame(raf);
     msg.content = stripThink(msg.content).trim();
-    msg.pending = false;
+    msg.pending = false; delete msg.reading;
     c.updatedAt = Date.now();
     if (state.abort === ctrl) { state.generating = false; state.abort = null; }
     if (el.isConnected) { updateBotMessage(el, true); if (stick) scrollToBottom(false); }
     if (state.abort === null) Blob.relax();
     save(); renderHistory(); updateSendBtn();
   }
+}
+
+// Chat-Nachricht → Format für die API (Bilder als image_url-Teile)
+const IMAGE_PROMPT = 'Was ist auf diesem Bild zu sehen? Lies den Text darauf und erkläre den Inhalt.';
+function apiMessage(m) {
+  if (m.role !== 'user' || !m.images || !m.images.length) return { role: m.role, content: m.content };
+  const urls = m.images.map(i => imageStore.get(i.id) || i.thumb).filter(Boolean);
+  if (!urls.length) return m.content ? { role: m.role, content: m.content + '\n[Bild]' } : null;
+  return { role: 'user', content: [{ type: 'text', text: m.content || IMAGE_PROMPT }, ...urls.map(url => ({ type: 'image_url', image_url: { url } }))] };
 }
 
 function stopGeneration() {
@@ -1805,7 +1915,7 @@ function autosize() {
 let sendMode = '';
 function updateSendBtn() {
   const mode = state.generating ? 'stop' : 'send';
-  const disabled = state.generating ? false : !/\S/.test(input.value);
+  const disabled = state.generating ? false : !/\S/.test(input.value) && !attachments.length;
   if (sendBtn.disabled !== disabled) sendBtn.disabled = disabled;
   if (mode === sendMode) return; // Icon & Texte nur beim Wechsel anfassen
   sendMode = mode;
@@ -1855,7 +1965,118 @@ composer.addEventListener('submit', (e) => {
   e.preventDefault();
   if (state.generating) stopGeneration(); else send();
 });
-$('#attachBtn').onclick = () => soon('Dateien & Bilder hochladen');
+/* =========================================================
+   Bilder anhängen (Auswahl, Kamera, Einfügen, Drag & Drop)
+   ========================================================= */
+const MAX_IMAGES = 4;
+const imageStore = new Map();   // volle Bilder (nur im Speicher, nicht im localStorage)
+let attachments = [];           // { id, full, thumb, w, h }
+const attachRow = $('#attachRow'), fileInput = $('#fileInput');
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Bild konnte nicht gelesen werden')); };
+    img.src = url;
+  });
+}
+// Bild verkleinern und als JPEG kodieren (bis es unter die Größengrenze passt)
+function encode(img, maxSide, maxChars, q = 0.86) {
+  let scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  for (let i = 0; i < 8; i++) {
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); // transparente PNGs auf Weiß
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL('image/jpeg', q);
+    if (url.length <= maxChars || i === 7) return { url, w: canvas.width, h: canvas.height };
+    if (q > 0.62) q -= 0.1; else scale *= 0.8;
+  }
+}
+
+async function addFiles(files) {
+  const imgs = [...files].filter(f => f && /^image\//.test(f.type));
+  if (!imgs.length) { if (files.length) toast('Nur Bilder werden unterstützt', 'i-image'); return; }
+  const free = MAX_IMAGES - attachments.length;
+  if (free <= 0) { toast('Höchstens ' + MAX_IMAGES + ' Bilder pro Nachricht', 'i-image'); return; }
+  if (imgs.length > free) toast('Höchstens ' + MAX_IMAGES + ' Bilder pro Nachricht', 'i-image');
+  const jobs = imgs.slice(0, free).map(file => {
+    const a = { id: uid(), full: null, thumb: null, w: 0, h: 0 };
+    attachments.push(a);
+    return { a, file };
+  });
+  renderAttachments();
+  for (const { a, file } of jobs) {
+    try {
+      const img = await loadImage(file);
+      const full = encode(img, 1600, 900000);
+      const thumb = encode(img, 640, 90000, 0.78);
+      Object.assign(a, { full: full.url, thumb: thumb.url, w: thumb.w, h: thumb.h });
+    } catch (err) {
+      attachments = attachments.filter(x => x !== a);
+      toast('Dieses Bild konnte nicht geladen werden', 'i-image');
+    }
+    if (attachments.includes(a) || !a.full) renderAttachments();
+  }
+}
+
+function renderAttachments() {
+  attachRow.hidden = !attachments.length;
+  attachRow.innerHTML = '';
+  attachments.forEach(a => {
+    const d = document.createElement('div');
+    d.className = 'att' + (a.thumb ? '' : ' loading');
+    if (a.thumb) {
+      const im = document.createElement('img');
+      im.src = a.thumb; im.alt = 'Angehängtes Bild';
+      im.onclick = () => openLightbox(a.full);
+      d.appendChild(im);
+    }
+    const x = document.createElement('button');
+    x.type = 'button'; x.className = 'att-x'; x.setAttribute('aria-label', 'Bild entfernen');
+    x.innerHTML = icon('i-x');
+    x.onclick = () => { attachments = attachments.filter(y => y !== a); renderAttachments(); };
+    d.appendChild(x);
+    attachRow.appendChild(d);
+  });
+  input.placeholder = attachments.length ? 'Frag etwas zum Bild …' : 'Frag Blob-AI etwas …';
+  updateSendBtn();
+}
+function clearAttachments() { attachments = []; renderAttachments(); }
+
+$('#attachBtn').onclick = () => fileInput.click();
+fileInput.onchange = () => { addFiles(fileInput.files); fileInput.value = ''; };
+input.addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type));
+  if (!files.length) return;
+  if (!e.clipboardData.getData('text/plain')) e.preventDefault();
+  addFiles(files);
+});
+// Drag & Drop irgendwo in den Chat
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+let dragDepth = 0;
+$('#main').addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; composer.classList.add('drop'); });
+$('#main').addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+$('#main').addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; composer.classList.remove('drop'); } });
+$('#main').addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; composer.classList.remove('drop');
+  addFiles(e.dataTransfer.files);
+});
+
+/* Großansicht */
+const lightbox = $('#lightbox');
+function openLightbox(src) {
+  if (!src) return;
+  lightbox.querySelector('img').src = src;
+  lightbox.classList.add('open'); lightbox.setAttribute('aria-hidden', 'false');
+}
+function closeLightbox() { lightbox.classList.remove('open'); lightbox.setAttribute('aria-hidden', 'true'); }
+lightbox.onclick = closeLightbox;
 $('#imgChip').onclick = () => soon('Bilder erstellen');
 $('#learnChip').onclick = () => soon('Der Lernmodus');
 $('#micBtn').onclick = () => soon('Spracheingabe');
@@ -1923,7 +2144,8 @@ document.addEventListener('keydown', (e) => {
   if (mod && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); newChat(); }
   if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); openSidebar(); setTimeout(() => $('#searchInput').focus(), 50); }
   if (e.key === 'Escape') {
-    if (confirmModal.classList.contains('open')) settleConfirm(false);
+    if (lightbox.classList.contains('open')) closeLightbox();
+    else if (confirmModal.classList.contains('open')) settleConfirm(false);
     else if (settingsModal.classList.contains('open')) closeModal(settingsModal);
     else if (modelMenu.classList.contains('open') || effortMenu.classList.contains('open') || ctxMenu.classList.contains('open')) closePopovers();
     else if (app.classList.contains('sb-open')) app.classList.remove('sb-open');
