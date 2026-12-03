@@ -235,7 +235,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .blob svg{width:100%;height:100%;overflow:visible;display:block}
 .blob-slot{width:112px;height:112px;margin-bottom:18px;flex:none}
 .blob-slot-corner{position:absolute;top:calc(56px + var(--safe-t) + 4px);right:20px;width:72px;height:72px;pointer-events:none}
-.blob-slot-top{width:46px;height:46px;flex:none;display:none;cursor:pointer}
+.blob-slot-top{width:46px;height:46px;display:none;cursor:pointer;position:absolute;left:50%;top:50%;margin:-23px 0 0 -23px}
 .app.blob-compact.blob-in-chat .blob-slot-top{display:block}
 
 .b-blink,.mouth,.thought circle{transform-box:fill-box}
@@ -1720,6 +1720,7 @@ const Blob = (() => {
     app.classList.toggle('blob-in-chat', inChat);
     const slot = app.classList.contains('voice-on') ? $('#blobSlotVoice') : !inChat ? $('#blobSlotCenter')
       : app.classList.contains('blob-compact') ? $('#blobSlotTop') : $('#blobSlotCorner');
+    if (slot.id === 'blobSlotTop') fitTopSlot(slot);
     const mr = main.getBoundingClientRect(), r = slot.getBoundingClientRect();
     if (!r.width) return;
     if (animate) hideBubble(); else if (bubble.classList.contains('show')) requestAnimationFrame(positionBubble);
@@ -1729,6 +1730,17 @@ const Blob = (() => {
     if (!animate) { void el.getBoundingClientRect(); requestAnimationFrame(() => el.classList.remove('no-anim')); }
   }
   const placeSoon = (animate = true) => requestAnimationFrame(() => place(animate));
+
+  // Handy: Blob möglichst genau in die Mitte der oberen Leiste – ohne die Knöpfe links/rechts zu verdecken
+  function fitTopSlot(slot) {
+    const bar = slot.parentElement.getBoundingClientRect();
+    const left = $('#modelBtn').getBoundingClientRect().right + 4;
+    const right = $('#effortBtn').getBoundingClientRect().left - 4;
+    const size = Math.max(30, Math.min(46, right - left));
+    let cx = bar.left + bar.width / 2;
+    cx = Math.max(left + size / 2, Math.min(cx, right - size / 2));
+    Object.assign(slot.style, { width: size + 'px', height: size + 'px', left: (cx - bar.left - size / 2) + 'px', marginLeft: '0', marginTop: (-size / 2) + 'px' });
+  }
 
   /* Antippen → kleine Reaktion + Sprechblase */
   const bubble = $('#blobBubble');
@@ -2510,25 +2522,39 @@ function renderVoices() {
 $('#setVoice').addEventListener('change', (e) => { state.settings.voice = e.target.value; save(); });
 $('#voiceTest').onclick = () => { Speaker.stop(); Speaker.say('Hallo' + (state.settings.name.trim() ? ' ' + state.settings.name.trim() : '') + '! Ich bin Blob. So klinge ich.'); };
 
-// Spracherkennung starten (liefert Zwischen- und Endergebnisse)
-function listen({ onText, onEnd, onError, continuous = false }) {
+// Zwei Erkennungs-Stücke zusammenfügen. Safari liefert oft den ganzen Satz nochmal statt nur das neue Stück.
+function mergeSpeech(a, t) {
+  if (!a) return t;
+  if (!t) return a;
+  const al = a.toLowerCase(), tl = t.toLowerCase();
+  if (tl.startsWith(al)) return t;
+  if (al.endsWith(tl) || al.includes(tl)) return a;
+  return a + ' ' + t;
+}
+// Spracherkennung starten. Hört dauerhaft zu und beendet sich selbst nach einer echten Sprechpause (silenceMs).
+function listen({ onText, onEnd, onError, onStart, continuous = true, silenceMs = 0, noSpeechMs = 0 }) {
   const rec = new SR();
   rec.lang = 'de-DE';
   rec.interimResults = true;
   rec.continuous = continuous;
   rec.maxAlternatives = 1;
-  let finalText = '';
+  let finalText = '', latest = '', timer = 0;
+  const arm = (ms) => { clearTimeout(timer); if (ms) timer = setTimeout(() => { try { rec.stop(); } catch (_) {} }, ms); };
+  rec.onstart = () => { onStart && onStart(); arm(noSpeechMs); };
   rec.onresult = (e) => {
-    let interim = '';
-    finalText = '';
+    let fin = '', interim = '';
     for (let i = 0; i < e.results.length; i++) {
-      const r = e.results[i];
-      if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
+      const r = e.results[i], t = (r[0] && r[0].transcript || '').trim();
+      if (!t) continue;
+      if (r.isFinal) fin = mergeSpeech(fin, t); else interim = mergeSpeech(interim, t);
     }
-    onText && onText((finalText + interim).trim(), finalText.trim());
+    finalText = fin;
+    latest = mergeSpeech(fin, interim);
+    onText && onText(latest, fin);
+    arm(silenceMs);
   };
   rec.onerror = (e) => { onError && onError(e.error); };
-  rec.onend = () => { onEnd && onEnd(finalText.trim()); };
+  rec.onend = () => { clearTimeout(timer); onEnd && onEnd((latest || finalText).trim()); };
   rec.start();
   return rec;
 }
@@ -2551,7 +2577,7 @@ const Dictation = (() => {
     const base = input.value.trim() ? input.value.replace(/\s*$/, ' ') : '';
     try {
       rec = listen({
-        continuous: !isTouch,
+        silenceMs: 4000, noSpeechMs: 8000,
         onText: (all) => { input.value = base + all; autosize(); updateSendBtn(); },
         onError: (err) => { const m = micError(err); if (m) toast(m, 'i-mic'); },
         onEnd: () => { rec = null; btn.classList.remove('rec'); btn.setAttribute('aria-label', 'Diktieren'); if (!state.generating) Blob.relax(0); if (!isTouch) input.focus(); },
@@ -2614,10 +2640,12 @@ const Voice = (() => {
   function start() {
     if (!state.voice) return;
     stopListening();
-    setPhase('listening', 'Ich höre zu …', '');
+    setPhase('listening', 'Einen Moment …', '');
     let heard = '', self = null;
     try {
       self = rec = listen({
+        silenceMs: 1600, noSpeechMs: 9000,
+        onStart: () => { if (rec === self) statusEl.textContent = 'Ich höre zu …'; },
         onText: (all) => { if (rec === self) { heard = all; textEl.textContent = all; } },
         onError: (err) => {
           const m = micError(err);
@@ -2627,6 +2655,7 @@ const Voice = (() => {
           if (rec !== self) return;      // abgebrochen oder ersetzt
           rec = null;
           const text = (finalText || heard).trim();
+          if (!state.voice) return;
           if (text) { silentRounds = 0; submit(text); }
           else if (state.voice && phase === 'listening') {
             // Nichts gehört: noch ein paar Mal weiter zuhören, dann pausieren
@@ -2667,13 +2696,13 @@ const Voice = (() => {
       if (rest) speak(rest);
     }
     spokenTo = 0;
-    if (!Speaker.busy() && phase !== 'listening' && phase !== 'paused') start();
+    if (!Speaker.busy() && phase !== 'listening' && phase !== 'paused') setTimeout(() => { if (state.voice && !Speaker.busy() && phase !== 'listening' && phase !== 'paused') start(); }, 300);
   }
   function speak(text) {
     if (!state.voice || !text) return;
     Speaker.say(text, {
       onStart: (t) => { if (state.voice) setPhase('speaking', 'Blob spricht …', t); },
-      onEnd: () => { if (state.voice && genDone && !state.generating) start(); },
+      onEnd: () => { if (state.voice && genDone && !state.generating) setTimeout(() => { if (state.voice && !Speaker.busy() && phase === 'speaking') start(); }, 300); },
     });
   }
 
