@@ -1,0 +1,12 @@
+// Konfiguration für den Blob-AI Server (Cloudflare Worker).
+// Cloudflare baut den Worker bei jedem Push automatisch neu.
+// Die API-Keys gehören NICHT hierher, sondern ins Dashboard (Settings → Variables and Secrets).
+{
+  "name": "blob-ai-ein",
+  "main": "server/worker.js",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  // Variablen aus dem Dashboard (z. B. ALLOWED_ORIGINS) beim Deploy behalten
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

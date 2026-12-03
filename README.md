@@ -16,10 +16,15 @@ Die API-Keys liegen **nur** auf dem Server, nie in der `index.html`. So kann sie
 ### 1. Cloudflare-Konto
 Kostenlos registrieren auf <https://dash.cloudflare.com/sign-up>. Der Gratis-Plan reicht völlig.
 
-### 2. Worker erstellen
-1. Im Dashboard links **Workers & Pages** öffnen → **Create** → **Worker** (bzw. „Hello World“-Vorlage).
-2. Als Name z. B. `blob-ai` eingeben → **Deploy**.
-3. **Edit code** klicken, den ganzen Beispielcode löschen und den Inhalt von [`server/worker.js`](server/worker.js) einfügen → **Deploy**.
+### 2. Worker mit dem GitHub-Repo verbinden
+1. Im Dashboard **Workers & Pages** → **Create** → **Import a repository** → GitHub-Repo `Wuppiest/Blob-AI.ein` wählen.
+2. Einstellungen so lassen:
+   - Project name: `blob-ai-ein` (muss zu `name` in `wrangler.jsonc` passen)
+   - Build command: leer
+   - Deploy command: `npx wrangler deploy`
+3. **Deploy** klicken.
+
+Ab jetzt baut Cloudflare den Server bei jedem Push automatisch neu (Einstellungen stehen in [`wrangler.jsonc`](wrangler.jsonc)).
 
 ### 3. API-Keys eintragen
 Im Worker: **Settings** → **Variables and Secrets** → **Add**. Typ **Secret** wählen und für jeden Anbieter, von dem du einen Key hast, einen Eintrag anlegen:
@@ -59,4 +64,4 @@ Damit nur deine Seite den Server benutzt, im Worker eine Variable (Typ *Text*) a
 Das ist kein perfekter Schutz, hält aber andere Webseiten fern. Da es Gratis-Keys sind, kann im schlimmsten Fall das Tageslimit aufgebraucht werden. Kosten entstehen nicht.
 
 ## Modelle ändern
-Welche Modelle es gibt und wie sie heißen, steht oben in `server/worker.js` (`MODELS`). Nach einer Änderung den Code im Cloudflare-Dashboard erneut einfügen und **Deploy** klicken.
+Welche Modelle es gibt und wie sie heißen, steht oben in `server/worker.js` (`MODELS`). Nach einem Push wird der Server automatisch neu gebaut.
