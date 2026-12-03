@@ -331,6 +331,48 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .blob[data-state="painting"] .b-move{animation:blobBob 1.1s ease-in-out infinite}
 .blob[data-state="painting"] .m-smile{transform:scale(1.15,1.25)}
 
+/* Zuhören: Schallwellen links/rechts, große Augen, leichtes Nicken */
+.ears path{fill:none;stroke:var(--accent);stroke-width:3.2;stroke-linecap:round;opacity:0;transition:opacity .25s}
+.blob[data-state="listening"] .ears path{animation:earWave 1.4s ease-out infinite}
+.blob[data-state="listening"] .ears path.e2{animation-delay:.35s}
+@keyframes earWave{0%{opacity:0}35%{opacity:.95}100%{opacity:0}}
+.blob[data-state="listening"] .b-move{animation:blobNod 2.2s ease-in-out infinite}
+@keyframes blobNod{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(-2.5deg) translateY(1px)}60%{transform:rotate(1.5deg)}}
+.blob[data-state="listening"] .b-gaze{transform:translate(0,-1px) scale(1.12);transform-box:fill-box;transform-origin:center}
+.blob[data-state="listening"] .m-smile{transform:scale(.8,.85)}
+/* Sprechen: Mund bewegt sich */
+.m-talk{opacity:0;transform:scale(.4)}
+.blob[data-state="speaking"] .m-smile{opacity:0;transform:scale(.6)}
+.blob[data-state="speaking"] .m-talk{opacity:1;animation:talk .9s ease-in-out infinite}
+@keyframes talk{0%,100%{transform:scale(1,.35)}15%{transform:scale(.95,.95)}30%{transform:scale(1,.5)}45%{transform:scale(.9,1.05)}60%{transform:scale(1,.3)}75%{transform:scale(.95,.8)}90%{transform:scale(1,.45)}}
+.blob[data-state="speaking"] .b-move{animation:blobBob 1.3s ease-in-out infinite}
+
+/* ---------- Sprachchat ---------- */
+.voice{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;background:var(--bg);
+  padding:calc(16px + var(--safe-t)) 20px calc(24px + var(--safe-b));opacity:0;transition:opacity .25s}
+.app.voice-on .voice{opacity:1}
+.app.voice-on .blob{z-index:55}
+.app.voice-on .blob-bubble{display:none}
+.voice-top{width:100%;display:flex;justify-content:space-between;align-items:center;max-width:780px}
+.voice-top .vt-title{font-size:14px;color:var(--text-2);display:flex;align-items:center;gap:8px}
+.voice-top .vt-title svg{color:var(--accent)}
+.voice-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;width:100%;max-width:620px;min-height:0}
+.blob-slot-voice{width:190px;height:190px;flex:none}
+.voice-status{font-size:20px;font-weight:600;letter-spacing:-.01em;text-align:center}
+.voice-text{min-height:3.2em;max-height:30vh;overflow:auto;color:var(--text-2);font-size:16px;line-height:1.55;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
+.voice-controls{display:flex;gap:18px;align-items:center}
+.voice-btn{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--border-2);transition:background .15s,transform .1s}
+.voice-btn:active{transform:scale(.95)}
+.voice-btn svg{width:26px;height:26px}
+.voice-btn.live{background:var(--accent);border-color:transparent;color:#06221c;animation:livePulse 1.6s ease-out infinite}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(60,207,176,.45)}100%{box-shadow:0 0 0 16px rgba(60,207,176,0)}}
+.voice-btn.end{background:var(--danger);border-color:transparent;color:#fff}
+.voice-hint{font-size:12.5px;color:var(--text-3);margin-top:12px;text-align:center}
+@media (max-width:600px){.blob-slot-voice{width:150px;height:150px}.voice-status{font-size:18px}}
+/* Mikrofon im Eingabefeld während des Diktierens */
+.icon-btn.rec{background:var(--danger);color:#fff;animation:recPulse 1.4s ease-out infinite}
+@keyframes recPulse{0%{box-shadow:0 0 0 0 rgba(242,102,92,.45)}100%{box-shadow:0 0 0 10px rgba(242,102,92,0)}}
+
 /* ---------- Chat area ---------- */
 .chat{contain:layout paint;flex:1;overflow-y:auto;min-height:0;overscroll-behavior:contain;scroll-padding-bottom:24px}
 .thread{max-width:780px;margin:0 auto;padding:12px 24px 40px}
@@ -653,6 +695,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
     <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20.5 11.5-8.3 8.3a5 5 0 0 1-7-7l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
     <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .7-2 .8-.8 2-.7-2-2-.8 2-.7z"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
     <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></symbol>
@@ -687,7 +730,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <button class="tool" data-tool="clips"><svg class="i"><use href="#i-video"/></svg>Clips<span class="badge">Bald</span></button>
       <button class="tool" data-tool="learn"><svg class="i"><use href="#i-book"/></svg>Lernstoff<span class="badge">Bald</span></button>
       <button class="tool" data-tool="board"><svg class="i"><use href="#i-board"/></svg>Tafel<span class="badge">Bald</span></button>
-      <button class="tool" data-tool="voice"><svg class="i"><use href="#i-wave"/></svg>Sprachchat<span class="badge">Bald</span></button>
+      <button class="tool" data-tool="voice"><svg class="i"><use href="#i-wave"/></svg>Sprachchat</button>
 
       <div id="history"></div>
     </div>
@@ -725,6 +768,11 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
           <path class="mouth m-smile" d="M53 55.5Q59 60.5 65 55.5" fill="none" stroke="#141416" stroke-width="3.2" stroke-linecap="round"/>
           <path class="mouth m-think" d="M54.5 58.5L63.5 56.5" fill="none" stroke="#141416" stroke-width="3.2" stroke-linecap="round"/>
           <ellipse class="mouth m-o" cx="59" cy="58" rx="2.6" ry="3" fill="#141416"/>
+          <ellipse class="mouth m-talk" cx="59" cy="58.5" rx="4.6" ry="3.6" fill="#141416"/>
+          <g class="ears">
+            <path class="e1" d="M9 50Q3 60 9 70"/><path class="e2" d="M3 45Q-5 60 3 75"/>
+            <path class="e1" d="M111 50Q117 60 111 70"/><path class="e2" d="M117 45Q125 60 117 75"/>
+          </g>
           <g class="brush">
             <line class="stick" x1="111" y1="56" x2="101" y2="72"/>
             <line class="ferrule" x1="101" y1="72" x2="98.5" y2="76"/>
@@ -793,6 +841,23 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <div class="thread" id="thread" hidden></div>
     </section>
 
+    <div class="voice" id="voice" hidden>
+      <div class="voice-top">
+        <span class="vt-title"><svg class="i"><use href="#i-wave"/></svg>Sprachchat</span>
+        <button class="icon-btn" id="voiceClose" aria-label="Sprachchat beenden"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="voice-stage">
+        <div class="blob-slot-voice" id="blobSlotVoice"></div>
+        <div class="voice-status" id="voiceStatus">Ich höre zu …</div>
+        <div class="voice-text" id="voiceText"></div>
+      </div>
+      <div class="voice-controls">
+        <button class="voice-btn" id="voiceMic" aria-label="Sprechen"><svg class="i"><use href="#i-mic"/></svg></button>
+        <button class="voice-btn end" id="voiceEnd" aria-label="Beenden"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="voice-hint" id="voiceHint">Tippe auf Blob, um ihn zu unterbrechen.</div>
+    </div>
+
     <footer class="composer-wrap">
       <button class="scroll-down" id="scrollDown" aria-label="Nach unten scrollen"><svg class="i"><use href="#i-down"/></svg></button>
       <form class="composer" id="composer" autocomplete="off">
@@ -805,7 +870,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
           <button type="button" class="chip aspect-chip" id="aspectChip" title="Bildformat ändern" hidden></button>
           <button type="button" class="chip" id="learnChip" title="Lernmodus (bald)"><svg class="i"><use href="#i-book"/></svg><span class="chip-label">Lernen</span></button>
           <div class="spacer"></div>
-          <button type="button" class="icon-btn" id="micBtn" title="Spracheingabe (bald)" aria-label="Spracheingabe"><svg class="i"><use href="#i-mic"/></svg></button>
+          <button type="button" class="icon-btn" id="micBtn" title="Diktieren" aria-label="Diktieren"><svg class="i"><use href="#i-mic"/></svg></button>
+          <button type="button" class="icon-btn" id="voiceBtn" title="Sprachchat" aria-label="Sprachchat starten"><svg class="i"><use href="#i-wave"/></svg></button>
           <button type="submit" class="send-btn" id="sendBtn" aria-label="Senden" disabled><svg class="i"><use href="#i-up"/></svg></button>
         </div>
       </form>
@@ -837,6 +903,14 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
         <div class="field-row">
           <div><span class="f-label">Mit Enter senden</span><div class="hint">Shift + Enter fügt eine neue Zeile ein.</div></div>
           <label class="switch"><input type="checkbox" id="setEnter" aria-label="Mit Enter senden"><span></span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="setVoice">Stimme</label>
+        <div class="hint">Für Vorlesen und Sprachchat. Welche Stimmen es gibt, hängt von deinem Gerät ab.</div>
+        <div class="field-row" style="margin-top:8px">
+          <select class="input" id="setVoice" style="flex:1;min-width:0"></select>
+          <button class="btn" id="voiceTest" type="button">Test</button>
         </div>
       </div>
       <div class="field">
@@ -882,7 +956,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.3.0',
+  version: '0.4.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -912,7 +986,9 @@ const metaLabel = (m) => (m.effort && m.effort !== 'normal' ? ' · Aufwand ' + g
 const getEffort = (id) => EFFORTS.find(e => e.id === id) || EFFORTS[1];
 const systemPromptFor = (effortId, hyper) => {
   const e = getEffort(effortId);
-  return (hyper ? HYPER_PROMPT + '\n\n' : '') + BLOB_CONFIG.systemPrompt + (e.prompt ? '\n\n' + e.prompt : '') + contextPrompt();
+  return (hyper ? HYPER_PROMPT + '\n\n' : '') + BLOB_CONFIG.systemPrompt + (e.prompt ? '\n\n' + e.prompt : '') + contextPrompt() +
+    (state.voice ? '\n\nSPRACHCHAT: Deine Antwort wird laut vorgelesen. Antworte wie in einem echten Gespräch: kurz (meist 1–4 Sätze), natürlich und freundlich, ' +
+      'ohne Markdown, Listen, Tabellen, Emojis oder Code. Formeln sprichst du in Worten aus (z. B. „x hoch zwei plus drei“). Wenn etwas länger ist, frag, ob du weitermachen sollst.' : '');
 };
 
 // Werkzeuge (Bilder, Gedächtnis) und was Blob über den Nutzer weiß
@@ -1320,9 +1396,10 @@ const state = {
   effort: getEffort(stored.effort).id,
   hyper: !!stored.hyper,
   imageMode: false,
+  voice: false, // Sprachchat aktiv
   memory: Array.isArray(stored.memory) ? stored.memory : [],
   aspect: stored.aspect || '1:1',
-  settings: Object.assign({ name: '', enterToSend: !isTouch, memoryOn: true }, stored.settings || {}),
+  settings: Object.assign({ name: '', enterToSend: !isTouch, memoryOn: true, voice: '' }, stored.settings || {}),
   sidebarCollapsed: !!stored.sidebarCollapsed,
   generating: false,
   abort: null,
@@ -1439,6 +1516,7 @@ $('#searchInput').addEventListener('input', (e) => { state.query = e.target.valu
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.tool === 'chat') { newChat(); setImageMode(false); return; }
   if (b.dataset.tool === 'images') { newChat(); setImageMode(true); return; }
+  if (b.dataset.tool === 'voice') { if (isMobile()) app.classList.remove('sb-open'); Voice.open(); return; }
   soon(b.textContent.replace('Bald', '').trim());
 }));
 
@@ -1605,12 +1683,16 @@ const Blob = (() => {
   const BASE = 96;
   let blinkTimer = 0, idleTimer = 0;
 
-  function setState(next) {
+  let voiceLock = false; // im Sprachchat bestimmt nur der Sprachchat Blobs Zustand
+  function setState(next, force) {
+    if (voiceLock && !force) return;
     clearTimeout(idleTimer);
     if (el.dataset.state !== next) el.dataset.state = next;
   }
+  const lock = (on) => { voiceLock = !!on; };
   // Kurz verzögert zurück auf "Warten", damit es nicht hektisch wirkt
   function relax(delay = 450) {
+    if (voiceLock) return;
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => setState('idle'), delay);
   }
@@ -1636,7 +1718,7 @@ const Blob = (() => {
     const free = (main.clientWidth - 780) / 2;
     app.classList.toggle('blob-compact', free < 110);
     app.classList.toggle('blob-in-chat', inChat);
-    const slot = !inChat ? $('#blobSlotCenter')
+    const slot = app.classList.contains('voice-on') ? $('#blobSlotVoice') : !inChat ? $('#blobSlotCenter')
       : app.classList.contains('blob-compact') ? $('#blobSlotTop') : $('#blobSlotCorner');
     const mr = main.getBoundingClientRect(), r = slot.getBoundingClientRect();
     if (!r.width) return;
@@ -1695,7 +1777,10 @@ const Blob = (() => {
   }
   function tap() {
     poke();
+    if (state.voice) return Voice.tapBlob();
     const st = el.dataset.state;
+    if (st === 'speaking') { Speaker.stop(); return; }
+    if (st === 'listening') return say('Ich höre zu – sprich einfach!');
     if (st === 'thinking') return say('Moment … ich denke gerade nach.');
     if (st === 'answering') return say('Ich schreibe gerade an deiner Antwort!');
     say(TIPS[tipIndex++ % TIPS.length]());
@@ -1707,7 +1792,7 @@ const Blob = (() => {
   document.addEventListener('click', (e) => { if (!e.target.closest('#blobBubble')) hideBubble(); });
 
   scheduleBlink();
-  return { setState, relax, place, placeSoon, blink, say, hideBubble };
+  return { setState, relax, place, placeSoon, blink, say, hideBubble, lock };
 })();
 
 /* =========================================================
@@ -1830,6 +1915,7 @@ function updateBotMessage(el, isLast) {
   if (!m.pending) {
     x += '<div class="msg-actions">' +
       (m.content ? '<button class="icon-btn" data-act="copy" title="Kopieren" aria-label="Kopieren">' + icon('i-copy') + '</button>' : '') +
+      (m.content && Speaker.ok ? '<button class="icon-btn" data-act="speak" title="Vorlesen" aria-label="Vorlesen">' + icon('i-speaker') + '</button>' : '') +
       (isLast ? '<button class="icon-btn" data-act="regen" title="Neu generieren" aria-label="Neu generieren">' + icon('i-refresh') + '</button>' : '') +
       '</div>';
   }
@@ -1863,6 +1949,10 @@ thread.addEventListener('click', async (e) => {
     if (old.kind === 'image') createImage(c, old.prompt, ASPECT_LIST.includes(old.aspect) ? old.aspect : state.aspect, old.reqMode || 'auto'); else generate(c);
   }
   if (btn.dataset.act === 'save') saveImage(c.messages[idx]);
+  if (btn.dataset.act === 'speak') {
+    if (Speaker.busy()) { Speaker.stop(); return; }
+    Speaker.say(toSpeech(c.messages[idx].content), { onStart: () => Blob.setState('speaking'), onEnd: () => Blob.relax(0) });
+  }
 });
 
 /* Scrollen */
@@ -1968,6 +2058,7 @@ async function generate(c) {
     raf = 0;
     updateBotMessage(el, true);
     if (stick) scrollToBottom(false);
+    if (state.voice) Voice.stream(msg);
     Blob.setState(/\[\[\s*bild/i.test(msg.content) ? 'painting' : stripTags(stripThink(msg.content)) ? 'answering' : waitState);
   };
   // Neues Bild in dieser Nachricht → Blob holt die Lupe raus
@@ -2014,6 +2105,7 @@ async function generate(c) {
     if (el.isConnected) { updateBotMessage(el, true); if (stick) scrollToBottom(false); }
     if (state.abort === null) Blob.relax();
     save(); renderHistory(); updateSendBtn();
+    if (state.voice) Voice.done(msg);
   }
   // Bilder malen / bearbeiten, die das Modell angefordert hat
   if (actions.length && state.activeId === c.id) {
@@ -2174,6 +2266,7 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto') {
     if (el.isConnected) { updateBotMessage(el, true); if (stick) scrollToBottom(false); }
     if (state.abort === null) Blob.relax();
     save(); renderHistory(); updateSendBtn();
+    if (state.voice) Voice.imageDone();
   }
 }
 
@@ -2327,6 +2420,286 @@ composer.addEventListener('submit', (e) => {
   if (state.generating) stopGeneration(); else send();
 });
 /* =========================================================
+   Sprache: Vorlesen, Diktieren, Sprachchat
+   ========================================================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+// Markdown/LaTeX → gut vorlesbarer Text
+function mathToWords(t) {
+  let x = t;
+  for (let i = 0; i < 3; i++) x = x.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1 durch $2').replace(/\\sqrt\s*\{([^{}]*)\}/g, 'Wurzel aus $1');
+  return x
+    .replace(/\^\s*\{?2\}?/g, ' hoch zwei').replace(/\^\s*\{?3\}?/g, ' hoch drei').replace(/\^\s*\{([^{}]*)\}/g, ' hoch $1').replace(/\^\s*(\S)/g, ' hoch $1')
+    .replace(/_\s*\{([^{}]*)\}/g, ' $1').replace(/\\(cdot|times)/g, ' mal ').replace(/\\div/g, ' geteilt durch ')
+    .replace(/\\pm/g, ' plus minus ').replace(/\\(approx)/g, ' ungefähr ').replace(/\\neq/g, ' ungleich ').replace(/\\(leq|le)\b/g, ' kleiner gleich ').replace(/\\(geq|ge)\b/g, ' größer gleich ')
+    .replace(/\\pi/g, ' pi ').replace(/\\(alpha|beta|gamma|delta|lambda|sigma|omega|Delta)/g, ' $1 ').replace(/\\(left|right|,|;|!|quad)/g, ' ')
+    .replace(/\\text\s*\{([^{}]*)\}/g, '$1').replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}]/g, '')
+    .replace(/=/g, ' gleich ').replace(/\*/g, ' mal ').replace(/(\d)\s*\/\s*(\d)/g, '$1 durch $2').replace(/(\S)\s*-\s*(\S)/g, '$1 minus $2').replace(/\+/g, ' plus ')
+    .replace(/<|>/g, (m) => m === '<' ? ' kleiner als ' : ' größer als ');
+}
+function toSpeech(md) {
+  let t = stripTags(stripThink(md || ''));
+  t = t.replace(/```[\s\S]*?(```|$)/g, ' (Den Code findest du im Chat.) ');
+  t = t.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g, (_, a, b, c, d) => ' ' + mathToWords(a || b || c || d) + ' ');
+  t = t.split('\n').map(l => {
+    if (/^\s*\|/.test(l)) return '';                       // Tabellen
+    l = l.replace(/^\s*#{1,6}\s+/, '').replace(/^\s*>\s?/, '').replace(/^\s*([-*+]|\d+[.)])\s+/, '');
+    l = l.trim();
+    if (l && !/[.!?:;,…]$/.test(l)) l += '.';                 // Pause am Zeilenende
+    return l;
+  }).join(' ');
+  return t.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`~#]/g, '').replace(/\s+([.,!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+}
+
+// Sprachausgabe (Stimmen des Geräts)
+const Speaker = (() => {
+  const synth = window.speechSynthesis;
+  const ok = !!(synth && window.SpeechSynthesisUtterance);
+  let queue = 0, current = null, endCb = null;
+  function voices() { return ok ? synth.getVoices().filter(v => /^de(-|_|$)/i.test(v.lang)) : []; }
+  function voice() {
+    const list = voices();
+    if (!list.length) return null;
+    const chosen = list.find(v => v.name === state.settings.voice);
+    if (chosen) return chosen;
+    const score = (v) => (/premium|enhanced|natural|neural|online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 3 : 0) +
+      (/anna|helena|petra|katja|marlene|vicki|seraphina|amala/i.test(v.name) ? 2 : 0) + (v.lang === 'de-DE' ? 1 : 0);
+    return list.slice().sort((a, b) => score(b) - score(a))[0];
+  }
+  // Ein Satz in die Warteschlange
+  function say(text, { onStart, onEnd } = {}) {
+    if (!ok || !text || !text.trim()) { if (onEnd && !queue) onEnd(); return; }
+    const u = new SpeechSynthesisUtterance(text);
+    const v = voice();
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : 'de-DE';
+    u.rate = 1.04;
+    queue++;
+    if (onEnd) endCb = onEnd;
+    u.onstart = () => { current = u; if (onStart) onStart(text); };
+    const finish = () => {
+      queue = Math.max(0, queue - 1);
+      if (current === u) current = null;
+      if (!queue && endCb) { const cb = endCb; endCb = null; cb(); }
+    };
+    u.onend = finish; u.onerror = finish;
+    synth.speak(u);
+    if (synth.paused) synth.resume();
+  }
+  function stop() {
+    if (!ok) return;
+    const cb = endCb; endCb = null; queue = 0; current = null;
+    synth.cancel();
+    if (cb) cb();
+  }
+  // iOS: Sprachausgabe muss einmal durch eine Berührung "freigeschaltet" werden
+  function unlock() { if (ok) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } }
+  if (ok) synth.addEventListener?.('voiceschanged', () => { if (settingsModal.classList.contains('open')) renderVoices(); });
+  return { ok, say, stop, unlock, voices, voice, busy: () => queue > 0 || (ok && synth.speaking), setEnd: (cb) => { endCb = cb; }, pending: () => queue };
+})();
+
+function renderVoices() {
+  const sel = $('#setVoice');
+  const list = Speaker.voices();
+  sel.innerHTML = '<option value="">Automatisch' + (Speaker.voice() ? ' (' + esc(Speaker.voice().name) + ')' : '') + '</option>' +
+    list.map(v => '<option value="' + esc(v.name) + '">' + esc(v.name) + '</option>').join('');
+  sel.value = list.some(v => v.name === state.settings.voice) ? state.settings.voice : '';
+  sel.disabled = !Speaker.ok;
+  $('#voiceTest').disabled = !Speaker.ok;
+}
+$('#setVoice').addEventListener('change', (e) => { state.settings.voice = e.target.value; save(); });
+$('#voiceTest').onclick = () => { Speaker.stop(); Speaker.say('Hallo' + (state.settings.name.trim() ? ' ' + state.settings.name.trim() : '') + '! Ich bin Blob. So klinge ich.'); };
+
+// Spracherkennung starten (liefert Zwischen- und Endergebnisse)
+function listen({ onText, onEnd, onError, continuous = false }) {
+  const rec = new SR();
+  rec.lang = 'de-DE';
+  rec.interimResults = true;
+  rec.continuous = continuous;
+  rec.maxAlternatives = 1;
+  let finalText = '';
+  rec.onresult = (e) => {
+    let interim = '';
+    finalText = '';
+    for (let i = 0; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
+    }
+    onText && onText((finalText + interim).trim(), finalText.trim());
+  };
+  rec.onerror = (e) => { onError && onError(e.error); };
+  rec.onend = () => { onEnd && onEnd(finalText.trim()); };
+  rec.start();
+  return rec;
+}
+const micError = (err) => {
+  if (err === 'not-allowed' || err === 'service-not-allowed') return 'Mikrofon nicht erlaubt. Erlaube den Zugriff in den Browser-Einstellungen.';
+  if (err === 'audio-capture') return 'Kein Mikrofon gefunden.';
+  if (err === 'network') return 'Spracherkennung braucht Internet.';
+  return '';
+};
+
+// Diktieren ins Eingabefeld
+const Dictation = (() => {
+  let rec = null;
+  const btn = $('#micBtn');
+  function stop() { if (rec) { try { rec.stop(); } catch (_) {} } }
+  function toggle() {
+    if (rec) return stop();
+    if (!SR) return toast('Spracheingabe geht in diesem Browser nicht – nimm Safari oder Chrome', 'i-mic');
+    Speaker.stop();
+    const base = input.value.trim() ? input.value.replace(/\s*$/, ' ') : '';
+    try {
+      rec = listen({
+        continuous: !isTouch,
+        onText: (all) => { input.value = base + all; autosize(); updateSendBtn(); },
+        onError: (err) => { const m = micError(err); if (m) toast(m, 'i-mic'); },
+        onEnd: () => { rec = null; btn.classList.remove('rec'); btn.setAttribute('aria-label', 'Diktieren'); if (!state.generating) Blob.relax(0); if (!isTouch) input.focus(); },
+      });
+    } catch (_) { rec = null; return toast('Spracheingabe konnte nicht starten', 'i-mic'); }
+    btn.classList.add('rec'); btn.setAttribute('aria-label', 'Diktieren beenden');
+    Blob.setState('listening');
+  }
+  return { toggle, stop, active: () => !!rec };
+})();
+
+// Sprachchat: zuhören → antworten → vorlesen → wieder zuhören
+const Voice = (() => {
+  const box = $('#voice'), statusEl = $('#voiceStatus'), textEl = $('#voiceText'), micBtn = $('#voiceMic'), hint = $('#voiceHint');
+  let phase = 'off', rec = null, spokenTo = 0, silentRounds = 0, wakeLock = null, genDone = false;
+
+  function setPhase(p, status, text) {
+    phase = p;
+    if (status != null) statusEl.textContent = status;
+    if (text != null) textEl.textContent = text;
+    micBtn.classList.toggle('live', p === 'listening');
+    micBtn.setAttribute('aria-label', p === 'listening' ? 'Zuhören beenden' : 'Sprechen');
+    Blob.setState(p === 'listening' ? 'listening' : p === 'thinking' ? 'thinking' : p === 'speaking' ? 'speaking' : 'idle', true);
+    hint.textContent = p === 'speaking' ? 'Tippe auf Blob, um ihn zu unterbrechen.'
+      : p === 'listening' ? 'Sprich einfach – ich antworte, sobald du eine Pause machst.'
+      : p === 'paused' ? 'Tippe aufs Mikrofon oder auf Blob, um zu sprechen.' : '';
+  }
+
+  function open() {
+    if (state.voice) return;
+    if (!SR) { toast('Sprachchat geht in diesem Browser nicht – nimm Safari oder Chrome', 'i-wave'); return; }
+    if (state.generating) stopGeneration();
+    Dictation.stop();
+    Speaker.stop(); Speaker.unlock();
+    state.voice = true;
+    box.hidden = false;
+    app.classList.add('voice-on');
+    Blob.lock(true);
+    Blob.place(true);
+    try { navigator.wakeLock?.request('screen').then(l => { wakeLock = l; }).catch(() => {}); } catch (_) {}
+    silentRounds = 0;
+    start();
+  }
+  function close() {
+    if (!state.voice) return;
+    state.voice = false;
+    stopListening();
+    Speaker.stop();
+    if (state.generating) stopGeneration();
+    app.classList.remove('voice-on');
+    Blob.lock(false);
+    Blob.setState('idle');
+    setTimeout(() => { if (!state.voice) box.hidden = true; }, 260);
+    Blob.place(true);
+    try { wakeLock && wakeLock.release(); } catch (_) {}
+    wakeLock = null; phase = 'off';
+  }
+  function stopListening() { if (rec) { const r = rec; rec = null; try { r.abort(); } catch (_) {} } }
+
+  function start() {
+    if (!state.voice) return;
+    stopListening();
+    setPhase('listening', 'Ich höre zu …', '');
+    let heard = '', self = null;
+    try {
+      self = rec = listen({
+        onText: (all) => { if (rec === self) { heard = all; textEl.textContent = all; } },
+        onError: (err) => {
+          const m = micError(err);
+          if (m && rec === self) { rec = null; setPhase('paused', 'Mikrofon aus', m); }
+        },
+        onEnd: (finalText) => {
+          if (rec !== self) return;      // abgebrochen oder ersetzt
+          rec = null;
+          const text = (finalText || heard).trim();
+          if (text) { silentRounds = 0; submit(text); }
+          else if (state.voice && phase === 'listening') {
+            // Nichts gehört: noch ein paar Mal weiter zuhören, dann pausieren
+            if (++silentRounds < 3) start(); else setPhase('paused', 'Pause', 'Ich habe nichts gehört.');
+          }
+        },
+      });
+    } catch (_) {
+      rec = null;
+      setPhase('paused', 'Tippe zum Sprechen', '');
+    }
+  }
+
+  function submit(text) {
+    setPhase('thinking', 'Ich denke nach …', '„' + text + '“');
+    spokenTo = 0; genDone = false;
+    send(text);
+    if (!state.generating && phase === 'thinking') start(); // falls nichts gesendet wurde
+  }
+
+  // Während die Antwort kommt: fertige Sätze schon vorlesen
+  function stream(msg) {
+    if (!state.voice) return;
+    const speech = toSpeech(msg.content);
+    const rest = speech.slice(spokenTo);
+    const m = rest.match(/^[\s\S]*[.!?…:;](?=\s)/);
+    if (m && m[0].trim().length > 1) {
+      spokenTo += m[0].length;
+      speak(m[0].trim());
+    }
+  }
+  function done(msg) {
+    if (!state.voice) return;
+    genDone = true;
+    if (msg.error) { speak('Da ist leider etwas schiefgelaufen. ' + msg.error); }
+    else if (!msg.stopped) {
+      const rest = toSpeech(msg.content).slice(spokenTo).trim();
+      if (rest) speak(rest);
+    }
+    spokenTo = 0;
+    if (!Speaker.busy() && phase !== 'listening' && phase !== 'paused') start();
+  }
+  function speak(text) {
+    if (!state.voice || !text) return;
+    Speaker.say(text, {
+      onStart: (t) => { if (state.voice) setPhase('speaking', 'Blob spricht …', t); },
+      onEnd: () => { if (state.voice && genDone && !state.generating) start(); },
+    });
+  }
+
+  // Blob antippen: unterbrechen bzw. zuhören
+  function tapBlob() {
+    if (phase === 'speaking' || phase === 'thinking') {
+      Speaker.stop();
+      if (state.generating) stopGeneration();
+      genDone = true;
+      start();
+    } else if (phase === 'listening') {
+      if (rec) { try { rec.stop(); } catch (_) {} } // jetzt schon abschicken
+    } else start();
+  }
+  micBtn.onclick = () => {
+    if (phase === 'listening') { stopListening(); setPhase('paused', 'Pause', ''); }
+    else { Speaker.stop(); if (state.generating) stopGeneration(); genDone = true; silentRounds = 0; start(); }
+  };
+  $('#voiceEnd').onclick = close;
+  $('#voiceClose').onclick = close;
+  // Nach einem gemalten Bild weiter zuhören
+  function imageDone() { if (state.voice && !Speaker.busy() && phase !== 'listening' && phase !== 'paused') start(); }
+  return { open, close, stream, done, imageDone, tapBlob, active: () => state.voice };
+})();
+
+/* =========================================================
    Bilder anhängen (Auswahl, Kamera, Einfügen, Drag & Drop)
    ========================================================= */
 const MAX_IMAGES = 4;
@@ -2445,7 +2818,8 @@ $('#aspectChip').onclick = () => {
   renderAspect(); save();
 };
 $('#learnChip').onclick = () => soon('Der Lernmodus');
-$('#micBtn').onclick = () => soon('Spracheingabe');
+$('#micBtn').onclick = () => Dictation.toggle();
+$('#voiceBtn').onclick = () => Voice.open();
 
 [$('#newChatBtn'), $('#newChatBtn2'), $('#newChatBtn3')].forEach(b => b.addEventListener('click', newChat));
 
@@ -2465,6 +2839,7 @@ $('#userBtn').onclick = () => {
   $('#setName').value = state.settings.name;
   $('#setEnter').checked = state.settings.enterToSend;
   renderMemory();
+  renderVoices();
   $('#aboutLine').textContent = BLOB_CONFIG.appName + ' · Version ' + BLOB_CONFIG.version;
   if (isMobile()) app.classList.remove('sb-open');
   openModal(settingsModal);
@@ -2532,7 +2907,8 @@ document.addEventListener('keydown', (e) => {
   if (mod && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); newChat(); }
   if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); openSidebar(); setTimeout(() => $('#searchInput').focus(), 50); }
   if (e.key === 'Escape') {
-    if (lightbox.classList.contains('open')) closeLightbox();
+    if (state.voice) Voice.close();
+    else if (lightbox.classList.contains('open')) closeLightbox();
     else if (confirmModal.classList.contains('open')) settleConfirm(false);
     else if (settingsModal.classList.contains('open')) closeModal(settingsModal);
     else if (modelMenu.classList.contains('open') || effortMenu.classList.contains('open') || ctxMenu.classList.contains('open')) closePopovers();

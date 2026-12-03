@@ -91,3 +91,11 @@ Tippe im Eingabefeld auf **Bild** (oder links auf **Bilder**) und beschreibe, wa
 - **Über Chats hinweg:** Erzählst du Blob etwas Dauerhaftes (Klasse, Fächer, Tests, Vorlieben), merkt er sich das. Unter der Antwort steht dann „Gemerkt: …“. In den **Einstellungen → Gedächtnis** siehst und löschst du alles, dort kannst du das Gedächtnis auch ausschalten. Gespeichert wird nur lokal auf dem Gerät.
 - **Bilder aus dem Gespräch:** Das Chat-Modell kann selbst Bilder malen (`[[bild: …]]`) oder das letzte Bild bearbeiten (`[[bild-ändern: …]]`). Das gilt auch für hochgeladene Fotos („mach daraus einen Comic“). Diese Befehle sind für den Nutzer unsichtbar.
 - **Stil:** Der Server wählt automatisch den passenden Bildstil, z. B. Foto, Comic, Anime, Skizze, Aquarell, 3D, Logo, Poster oder Schaubild.
+
+## Sprache
+- **Diktieren:** Das Mikrofon im Eingabefeld schreibt mit, was du sagst. Du kannst den Text danach noch ändern und dann senden.
+- **Sprachchat:** Den startest du mit dem Wellen-Knopf neben dem Mikrofon oder links mit **Sprachchat**. Blob hört zu, antwortet laut und hört danach wieder zu.
+  - Antippen von Blob unterbricht ihn.
+  - Das Gespräch landet ganz normal im Chat.
+- **Vorlesen:** Der Lautsprecher-Knopf unter einer Antwort liest sie vor.
+- **Technik:** Es läuft über die Sprachfunktionen des Geräts bzw. Browsers, also gratis und ohne Server. Am besten klappt es in Safari (iPhone/iPad) und Chrome. Die Stimme stellst du in den **Einstellungen** ein.
