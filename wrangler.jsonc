@@ -8,5 +8,7 @@
   "workers_dev": true,
   // Variablen aus dem Dashboard (z. B. ALLOWED_ORIGINS) beim Deploy behalten
   "keep_vars": true,
+  // Workers AI (gratis): Spracherkennung mit Whisper
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 }

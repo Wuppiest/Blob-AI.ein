@@ -121,8 +121,9 @@ export default {
 
     if (path === '/models' && request.method === 'GET') {
       const models = availableModels(env).map(({ id, name, description, vision }) => ({ id, name, description, vision: !!vision }));
+      const stt = !!env.AI;
       const image = imageAvailable(env) ? { id: IMAGE_MODEL.id, name: IMAGE_MODEL.name, aspects: Object.keys(ASPECTS) } : null;
-      return json({ models, image }, 200, cors);
+      return json({ models, image, stt }, 200, cors);
     }
 
     // Prüfseite: testet jedes Modell mit einer Mini-Anfrage
@@ -141,6 +142,10 @@ export default {
 
     if (path === '/image' && request.method === 'POST') {
       return handleImage(request, env, cors);
+    }
+
+    if (path === '/transcribe' && request.method === 'POST') {
+      return handleTranscribe(request, env, cors);
     }
 
     return json({ error: 'Nicht gefunden.' }, 404, cors);
@@ -281,6 +286,35 @@ function originAllowed(origin, env) {
   const list = String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
   if (!list.length) return true;
   return list.includes(origin === null ? 'null' : origin);
+}
+
+/* ---------------- Spracherkennung (Whisper über Workers AI, gratis) ---------------- */
+const STT_MODEL = '@cf/openai/whisper-large-v3-turbo';
+// Typische Whisper-"Halluzinationen" bei Stille
+const STT_JUNK = /^(untertitel|untertitelung|copyright|vielen dank (fürs|für's|für das) zuschauen|danke (fürs|für's) zuschauen|amara\.org|swr \d|zdf)/i;
+
+function toBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+async function handleTranscribe(request, env, cors) {
+  if (!env.AI) return json({ error: 'Spracherkennung ist auf dem Server nicht eingerichtet.' }, 400, cors);
+  const buf = await request.arrayBuffer();
+  if (!buf.byteLength) return json({ error: 'Keine Aufnahme erhalten.' }, 400, cors);
+  if (buf.byteLength > 4 * 1024 * 1024) return json({ error: 'Die Aufnahme ist zu lang.' }, 413, cors);
+  const lang = (new URL(request.url).searchParams.get('lang') || 'de').slice(0, 5);
+  try {
+    const out = await env.AI.run(STT_MODEL, { audio: toBase64(buf), task: 'transcribe', language: lang, vad_filter: true });
+    let text = String(out?.text || '').trim();
+    if (STT_JUNK.test(text) || !/[\p{L}\p{N}]/u.test(text)) text = '';
+    return json({ text }, 200, cors);
+  } catch (e) {
+    console.log('Whisper-Fehler', String(e && e.message || e).slice(0, 300));
+    return json({ error: 'Spracherkennung gerade nicht möglich. Versuch es gleich nochmal.' }, 502, cors);
+  }
 }
 
 /* ---------------- Bilder erstellen ---------------- */

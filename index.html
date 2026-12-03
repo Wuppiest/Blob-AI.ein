@@ -368,11 +368,14 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(60,207,176,.45)}100%{box-shadow:0 0 0 16px rgba(60,207,176,0)}}
 .voice-btn.ask{background:var(--text);color:#0c0c0e;border-color:transparent;animation:askPulse 1.8s ease-in-out infinite}
 @keyframes askPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.voice-btn.live.lvl{animation:none;box-shadow:0 0 0 calc(4px + var(--lvl,0) * 16px) rgba(60,207,176,.28);transition:background .15s,box-shadow .08s linear}
 .voice-btn.end{background:var(--danger);border-color:transparent;color:#fff}
 .voice-hint{font-size:12.5px;color:var(--text-3);margin-top:12px;text-align:center}
 @media (max-width:600px){.blob-slot-voice{width:150px;height:150px}.voice-status{font-size:18px}}
 /* Mikrofon im Eingabefeld während des Diktierens */
 .icon-btn.rec{background:var(--danger);color:#fff;animation:recPulse 1.4s ease-out infinite}
+.icon-btn.busy{color:var(--accent);animation:busyBlink 1s ease-in-out infinite}
+@keyframes busyBlink{50%{opacity:.4}}
 @keyframes recPulse{0%{box-shadow:0 0 0 0 rgba(242,102,92,.45)}100%{box-shadow:0 0 0 10px rgba(242,102,92,0)}}
 
 /* ---------- Chat area ---------- */
@@ -958,7 +961,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.4.2',
+  version: '0.5.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -1060,6 +1063,7 @@ const models = {
   list: [DEMO_MODEL],
   status: BLOB_CONFIG.serverUrl ? 'loading' : 'none', // loading | ready | offline | empty | none
   image: null, // Bild-Modell vom Server ({ id, name, aspects })
+  stt: false,  // Server kann Sprache mitschreiben
 };
 const serverBase = () => BLOB_CONFIG.serverUrl.trim().replace(/\/+$/, '');
 
@@ -1073,6 +1077,7 @@ async function loadModels() {
     const data = await res.json();
     const list = (data.models || []).map(m => ({ id: m.id, name: m.name, description: m.description || '', vision: !!m.vision, provider: 'server' }));
     models.image = data.image || null;
+    models.stt = !!data.stt;
     if (list.length) { models.list = list; models.status = 'ready'; }
     else models.status = 'empty';
   } catch (_) {
@@ -2612,16 +2617,169 @@ const micError = (err) => {
   if (err === 'not-allowed' || err === 'service-not-allowed') return 'Mikrofon nicht erlaubt. Erlaube den Zugriff in den Browser-Einstellungen.';
   if (err === 'audio-capture') return 'Kein Mikrofon gefunden.';
   if (err === 'network') return 'Spracherkennung braucht Internet.';
+  if (err === 'audio-locked') return 'Tippe aufs Mikrofon, um zu sprechen.';
+  if (err === 'mic-failed') return 'Mikrofon konnte nicht starten.';
   return '';
 };
 
+/* =========================================================
+   Eigene Aufnahme + Mitschreiben auf dem Server (Whisper)
+   Safaris eingebaute Spracherkennung hört auf dem iPhone nach
+   der ersten Antwort oft nichts mehr. Darum nehmen wir selbst auf,
+   erkennen Sprechpausen an der Lautstärke und lassen den Server
+   den Text mitschreiben.
+   ========================================================= */
+const Mic = (() => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ok = !!(AC && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  let ctx = null;
+  // Im Fingertipp aufrufen: iOS gibt Audio nur nach einer Berührung frei
+  function prime() {
+    if (!ok) return;
+    try {
+      if (!ctx || ctx.state === 'closed') ctx = new AC();
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    } catch (_) {}
+  }
+  async function ready() {
+    if (!ctx || ctx.state === 'closed') ctx = new AC();
+    if (ctx.state !== 'running') {
+      await Promise.race([ctx.resume().catch(() => {}), sleep(600)]);
+      if (ctx.state !== 'running') { try { ctx.close(); } catch (_) {} ctx = new AC(); await Promise.race([ctx.resume().catch(() => {}), sleep(600)]); }
+    }
+    if (ctx.state !== 'running') throw Object.assign(new Error('audio'), { code: 'audio-locked' });
+    return ctx;
+  }
+  // 16 kHz, mono, 16 Bit → WAV (versteht jeder Spracherkenner)
+  function toWav(chunks, rate) {
+    const len = chunks.reduce((n, c) => n + c.length, 0);
+    const ratio = rate / 16000, outLen = Math.floor(len / ratio);
+    const all = new Float32Array(len);
+    let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+    const buf = new ArrayBuffer(44 + outLen * 2), v = new DataView(buf);
+    const str = (p, s) => { for (let i = 0; i < s.length; i++) v.setUint8(p + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + outLen * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, outLen * 2, true);
+    for (let i = 0; i < outLen; i++) {
+      const a = Math.floor(i * ratio), b = Math.min(len, Math.floor((i + 1) * ratio));
+      let s = 0; for (let j = a; j < b; j++) s += all[j];
+      s = Math.max(-1, Math.min(1, s / Math.max(1, b - a)));
+      v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    return new window.Blob([buf], { type: 'audio/wav' });
+  }
+
+  // Eine Aufnahme: endet nach einer Sprechpause (silenceMs), wenn nichts kommt (noSpeechMs → null)
+  // oder spätestens nach maxMs. onDone(wav|null) kommt genau einmal (außer nach abort()).
+  function record({ onStart, onSpeech, onLevel, onDone, onError, silenceMs = 1300, noSpeechMs = 9000, maxMs = 30000 }) {
+    let stream = null, src = null, proc = null, sink = null, done = false, aborted = false, stopNow = false;
+    const chunks = [];
+    function release() {
+      try { proc && (proc.onaudioprocess = null); proc && proc.disconnect(); src && src.disconnect(); sink && sink.disconnect(); } catch (_) {}
+      if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+      stream = src = proc = sink = null;
+      onLevel && onLevel(0);
+    }
+    function finish(wav) {
+      if (done) return;
+      done = true;
+      release();
+      if (!aborted) onDone && onDone(wav);
+    }
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+        if (done) return release();
+        const c = await ready();
+        if (done) return release();
+        src = c.createMediaStreamSource(stream);
+        proc = c.createScriptProcessor(2048, 1, 1);
+        sink = c.createGain(); sink.gain.value = 0;   // nichts hörbar ausgeben, aber Verarbeitung anstoßen
+        src.connect(proc); proc.connect(sink); sink.connect(c.destination);
+        const rate = c.sampleRate, chunkMs = 2048 / rate * 1000;
+        let t = 0, floor = 1, thr = 0.012, calibrated = false, loud = 0, speaking = false, speechAt = 0, quiet = 0;
+        onStart && onStart();
+        proc.onaudioprocess = (e) => {
+          if (done) return;
+          const d = e.inputBuffer.getChannelData(0);
+          chunks.push(new Float32Array(d));
+          t += chunkMs;
+          let sum = 0; for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
+          const rms = Math.sqrt(sum / d.length);
+          if (!calibrated) {
+            floor = Math.min(floor, rms);
+            if (t >= 350) { calibrated = true; floor = Math.min(floor, 0.03); thr = Math.max(0.008, floor * 2.5 + 0.003); }
+          } else if (!speaking && rms < thr) {
+            floor = floor * 0.97 + rms * 0.03; thr = Math.max(0.008, Math.min(floor, 0.03) * 2.5 + 0.003);
+          }
+          onLevel && onLevel(Math.min(1, rms / (thr * 4)));
+          if (calibrated && rms > thr) {
+            quiet = 0;
+            if (!speaking && ++loud >= 2) { speaking = true; speechAt = t; onSpeech && onSpeech(); }
+          } else {
+            loud = 0;
+            if (speaking) quiet += chunkMs;
+          }
+          if (stopNow) {
+            // Antippen = jetzt abschicken (auch wenn die Lautstärke-Erkennung nichts gemerkt hat)
+            return finish(chunks.length * chunkMs > 400 ? toWav(trimmed(), rate) : null);
+          }
+          if (speaking && quiet >= silenceMs) return finish(toWav(trimmed(), rate));
+          if (!speaking && t >= noSpeechMs) return finish(null);
+          if (t >= maxMs) return finish(speaking ? toWav(trimmed(), rate) : null);
+        };
+        // Etwas Ton vor dem Sprechbeginn mitnehmen, lange Stille am Anfang abschneiden
+        const trimmed = () => {
+          if (!speaking) return chunks;
+          const skip = Math.max(0, Math.floor((speechAt - 500) / chunkMs));
+          return chunks.slice(skip);
+        };
+      } catch (err) {
+        const code = err && (err.code === 'audio-locked' ? 'audio-locked'
+          : err.name === 'NotAllowedError' || err.name === 'SecurityError' ? 'not-allowed'
+          : err.name === 'NotFoundError' || err.name === 'OverconstrainedError' ? 'audio-capture' : 'mic-failed');
+        done = true; release();
+        if (!aborted) onError && onError(code);
+      }
+    })();
+    return {
+      stop() { if (!done) { stopNow = true; if (!proc) finish(null); } },
+      abort() { aborted = true; finish(null); },
+    };
+  }
+  return { ok, prime, record };
+})();
+
+// Aufnahme an den Server schicken, Text zurück
+async function transcribe(wav) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    const res = await fetch(serverBase() + '/transcribe?lang=de', { method: 'POST', headers: { 'Content-Type': wav.type || 'audio/wav' }, body: wav, signal: ctrl.signal });
+    let j = null; try { j = await res.json(); } catch (_) {}
+    if (!res.ok) throw new Error((j && j.error) || 'Spracherkennung gerade nicht möglich.');
+    return String((j && j.text) || '').trim();
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Das Mitschreiben hat zu lange gedauert.');
+    if (e instanceof TypeError) throw new Error('Keine Verbindung zum Server.');
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+// Server-Spracherkennung benutzen? (geht auch auf iPhone zuverlässig)
+const useServerSpeech = () => Mic.ok && models.stt === true && !!serverBase();
+
 // Diktieren ins Eingabefeld
 const Dictation = (() => {
-  let rec = null;
+  let rec = null, busy = false;
   const btn = $('#micBtn');
+  function reset() { rec = null; btn.classList.remove('rec'); btn.setAttribute('aria-label', 'Diktieren'); if (!state.generating) Blob.relax(0); }
   function stop() { if (rec) { try { rec.stop(); } catch (_) {} } }
   function toggle() {
     if (rec) return stop();
+    if (busy) return;
+    if (useServerSpeech()) return startMic();
     if (!SR) return toast('Spracheingabe geht in diesem Browser nicht – nimm Safari oder Chrome', 'i-mic');
     Speaker.stop();
     const base = input.value.trim() ? input.value.replace(/\s*$/, ' ') : '';
@@ -2630,9 +2788,33 @@ const Dictation = (() => {
         silenceMs: 4000, noSpeechMs: 8000,
         onText: (all) => { input.value = base + all; autosize(); updateSendBtn(); },
         onError: (err) => { const m = micError(err); if (m) toast(m, 'i-mic'); },
-        onEnd: () => { rec = null; btn.classList.remove('rec'); btn.setAttribute('aria-label', 'Diktieren'); if (!state.generating) Blob.relax(0); if (!isTouch) input.focus(); },
+        onEnd: () => { reset(); if (!isTouch) input.focus(); },
       });
     } catch (_) { rec = null; return toast('Spracheingabe konnte nicht starten', 'i-mic'); }
+    btn.classList.add('rec'); btn.setAttribute('aria-label', 'Diktieren beenden');
+    Blob.setState('listening');
+  }
+  // Selbst aufnehmen, Server schreibt mit
+  function startMic() {
+    Speaker.stop();
+    Mic.prime();
+    const self = rec = Mic.record({
+      silenceMs: 2500, noSpeechMs: 8000, maxMs: 60000,
+      onDone: async (wav) => {
+        if (rec !== self) return;
+        reset();
+        if (!wav) return toast('Ich habe nichts gehört', 'i-mic');
+        busy = true; btn.classList.add('busy');
+        const ph = input.placeholder; input.placeholder = 'Schreibe mit …';
+        try {
+          const text = await transcribe(wav);
+          if (text) { input.value = (input.value.trim() ? input.value.replace(/\s*$/, ' ') : '') + text; autosize(); updateSendBtn(); }
+          else toast('Ich habe nichts verstanden', 'i-mic');
+        } catch (e) { toast(e.message, 'i-mic'); }
+        finally { busy = false; btn.classList.remove('busy'); input.placeholder = ph; if (!isTouch) input.focus(); }
+      },
+      onError: (err) => { if (rec !== self) return; reset(); toast(micError(err) || 'Mikrofon konnte nicht starten', 'i-mic'); },
+    });
     btn.classList.add('rec'); btn.setAttribute('aria-label', 'Diktieren beenden');
     Blob.setState('listening');
   }
@@ -2642,7 +2824,7 @@ const Dictation = (() => {
 // Sprachchat: zuhören → antworten → vorlesen → wieder zuhören
 const Voice = (() => {
   const box = $('#voice'), statusEl = $('#voiceStatus'), textEl = $('#voiceText'), micBtn = $('#voiceMic'), hint = $('#voiceHint');
-  let phase = 'off', rec = null, spokenTo = 0, silentRounds = 0, wakeLock = null, genDone = false;
+  let phase = 'off', rec = null, pending = null, spokenTo = 0, silentRounds = 0, wakeLock = null, genDone = false;
 
   function setPhase(p, status, text) {
     phase = p;
@@ -2650,6 +2832,8 @@ const Voice = (() => {
     if (text != null) textEl.textContent = text;
     micBtn.classList.toggle('live', p === 'listening');
     micBtn.classList.toggle('ask', p === 'paused');
+    micBtn.classList.toggle('lvl', p === 'listening' && useServerSpeech());
+    if (p !== 'listening') micBtn.style.setProperty('--lvl', 0);
     micBtn.setAttribute('aria-label', p === 'listening' ? 'Zuhören beenden' : 'Sprechen');
     Blob.setState(p === 'listening' ? 'listening' : p === 'thinking' ? 'thinking' : p === 'speaking' ? 'speaking' : 'idle', true);
     hint.textContent = p === 'speaking' ? 'Tippe auf Blob, um ihn zu unterbrechen.'
@@ -2659,10 +2843,11 @@ const Voice = (() => {
 
   function open() {
     if (state.voice) return;
-    if (!SR) { toast('Sprachchat geht in diesem Browser nicht – nimm Safari oder Chrome', 'i-wave'); return; }
+    if (!SR && !useServerSpeech()) { toast('Sprachchat geht in diesem Browser nicht – nimm Safari oder Chrome', 'i-wave'); return; }
     if (state.generating) stopGeneration();
     Dictation.stop();
     Speaker.stop(); Speaker.unlock();
+    Mic.prime();
     state.voice = true;
     box.hidden = false;
     app.classList.add('voice-on');
@@ -2686,7 +2871,7 @@ const Voice = (() => {
     try { wakeLock && wakeLock.release(); } catch (_) {}
     wakeLock = null; phase = 'off';
   }
-  function stopListening() { if (rec) { const r = rec; rec = null; try { r.abort(); } catch (_) {} } }
+  function stopListening() { pending = null; if (rec) { const r = rec; rec = null; try { r.abort(); } catch (_) {} } }
 
   // auto = von selbst nach Blobs Antwort gestartet (nicht per Fingertipp)
   function start(auto = false) {
@@ -2695,6 +2880,7 @@ const Voice = (() => {
     // iOS: Lautsprecher freigeben, sonst bekommt die Erkennung oft keinen Ton
     if (!Speaker.busy()) { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (_) {} }
     setPhase('listening', 'Einen Moment …', '');
+    if (useServerSpeech()) return startMic(auto);
     let heard = '', self = null;
     try {
       self = rec = listen({
@@ -2723,6 +2909,40 @@ const Voice = (() => {
       rec = null;
       setPhase('paused', 'Tippe zum Sprechen', '');
     }
+  }
+
+  // Selbst aufnehmen → Server schreibt mit (zuverlässig auch auf dem iPhone)
+  function startMic(auto) {
+    const self = rec = Mic.record({
+      silenceMs: 1300, noSpeechMs: auto ? 8000 : 10000, maxMs: 30000,
+      onStart: () => { if (rec === self) setPhase('listening', 'Ich höre zu …', ''); },
+      onSpeech: () => { if (rec === self) textEl.textContent = '…'; },
+      onLevel: (v) => { if (rec === self || !v) micBtn.style.setProperty('--lvl', v.toFixed(2)); },
+      onError: (err) => {
+        if (rec !== self) return;
+        rec = null;
+        setPhase('paused', err === 'audio-locked' ? 'Tippe aufs Mikrofon' : 'Mikrofon aus', micError(err) || 'Mikrofon konnte nicht starten.');
+      },
+      onDone: async (wav) => {
+        if (rec !== self) return;
+        rec = null;
+        if (!state.voice) return;
+        if (!wav) {
+          if (++silentRounds < 2) return start(auto);
+          return setPhase('paused', 'Pause', 'Ich habe nichts gehört.');
+        }
+        const tok = pending = {};
+        setPhase('thinking', 'Ich verstehe …', '');
+        let text = '';
+        try { text = await transcribe(wav); }
+        catch (e) { if (pending === tok && state.voice) { pending = null; setPhase('paused', 'Hat nicht geklappt', e.message); } return; }
+        if (pending !== tok || !state.voice) return;
+        pending = null;
+        if (text) { silentRounds = 0; submit(text); }
+        else if (++silentRounds < 2) start(auto);
+        else setPhase('paused', 'Nicht verstanden', 'Sag es bitte nochmal.');
+      },
+    });
   }
 
   function submit(text) {
@@ -2764,6 +2984,7 @@ const Voice = (() => {
 
   // Blob antippen: unterbrechen bzw. zuhören
   function tapBlob() {
+    Mic.prime();
     if (phase === 'speaking' || phase === 'thinking') {
       Speaker.stop();
       if (state.generating) stopGeneration();
@@ -2774,6 +2995,7 @@ const Voice = (() => {
     } else start();
   }
   micBtn.onclick = () => {
+    Mic.prime();
     if (phase === 'listening') { stopListening(); setPhase('paused', 'Pause', ''); }
     else { Speaker.stop(); if (state.generating) stopGeneration(); genDone = true; silentRounds = 0; start(); }
   };

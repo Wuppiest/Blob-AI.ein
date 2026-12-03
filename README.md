@@ -98,4 +98,8 @@ Tippe im Eingabefeld auf **Bild** (oder links auf **Bilder**) und beschreibe, wa
   - Antippen von Blob unterbricht ihn.
   - Das Gespräch landet ganz normal im Chat.
 - **Vorlesen:** Der Lautsprecher-Knopf unter einer Antwort liest sie vor.
-- **Technik:** Es läuft über die Sprachfunktionen des Geräts bzw. Browsers, also gratis und ohne Server. Am besten klappt es in Safari (iPhone/iPad) und Chrome. Die Stimme stellst du in den **Einstellungen** ein.
+- **Technik:**
+  - **Zuhören:** Die App nimmt selbst übers Mikrofon auf und erkennt an der Lautstärke, wann du eine Pause machst. Dann schickt sie die Aufnahme an den Server (`/transcribe`). Der schreibt sie mit **Whisper** über Cloudflare Workers AI mit, das ist im Gratis-Kontingent drin. Das klappt auch auf dem iPhone zuverlässig, wo die eingebaute Safari-Erkennung nach der ersten Antwort oft nichts mehr hört.
+  - **Einrichtung:** In `wrangler.jsonc` steht dafür `"ai": { "binding": "AI" }`. Du musst nichts weiter einrichten.
+  - **Ohne Server:** Fehlt die Server-Erkennung, nimmt die App die Spracherkennung des Browsers.
+  - **Vorlesen** läuft über die Stimmen des Geräts. Die Stimme stellst du in den **Einstellungen** ein.
