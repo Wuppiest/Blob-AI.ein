@@ -956,7 +956,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.4.0',
+  version: '0.4.1',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -2467,7 +2467,17 @@ function toSpeech(md) {
 const Speaker = (() => {
   const synth = window.speechSynthesis;
   const ok = !!(synth && window.SpeechSynthesisUtterance);
-  let queue = 0, current = null, endCb = null;
+  let queue = 0, current = null, endCb = null, watch = 0, idleTicks = 0;
+  const live = new Set(); // hält Äußerungen fest, sonst meldet iOS manchmal nie "fertig"
+  // Wächter: spricht das Gerät nicht mehr, obwohl wir noch warten → als fertig behandeln
+  function guard() {
+    clearInterval(watch); idleTicks = 0;
+    watch = setInterval(() => {
+      if (!queue) { clearInterval(watch); return; }
+      if (synth.speaking || synth.pending) { idleTicks = 0; return; }
+      if (++idleTicks >= 4) { clearInterval(watch); live.clear(); queue = 0; current = null; const cb = endCb; endCb = null; if (cb) cb(); }
+    }, 500);
+  }
   function voices() { return ok ? synth.getVoices().filter(v => /^de(-|_|$)/i.test(v.lang)) : []; }
   function voice() {
     const list = voices();
@@ -2487,9 +2497,13 @@ const Speaker = (() => {
     u.lang = v ? v.lang : 'de-DE';
     u.rate = 1.04;
     queue++;
+    live.add(u);
     if (onEnd) endCb = onEnd;
-    u.onstart = () => { current = u; if (onStart) onStart(text); };
+    u.onstart = () => { current = u; idleTicks = 0; if (onStart) onStart(text); };
+    let done = false;
     const finish = () => {
+      if (done) return; done = true;
+      live.delete(u);
       queue = Math.max(0, queue - 1);
       if (current === u) current = null;
       if (!queue && endCb) { const cb = endCb; endCb = null; cb(); }
@@ -2497,10 +2511,11 @@ const Speaker = (() => {
     u.onend = finish; u.onerror = finish;
     synth.speak(u);
     if (synth.paused) synth.resume();
+    guard();
   }
   function stop() {
     if (!ok) return;
-    const cb = endCb; endCb = null; queue = 0; current = null;
+    const cb = endCb; endCb = null; queue = 0; current = null; live.clear(); clearInterval(watch);
     synth.cancel();
     if (cb) cb();
   }
@@ -2531,32 +2546,65 @@ function mergeSpeech(a, t) {
   if (al.endsWith(tl) || al.includes(tl)) return a;
   return a + ' ' + t;
 }
-// Spracherkennung starten. Hört dauerhaft zu und beendet sich selbst nach einer echten Sprechpause (silenceMs).
-function listen({ onText, onEnd, onError, onStart, continuous = true, silenceMs = 0, noSpeechMs = 0 }) {
-  const rec = new SR();
-  rec.lang = 'de-DE';
-  rec.interimResults = true;
-  rec.continuous = continuous;
-  rec.maxAlternatives = 1;
-  let finalText = '', latest = '', timer = 0;
-  const arm = (ms) => { clearTimeout(timer); if (ms) timer = setTimeout(() => { try { rec.stop(); } catch (_) {} }, ms); };
-  rec.onstart = () => { onStart && onStart(); arm(noSpeechMs); };
-  rec.onresult = (e) => {
-    let fin = '', interim = '';
-    for (let i = 0; i < e.results.length; i++) {
-      const r = e.results[i], t = (r[0] && r[0].transcript || '').trim();
-      if (!t) continue;
-      if (r.isFinal) fin = mergeSpeech(fin, t); else interim = mergeSpeech(interim, t);
-    }
-    finalText = fin;
-    latest = mergeSpeech(fin, interim);
-    onText && onText(latest, fin);
-    arm(silenceMs);
+// Safari (iPhone/iPad/Mac): Erkennung endet nach jeder Sprechpause von selbst → wir starten sie sofort neu
+const isSafari = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) ||
+  /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
+const FATAL_MIC = ['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported'];
+
+// Spracherkennung als "Sitzung": sammelt Text über mehrere Erkennungs-Durchgänge und
+// endet erst nach einer echten Sprechpause (silenceMs) oder wenn gar nichts kommt (noSpeechMs).
+function listen({ onText, onEnd, onError, onStart, silenceMs = 0, noSpeechMs = 0 }) {
+  let stopped = false, finished = false, started = false, acc = '', cur = '', rec = null, timer = 0, fallback = 0, restarts = 0;
+  const all = () => mergeSpeech(acc, cur);
+  const finish = () => {
+    if (finished) return;
+    finished = true; stopped = true;
+    clearTimeout(timer); clearTimeout(fallback);
+    try { rec && rec.abort(); } catch (_) {}
+    onEnd && onEnd(all().trim());
   };
-  rec.onerror = (e) => { onError && onError(e.error); };
-  rec.onend = () => { clearTimeout(timer); onEnd && onEnd((latest || finalText).trim()); };
-  rec.start();
-  return rec;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    clearTimeout(timer);
+    try { rec && rec.stop(); } catch (_) { return finish(); }
+    fallback = setTimeout(finish, 1200); // falls Safari kein "Ende" meldet
+  };
+  const arm = (ms) => { clearTimeout(timer); if (ms) timer = setTimeout(stop, ms); };
+  function startOne() {
+    const r = rec = new SR();
+    r.lang = 'de-DE';
+    r.interimResults = true;
+    r.continuous = !isSafari;
+    r.maxAlternatives = 1;
+    cur = '';
+    r.onstart = () => { if (!started) { started = true; onStart && onStart(); arm(noSpeechMs); } };
+    r.onresult = (e) => {
+      if (rec !== r) return;
+      let fin = '', interim = '';
+      for (let i = 0; i < e.results.length; i++) {
+        const x = e.results[i], t = (x[0] && x[0].transcript || '').trim();
+        if (!t) continue;
+        if (x.isFinal) fin = mergeSpeech(fin, t); else interim = mergeSpeech(interim, t);
+      }
+      cur = mergeSpeech(fin, interim);
+      onText && onText(all(), fin);
+      if (!started) { started = true; onStart && onStart(); }
+      arm(silenceMs);
+    };
+    r.onerror = (e) => {
+      if (FATAL_MIC.includes(e.error)) { stopped = true; onError && onError(e.error); }
+    };
+    r.onend = () => {
+      if (rec !== r || finished) return;
+      acc = all(); cur = '';
+      if (stopped || ++restarts > 60) return finish();
+      try { startOne(); } catch (_) { finish(); }
+    };
+    r.start();
+  }
+  startOne();
+  return { stop, abort: finish };
 }
 const micError = (err) => {
   if (err === 'not-allowed' || err === 'service-not-allowed') return 'Mikrofon nicht erlaubt. Erlaube den Zugriff in den Browser-Einstellungen.';
