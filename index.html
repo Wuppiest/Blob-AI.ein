@@ -212,6 +212,55 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .menu-item.danger svg{color:var(--danger)}
 .ctx-menu{position:fixed;width:180px}
 
+/* ---------- Blob (Charakter) ---------- */
+.blob{
+  position:absolute;left:0;top:0;width:96px;height:96px;z-index:15;pointer-events:none;
+  transform-origin:0 0;transition:transform .75s cubic-bezier(.34,1.25,.5,1);will-change:transform;
+}
+.blob.no-anim{transition:none}
+.blob.hidden-blob{opacity:0}
+.blob svg{width:100%;height:100%;overflow:visible;display:block}
+.blob-slot{width:88px;height:88px;margin-bottom:20px;flex:none}
+.blob-slot-corner{position:absolute;top:calc(56px + var(--safe-t) + 6px);right:22px;width:56px;height:56px;pointer-events:none}
+.blob-slot-top{width:40px;height:40px;flex:none;display:none}
+.app.blob-compact.blob-in-chat .blob-slot-top{display:block}
+
+.b-breathe,.b-bob,.b-sway,.b-blink,.mouth,.thought circle{transform-box:fill-box}
+.b-breathe,.b-bob,.b-sway{transform-origin:50% 100%}
+.b-blink,.mouth,.thought circle{transform-origin:center}
+
+/* Warten */
+.blob[data-state="idle"] .b-breathe{animation:blobBreathe 4.6s ease-in-out infinite}
+@keyframes blobBreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.97)}}
+.blob.blink .b-blink{animation:blobBlink .17s ease-in-out}
+@keyframes blobBlink{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.08)}}
+
+/* Blick */
+.b-gaze{transition:transform .5s cubic-bezier(.3,.7,.3,1)}
+.blob[data-state="thinking"] .b-gaze{transform:translate(4px,-5px)}
+
+/* Nachdenken */
+.blob[data-state="thinking"] .b-sway{animation:blobSway 2.6s ease-in-out infinite}
+@keyframes blobSway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.thought circle{fill:#e9ecef;opacity:0;transition:opacity .3s}
+.blob[data-state="thinking"] .thought circle{animation:blobThought 1.5s ease-in-out infinite}
+.blob[data-state="thinking"] .thought circle:nth-child(2){animation-delay:.2s}
+.blob[data-state="thinking"] .thought circle:nth-child(3){animation-delay:.4s}
+@keyframes blobThought{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+
+/* Antworten */
+.blob[data-state="answering"] .b-bob{animation:blobBob .9s ease-in-out infinite}
+@keyframes blobBob{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-3px) scale(.985,1.02)}80%{transform:translateY(0) scale(1.02,.98)}}
+.blob[data-state="answering"] .b-scan{animation:blobScan 1.8s ease-in-out infinite}
+@keyframes blobScan{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+
+/* Mund */
+.mouth{transition:opacity .25s,transform .3s}
+.m-think{opacity:0;transform:scale(.6)}
+.blob[data-state="thinking"] .m-smile{opacity:0;transform:scale(.6)}
+.blob[data-state="thinking"] .m-think{opacity:1;transform:none}
+.blob[data-state="answering"] .m-smile{transform:scale(1.15,1.2)}
+
 /* ---------- Chat area ---------- */
 .chat{flex:1;overflow-y:auto;min-height:0;overscroll-behavior:contain;scroll-padding-bottom:24px}
 .thread{max-width:780px;margin:0 auto;padding:12px 24px 40px}
@@ -433,6 +482,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   .composer{border-radius:22px;padding:8px 8px 6px}
   .welcome{padding:16px 18px 24px;justify-content:flex-end}
   .welcome h1{font-size:25px}
+  .blob-slot{width:76px;height:76px;margin-bottom:16px}
   .welcome p.lead{font-size:15px}
   .suggestions{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:26px}
   .sugg{min-width:0}
@@ -532,7 +582,35 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   <div class="scrim" id="scrim"></div>
 
   <!-- ============ Main ============ -->
-  <main class="main">
+  <main class="main" id="main">
+    <!-- Blob: wird per JS zwischen Startseite (Mitte) und Ecke bewegt -->
+    <div class="blob hidden-blob no-anim" id="blob" data-state="idle" aria-hidden="true">
+      <svg viewBox="0 0 120 120">
+        <defs>
+          <radialGradient id="blobShade" cx="38%" cy="28%" r="85%">
+            <stop offset="0" stop-color="#ffffff"/>
+            <stop offset=".55" stop-color="#f7f8fa"/>
+            <stop offset="1" stop-color="#d9dee4"/>
+          </radialGradient>
+        </defs>
+        <g class="b-sway"><g class="b-bob"><g class="b-breathe">
+          <path fill="url(#blobShade)" d="M58 14C82 13 99 30 102 52C105 72 108 88 100 98C91 108 70 109 52 108C34 107 18 103 14 92C10 80 13 60 18 44C24 26 38 14 58 14Z"/>
+          <path fill="#cfd5dc" opacity=".55" d="M100 98C91 108 70 109 52 108C34 107 18 103 14 92C26 100 46 102 62 101C80 100 94 96 104 84C105 90 104 95 100 98Z"/>
+          <g class="b-gaze"><g class="b-scan"><g class="b-blink">
+            <circle cx="45" cy="47" r="4.6" fill="#141416"/>
+            <circle cx="73" cy="47" r="4.6" fill="#141416"/>
+          </g></g></g>
+          <path class="mouth m-smile" d="M53 55.5Q59 60.5 65 55.5" fill="none" stroke="#141416" stroke-width="3.2" stroke-linecap="round"/>
+          <path class="mouth m-think" d="M54.5 58.5L63.5 56.5" fill="none" stroke="#141416" stroke-width="3.2" stroke-linecap="round"/>
+        </g></g></g>
+        <g class="thought">
+          <circle cx="98" cy="20" r="3"/>
+          <circle cx="106" cy="11" r="4"/>
+          <circle cx="116" cy="1" r="5"/>
+        </g>
+      </svg>
+    </div>
+    <div class="blob-slot-corner" id="blobSlotCorner"></div>
     <header class="topbar">
       <button class="icon-btn tb-mobile-only" id="menuBtn" aria-label="Menü öffnen"><svg class="i"><use href="#i-menu"/></svg></button>
       <button class="icon-btn tb-collapsed-only" id="sbExpand" title="Seitenleiste öffnen" aria-label="Seitenleiste öffnen"><svg class="i"><use href="#i-sidebar"/></svg></button>
@@ -548,6 +626,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       </div>
 
       <div class="spacer"></div>
+      <div class="blob-slot-top" id="blobSlotTop"></div>
       <button class="effort-btn" id="effortBtn" aria-haspopup="listbox" aria-expanded="false" title="Aufwand der Antwort">
         <span class="bars" id="effortBars" data-level="2"><i></i><i></i><i></i><i></i></span>
         <span class="eb-label">Aufwand:</span><span class="eb-value" id="effortValue">Normal</span>
@@ -562,6 +641,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
     <section class="chat" id="chat" aria-live="polite">
       <div class="welcome" id="welcome">
+        <div class="blob-slot" id="blobSlotCenter"></div>
         <h1 id="greeting">Hallo!</h1>
         <p class="lead">Womit kann ich dir heute helfen?</p>
         <div class="suggestions" id="suggestions"></div>
@@ -787,7 +867,7 @@ function demoReply(input) {
 |---|---|
 | Chat-Oberfläche | Fertig |
 | Modelle & API-Keys | Server verbinden |
-| Blob-Charakter | Bald |
+| Blob-Charakter | Fertig |
 | Bilder, Clips, Tafel, Sprachchat | Bald |
 `;
   if (wantsCode) {
@@ -1204,6 +1284,62 @@ document.addEventListener('click', (e) => {
 });
 
 /* =========================================================
+   Blob – Charakter mit Zuständen
+   Zustände jetzt: idle (Warten), thinking (Nachdenken), answering (Antworten)
+   Später: speaking, listening, image-analyze, image-create, video-analyze, video-create
+   ========================================================= */
+const Blob = (() => {
+  const el = $('#blob'), main = $('#main');
+  const BASE = 96;
+  let blinkTimer = 0, idleTimer = 0;
+
+  function setState(next) {
+    clearTimeout(idleTimer);
+    if (el.dataset.state !== next) el.dataset.state = next;
+  }
+  // Kurz verzögert zurück auf "Warten", damit es nicht hektisch wirkt
+  function relax(delay = 450) {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => setState('idle'), delay);
+  }
+
+  function blink() {
+    el.classList.remove('blink');
+    void el.getBoundingClientRect();
+    el.classList.add('blink');
+    setTimeout(() => el.classList.remove('blink'), 180);
+  }
+  function scheduleBlink() {
+    clearTimeout(blinkTimer);
+    blinkTimer = setTimeout(() => {
+      blink();
+      if (Math.random() < 0.2) setTimeout(blink, 260); // manchmal doppelt
+      scheduleBlink();
+    }, 2500 + Math.random() * 3500);
+  }
+
+  // Position: Mitte der Startseite oder Ecke (unter bzw. neben "Aufwand")
+  function place(animate = true) {
+    const inChat = welcome.hidden;
+    const free = (main.clientWidth - 780) / 2;
+    app.classList.toggle('blob-compact', free < 90);
+    app.classList.toggle('blob-in-chat', inChat);
+    const slot = !inChat ? $('#blobSlotCenter')
+      : app.classList.contains('blob-compact') ? $('#blobSlotTop') : $('#blobSlotCorner');
+    const mr = main.getBoundingClientRect(), r = slot.getBoundingClientRect();
+    if (!r.width) return;
+    if (!animate) el.classList.add('no-anim');
+    el.style.transform = 'translate(' + (r.left - mr.left) + 'px,' + (r.top - mr.top) + 'px) scale(' + (r.width / BASE) + ')';
+    el.classList.remove('hidden-blob');
+    if (!animate) { void el.getBoundingClientRect(); requestAnimationFrame(() => el.classList.remove('no-anim')); }
+  }
+  const placeSoon = (animate = true) => requestAnimationFrame(() => place(animate));
+
+  scheduleBlink();
+  return { setState, relax, place, placeSoon, blink };
+})();
+
+/* =========================================================
    Chat-Ansicht
    ========================================================= */
 const SUGGESTIONS = [
@@ -1231,10 +1367,11 @@ function renderChat() {
   const empty = !c || !c.messages.length;
   welcome.hidden = !empty;
   thread.hidden = empty;
-  if (empty) { renderWelcome(); thread.innerHTML = ''; updateScrollBtn(); return; }
+  if (empty) { renderWelcome(); thread.innerHTML = ''; updateScrollBtn(); Blob.placeSoon(); return; }
   thread.innerHTML = '';
   c.messages.forEach((m, i) => thread.appendChild(buildMessage(m, i === c.messages.length - 1)));
   scrollToBottom(false);
+  Blob.placeSoon();
 }
 
 function buildMessage(m, isLast) {
@@ -1340,7 +1477,7 @@ function updateScrollBtn() {
   stick = d < 80;
   $('#scrollDown').classList.toggle('show', d > 240 && !thread.hidden);
 }
-chatEl.addEventListener('scroll', updateScrollBtn, { passive: true });
+chatEl.addEventListener('scroll', () => { updateScrollBtn(); if (!welcome.hidden) Blob.place(false); }, { passive: true });
 $('#scrollDown').onclick = () => scrollToBottom(true);
 
 /* =========================================================
@@ -1413,7 +1550,13 @@ async function generate(c) {
   updateSendBtn();
 
   let raf = 0;
-  const paint = () => { raf = 0; updateBotMessage(el, true); if (stick) scrollToBottom(false); };
+  const paint = () => {
+    raf = 0;
+    updateBotMessage(el, true);
+    if (stick) scrollToBottom(false);
+    Blob.setState(stripThink(msg.content).trim() ? 'answering' : 'thinking');
+  };
+  Blob.setState('thinking');
 
   try {
     // Falls die Modellliste noch lädt: kurz warten, damit nicht versehentlich die Demo antwortet
@@ -1442,6 +1585,7 @@ async function generate(c) {
     c.updatedAt = Date.now();
     if (state.abort === ctrl) { state.generating = false; state.abort = null; }
     if (el.isConnected) { updateBotMessage(el, true); if (stick) scrollToBottom(false); }
+    if (state.abort === null) Blob.relax();
     save(); renderHistory(); updateSendBtn();
   }
 }
@@ -1450,6 +1594,7 @@ function stopGeneration() {
   if (state.abort) state.abort.abort();
   state.generating = false; state.abort = null;
   updateSendBtn();
+  Blob.relax(0);
 }
 
 /* =========================================================
@@ -1564,7 +1709,9 @@ document.addEventListener('keydown', (e) => {
     else if (state.generating) stopGeneration();
   }
 });
-addEventListener('resize', () => { if (!isMobile()) app.classList.remove('sb-open'); closePopovers(); });
+addEventListener('resize', () => { if (!isMobile()) app.classList.remove('sb-open'); closePopovers(); Blob.place(false); });
+// Seitenleiste ein-/ausklappen verschiebt die Mitte → Blob mitführen
+$('#sidebar').addEventListener('transitionend', (e) => { if (e.target.id === 'sidebar') Blob.place(true); });
 
 /* =========================================================
    Start
@@ -1575,6 +1722,7 @@ renderEffortButton();
 renderHistory();
 renderChat();
 updateSendBtn();
+Blob.place(false);
 if (!isTouch) input.focus();
 const modelsReady = loadModels();
 modelsReady.then(() => {
