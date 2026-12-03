@@ -31,6 +31,7 @@ Im Worker: **Settings** → **Variables and Secrets** → **Add**. Typ **Secret*
 
 | Name des Secrets      | Anbieter   |
 |-----------------------|------------|
+| `NVIDIA_API_KEY`      | NVIDIA NIM (build.nvidia.com) – **ein Key für alle Modelle** |
 | `GROQ_API_KEY`        | Groq       |
 | `GEMINI_API_KEY`      | Google Gemini (AI Studio) |
 | `OPENROUTER_API_KEY`  | OpenRouter |
@@ -42,6 +43,10 @@ Nur Modelle, deren Key eingetragen ist, erscheinen später in der App.
 ### 4. Testen
 Die Adresse deines Workers steht oben im Dashboard, z. B. `https://blob-ai.DEIN-NAME.workers.dev`.
 Öffne `https://blob-ai.DEIN-NAME.workers.dev/models` im Browser. Du solltest eine Liste mit Modellen sehen.
+
+Weitere Prüfseiten:
+- `/check` testet jedes Modell mit einer Mini-Anfrage und zeigt, welches funktioniert (`"ok": true`).
+- `/catalog` listet alle Modell-IDs, die NVIDIA gerade anbietet.
 
 ### 5. Server in der App eintragen
 In `index.html` ganz oben im Script:

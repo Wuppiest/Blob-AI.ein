@@ -19,35 +19,37 @@ const MODELS = [
   {
     id: 'schnell',
     name: 'Blob Schnell',
-    description: 'Blitzschnelle Antworten für den Alltag',
-    provider: 'groq',
-    model: 'llama-3.3-70b-versatile',
+    description: 'Blitzschnelle Antworten für den Alltag · DeepSeek',
+    provider: 'nvidia',
+    model: 'deepseek-ai/deepseek-v4.1-flash',
   },
   {
     id: 'pro',
     name: 'Blob Pro',
-    description: 'Denkt gründlicher – für Lernstoff & schwere Aufgaben',
-    provider: 'groq',
-    model: 'openai/gpt-oss-120b',
+    description: 'Denkt gründlich – für Lernstoff & schwere Aufgaben · Kimi',
+    provider: 'nvidia',
+    model: 'moonshotai/kimi-k3.1-pro',
   },
   {
-    id: 'flash',
-    name: 'Blob Flash',
-    description: 'Vielseitig, mit viel Allgemeinwissen',
-    provider: 'gemini',
-    model: 'gemini-flash-latest',
+    id: 'ultra',
+    name: 'Blob Ultra',
+    description: 'Das größte Modell – für besonders knifflige Fragen · Nemotron',
+    provider: 'nvidia',
+    model: 'nvidia/nemotron-3-ultra-550b-a55b',
   },
   {
-    id: 'frei',
-    name: 'Blob Frei',
-    description: 'Wählt automatisch ein freies Modell',
-    provider: 'openrouter',
-    model: 'openrouter/free',
+    id: 'kompakt',
+    name: 'Blob Kompakt',
+    description: 'Schnell und vielseitig, gut zum Schreiben · GLM',
+    provider: 'nvidia',
+    model: 'z-ai/glm-5.3-flash',
   },
 ];
 
 // ---- Anbieter (alle OpenAI-kompatibel) --------------------------
 const PROVIDERS = {
+  nvidia:     { url: 'https://integrate.api.nvidia.com/v1/chat/completions', key: 'NVIDIA_API_KEY',
+                catalog: 'https://integrate.api.nvidia.com/v1/models' },
   groq:       { url: 'https://api.groq.com/openai/v1/chat/completions', key: 'GROQ_API_KEY' },
   gemini:     { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: 'GEMINI_API_KEY' },
   openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions', key: 'OPENROUTER_API_KEY',
@@ -60,7 +62,7 @@ const PROVIDERS = {
 const LIMITS = {
   maxMessages: 40,     // so viele Nachrichten gehen höchstens mit (älteste fliegen raus)
   maxChars: 48000,     // Gesamtlänge des Verlaufs in Zeichen
-  maxTokens: 4096,     // maximale Länge einer Antwort
+  maxTokens: 8192,     // maximale Länge einer Antwort (inkl. "Nachdenken")
 };
 
 /* ========================================================= */
@@ -89,6 +91,16 @@ export default {
     if (path === '/models' && request.method === 'GET') {
       const models = availableModels(env).map(({ id, name, description }) => ({ id, name, description }));
       return json({ models }, 200, cors);
+    }
+
+    // Prüfseite: testet jedes Modell mit einer Mini-Anfrage
+    if (path === '/check' && request.method === 'GET') {
+      return json(await checkModels(env), 200, cors);
+    }
+
+    // Liste aller Modell-IDs, die NVIDIA gerade anbietet
+    if (path === '/catalog' && request.method === 'GET') {
+      return listCatalog(env, cors);
     }
 
     if (path === '/chat' && request.method === 'POST') {
@@ -143,6 +155,46 @@ async function handleChat(request, env, cors) {
     status: 200,
     headers: { ...cors, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache' },
   });
+}
+
+/* ---------- Prüfen ---------- */
+
+async function checkModels(env) {
+  const results = await Promise.all(MODELS.map(async (m) => {
+    const provider = PROVIDERS[m.provider];
+    const base = { id: m.id, name: m.name, model: m.model };
+    if (!provider || !env[provider.key]) return { ...base, ok: false, problem: 'Kein Key eingetragen: ' + (provider ? provider.key : m.provider) };
+    const started = Date.now();
+    try {
+      const res = await fetch(provider.url, {
+        method: 'POST',
+        signal: AbortSignal.timeout(30000),
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + env[provider.key], ...(provider.headers || {}) },
+        body: JSON.stringify({ model: m.model, messages: [{ role: 'user', content: 'Antworte nur mit: OK' }], max_tokens: 64, stream: false }),
+      });
+      const ms = Date.now() - started;
+      if (res.ok) return { ...base, ok: true, ms };
+      const detail = (await res.text().catch(() => '')).slice(0, 200);
+      return { ...base, ok: false, status: res.status, problem: friendlyError(res.status), detail };
+    } catch (e) {
+      return { ...base, ok: false, problem: e.name === 'TimeoutError' ? 'Keine Antwort nach 30 Sekunden' : 'Anbieter nicht erreichbar' };
+    }
+  }));
+  return { ok: results.every(r => r.ok), results };
+}
+
+async function listCatalog(env, cors) {
+  const provider = PROVIDERS.nvidia;
+  try {
+    const res = await fetch(provider.catalog, {
+      headers: env[provider.key] ? { 'Authorization': 'Bearer ' + env[provider.key] } : {},
+    });
+    const data = await res.json();
+    const ids = (data.data || []).map(m => m.id).sort();
+    return json({ count: ids.length, models: ids }, 200, cors);
+  } catch (_) {
+    return json({ error: 'Modellliste konnte nicht geladen werden.' }, 502, cors);
+  }
 }
 
 /* ---------- Hilfsfunktionen ---------- */

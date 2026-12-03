@@ -1173,6 +1173,14 @@ function buildMessage(m, isLast) {
   return el;
 }
 
+// Entfernt "Gedanken" mancher Modelle (<think> … </think>), auch wenn der Block noch offen ist
+function stripThink(text) {
+  return String(text || '')
+    .replace(/<think>[\s\S]*?<\/think>/g, '')
+    .replace(/<think>[\s\S]*$/, '')
+    .replace(/^\s+/, '');
+}
+
 function deepestLast(el) {
   let n = el;
   while (n.lastElementChild && !['PRE', 'TABLE', 'UL', 'OL', 'BLOCKQUOTE'].includes(n.lastElementChild.tagName) && !n.lastElementChild.classList.contains('code') && !n.lastElementChild.classList.contains('table-wrap')) n = n.lastElementChild;
@@ -1187,10 +1195,11 @@ function updateBotMessage(el, isLast) {
   const md = el.querySelector('.md'), extra = el.querySelector('.bot-extra');
   el.classList.toggle('pending', !!m.pending);
   el.classList.toggle('last', !!isLast);
-  if (m.pending && !m.content) {
+  const shown = stripThink(m.content);
+  if (m.pending && !shown.trim()) {
     md.innerHTML = '<div class="thinking"><span class="dots"><i></i><i></i><i></i></span>Denkt nach …</div>';
   } else {
-    md.innerHTML = renderMarkdown(m.content);
+    md.innerHTML = renderMarkdown(shown);
     if (m.pending) {
       const caret = document.createElement('span');
       caret.className = 'caret';
@@ -1341,6 +1350,7 @@ async function generate(c) {
     else msg.error = (err && err.message) || 'Unbekannter Fehler';
   } finally {
     if (raf) cancelAnimationFrame(raf);
+    msg.content = stripThink(msg.content).trim();
     msg.pending = false;
     c.updatedAt = Date.now();
     if (state.abort === ctrl) { state.generating = false; state.abort = null; }
