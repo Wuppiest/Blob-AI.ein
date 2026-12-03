@@ -235,7 +235,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .blob svg{width:100%;height:100%;overflow:visible;display:block}
 .blob-slot{width:112px;height:112px;margin-bottom:18px;flex:none}
 .blob-slot-corner{position:absolute;top:calc(56px + var(--safe-t) + 4px);right:20px;width:72px;height:72px;pointer-events:none}
-.blob-slot-top{width:46px;height:46px;display:none;cursor:pointer;position:absolute;left:50%;top:50%;margin:-23px 0 0 -23px}
+.blob-slot-top{width:46px;height:46px;display:none;cursor:pointer;position:absolute;left:50%;top:calc(var(--safe-t) + 28px);margin:-23px 0 0 -23px}
 .app.blob-compact.blob-in-chat .blob-slot-top{display:block}
 
 .b-blink,.mouth,.thought circle{transform-box:fill-box}
@@ -366,6 +366,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .voice-btn svg{width:26px;height:26px}
 .voice-btn.live{background:var(--accent);border-color:transparent;color:#06221c;animation:livePulse 1.6s ease-out infinite}
 @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(60,207,176,.45)}100%{box-shadow:0 0 0 16px rgba(60,207,176,0)}}
+.voice-btn.ask{background:var(--text);color:#0c0c0e;border-color:transparent;animation:askPulse 1.8s ease-in-out infinite}
+@keyframes askPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 .voice-btn.end{background:var(--danger);border-color:transparent;color:#fff}
 .voice-hint{font-size:12.5px;color:var(--text-3);margin-top:12px;text-align:center}
 @media (max-width:600px){.blob-slot-voice{width:150px;height:150px}.voice-status{font-size:18px}}
@@ -956,7 +958,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.4.1',
+  version: '0.4.2',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -2647,6 +2649,7 @@ const Voice = (() => {
     if (status != null) statusEl.textContent = status;
     if (text != null) textEl.textContent = text;
     micBtn.classList.toggle('live', p === 'listening');
+    micBtn.classList.toggle('ask', p === 'paused');
     micBtn.setAttribute('aria-label', p === 'listening' ? 'Zuhören beenden' : 'Sprechen');
     Blob.setState(p === 'listening' ? 'listening' : p === 'thinking' ? 'thinking' : p === 'speaking' ? 'speaking' : 'idle', true);
     hint.textContent = p === 'speaking' ? 'Tippe auf Blob, um ihn zu unterbrechen.'
@@ -2678,21 +2681,24 @@ const Voice = (() => {
     app.classList.remove('voice-on');
     Blob.lock(false);
     Blob.setState('idle');
-    setTimeout(() => { if (!state.voice) box.hidden = true; }, 260);
+    setTimeout(() => { if (!state.voice) { box.hidden = true; Blob.place(false); } }, 800);
     Blob.place(true);
     try { wakeLock && wakeLock.release(); } catch (_) {}
     wakeLock = null; phase = 'off';
   }
   function stopListening() { if (rec) { const r = rec; rec = null; try { r.abort(); } catch (_) {} } }
 
-  function start() {
+  // auto = von selbst nach Blobs Antwort gestartet (nicht per Fingertipp)
+  function start(auto = false) {
     if (!state.voice) return;
     stopListening();
+    // iOS: Lautsprecher freigeben, sonst bekommt die Erkennung oft keinen Ton
+    if (!Speaker.busy()) { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (_) {} }
     setPhase('listening', 'Einen Moment …', '');
     let heard = '', self = null;
     try {
       self = rec = listen({
-        silenceMs: 1600, noSpeechMs: 9000,
+        silenceMs: 1600, noSpeechMs: auto && isSafari ? 6000 : 9000,
         onStart: () => { if (rec === self) statusEl.textContent = 'Ich höre zu …'; },
         onText: (all) => { if (rec === self) { heard = all; textEl.textContent = all; } },
         onError: (err) => {
@@ -2706,8 +2712,10 @@ const Voice = (() => {
           if (!state.voice) return;
           if (text) { silentRounds = 0; submit(text); }
           else if (state.voice && phase === 'listening') {
-            // Nichts gehört: noch ein paar Mal weiter zuhören, dann pausieren
-            if (++silentRounds < 3) start(); else setPhase('paused', 'Pause', 'Ich habe nichts gehört.');
+            // iPhone: automatisches Zuhören klappt dort nicht immer → per Fingertipp weiter
+            if (auto && isSafari) setPhase('paused', 'Tippe aufs Mikrofon', 'und sprich weiter.');
+            // Sonst: noch ein paar Mal weiter zuhören, dann pausieren
+            else if (++silentRounds < 3) start(auto); else setPhase('paused', 'Pause', 'Ich habe nichts gehört.');
           }
         },
       });
@@ -2744,13 +2752,13 @@ const Voice = (() => {
       if (rest) speak(rest);
     }
     spokenTo = 0;
-    if (!Speaker.busy() && phase !== 'listening' && phase !== 'paused') setTimeout(() => { if (state.voice && !Speaker.busy() && phase !== 'listening' && phase !== 'paused') start(); }, 300);
+    if (!Speaker.busy() && phase !== 'listening' && phase !== 'paused') setTimeout(() => { if (state.voice && !Speaker.busy() && phase !== 'listening' && phase !== 'paused') start(true); }, isSafari ? 700 : 300);
   }
   function speak(text) {
     if (!state.voice || !text) return;
     Speaker.say(text, {
       onStart: (t) => { if (state.voice) setPhase('speaking', 'Blob spricht …', t); },
-      onEnd: () => { if (state.voice && genDone && !state.generating) setTimeout(() => { if (state.voice && !Speaker.busy() && phase === 'speaking') start(); }, 300); },
+      onEnd: () => { if (state.voice && genDone && !state.generating) setTimeout(() => { if (state.voice && !Speaker.busy() && phase === 'speaking') start(true); }, isSafari ? 700 : 300); },
     });
   }
 
@@ -2772,7 +2780,7 @@ const Voice = (() => {
   $('#voiceEnd').onclick = close;
   $('#voiceClose').onclick = close;
   // Nach einem gemalten Bild weiter zuhören
-  function imageDone() { if (state.voice && !Speaker.busy() && phase !== 'listening' && phase !== 'paused') start(); }
+  function imageDone() { if (state.voice && !Speaker.busy() && phase !== 'listening' && phase !== 'paused') start(true); }
   return { open, close, stream, done, imageDone, tapBlob, active: () => state.voice };
 })();
 
