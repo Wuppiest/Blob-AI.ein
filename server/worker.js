@@ -547,7 +547,6 @@ async function runImage(env, body) {
   }
   // Gratis-Kontingent fürs echte Bearbeiten für heute aufgebraucht: Blob Vision schaut sich das Bild an,
   // dann wird es mit der Änderung nachgemalt (NVIDIA, unbegrenzt gratis). Schlechter, weil Einzelheiten abweichen können – die App sagt das dazu.
-  if (body.testQuota === true) notes.quota = true;   // TEST
   if (outMode === 'edit' && image && notes.quota) {
     shortPrompt = prompt;
     const desc = await describeForRepaint(env, ref || image, text, context);

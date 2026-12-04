@@ -1305,7 +1305,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.21.0',
+  version: '0.22.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -2909,7 +2909,7 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto', resume = nu
     try { j = await res.json(); } catch (_) {}
     if (!res.ok) throw new Error((j && j.error) || 'Server-Fehler (' + res.status + ')');
     // Ein Foto des Nutzers nie stillschweigend durch ein ganz neues Bild ersetzen
-    if (msg.photo && /fallback/.test(res.headers.get('X-Blob-Mode') || '')) throw new Error(PHOTO_EDIT_MSG);
+    if (msg.photo && /^edit-fallback/.test(res.headers.get('X-Blob-Mode') || '')) throw new Error(PHOTO_EDIT_MSG);
     const url = pickImage(j);
     const how = res.headers.get('X-Blob-Mode') || 'new';
     const img = await dataUrlToImage(url);
@@ -2924,6 +2924,11 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto', resume = nu
       msg.modelName = models.image.name + ' · bearbeitet';
       if (img.naturalWidth && img.naturalHeight) msg.aspect = img.naturalWidth + ':' + img.naturalHeight;
       if (how === 'edit-fallback') msg.note = 'Direkt bearbeiten ging hier nicht – ich habe das Bild mit deiner Änderung neu gemalt.';
+      if (how === 'quota-fallback') {
+        msg.modelName = models.image.name + ' · nachgemalt';
+        msg.note = 'Das gute Bearbeiten ist für heute aufgebraucht (Gratis-Kontingent, ab 1 Uhr nachts wieder da). Ich habe das Bild deshalb mit deiner Änderung nachgemalt – Einzelheiten können vom Original abweichen.';
+        toast('Bearbeiten-Kontingent aufgebraucht – Bild wurde nachgemalt');
+      }
     }
   } catch (err) {
     if (err.name === 'AbortError' || ctrl.signal.aborted) msg.stopped = true;
