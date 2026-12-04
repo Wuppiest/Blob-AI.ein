@@ -92,6 +92,12 @@ Tippe im Eingabefeld auf **Bild** (oder links auf **Bilder**) und beschreibe, wa
 - **Bilder aus dem Gespräch:** Das Chat-Modell kann selbst Bilder malen (`[[bild: …]]`) oder das letzte Bild bearbeiten (`[[bild-ändern: …]]`). Das gilt auch für hochgeladene Fotos („mach daraus einen Comic“). Diese Befehle sind für den Nutzer unsichtbar.
 - **Stil:** Der Server wählt automatisch den passenden Bildstil, z. B. Foto, Comic, Anime, Skizze, Aquarell, 3D, Logo, Poster oder Schaubild.
 
+## Tafel
+- **Blob erklärt an der Tafel:** Bei Rechenwegen und Schritt-für-Schritt-Erklärungen schreibt Blob von selbst an eine Kreidetafel. Jeder Schritt hat eine Überschrift, Formeln werden schön gesetzt, und das Ergebnis steht in einem gelben Kasten. Mit dem Schalter **Tafel** im Eingabefeld (oder links unter **Tafel**) antwortet er immer so.
+- **Groß ansehen:** Der Knopf **Groß** öffnet die Tafel im Vollbild. Dort gehst du mit **Weiter** und **Zurück** Schritt für Schritt durch (am Computer auch mit den Pfeiltasten). **Vorlesen** liest jeden Schritt vor. Mit der Kreide (weiß, gelb, grün) kannst du etwas markieren, der Schwamm wischt es weg.
+- **Selbst an die Tafel schreiben:** Bei eingeschalteter Tafel öffnet der Stift neben dem Schalter eine leere Tafel. Schreib deine Aufgabe mit dem Finger an und tippe auf **An Blob schicken**. Blob Vision liest sie und erklärt sie dir an der Tafel.
+- **Technik:** Blob schreibt die Tafel in seine Antwort als `[[tafel: Titel]] … [[/tafel]]`, die App zeichnet daraus die Tafel. Beim Kopieren wird daraus normaler Text.
+
 ## Sprache
 - **Diktieren:** Das Mikrofon im Eingabefeld schreibt mit, was du sagst. Du kannst den Text danach noch ändern und dann senden.
 - **Sprachchat:** Den startest du mit dem Wellen-Knopf neben dem Mikrofon oder links mit **Sprachchat**. Blob hört zu, antwortet laut und hört danach wieder zu.

@@ -669,6 +669,87 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
 }
+
+/* ============ Tafel ============ */
+@font-face{font-family:"BlobChalk";font-style:normal;font-weight:600;font-display:swap;src:url(https://cdn.jsdelivr.net/fontsource/fonts/caveat@latest/latin-600-normal.woff2) format("woff2")}
+.board{--chalk:#f2f0e8;--chalk-2:rgba(242,240,232,.62);--chalk-y:#f3d77a;--board-bg:#1b2723;
+  margin:6px 0 10px;border-radius:14px;overflow:hidden;border:1px solid #2c3a35;
+  background:radial-gradient(120% 90% at 15% 0%,rgba(255,255,255,.045),transparent 60%),radial-gradient(90% 80% at 100% 100%,rgba(0,0,0,.25),transparent 60%),var(--board-bg);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.02),0 8px 24px rgba(0,0,0,.25);color:var(--chalk)}
+.board-head{display:flex;align-items:center;gap:10px;padding:12px 12px 6px 18px}
+.board-title{flex:1;min-width:0;font:600 25px/1.15 "BlobChalk",var(--font);letter-spacing:.01em;color:var(--chalk)}
+.board-open{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--chalk-2);padding:6px 10px;border-radius:999px;border:1px solid rgba(242,240,232,.16);flex:none;transition:background .15s,color .15s}
+.board-open:hover{background:rgba(242,240,232,.08);color:var(--chalk)}
+.board-open svg{width:14px;height:14px}
+.board-steps{list-style:none;padding:4px 18px 8px;display:flex;flex-direction:column;gap:12px}
+.bstep{display:flex;gap:12px;align-items:flex-start}
+.bstep-n{flex:none;width:26px;height:26px;margin-top:1px;border-radius:50%;border:1.5px solid var(--chalk-2);display:grid;place-items:center;font:600 17px/1 "BlobChalk",var(--font);color:var(--chalk)}
+.bstep-b{flex:1;min-width:0}
+.bstep-h{font:600 21px/1.2 "BlobChalk",var(--font);color:var(--chalk-y);margin-bottom:2px}
+.board .md-in{color:var(--chalk);font-size:15px;line-height:1.6}
+.board .md-in p,.board .md-in ul,.board .md-in ol{margin:0 0 .35em}
+.board .md-in p:last-child,.board .md-in ul:last-child,.board .md-in ol:last-child{margin-bottom:0}
+.board .md-in ul,.board .md-in ol{padding-left:1.25em}
+.board .md-in code{background:rgba(242,240,232,.08);color:var(--chalk)}
+.board .md-in strong{color:#fff}
+.board .katex{color:var(--chalk)}
+.board .math-block{margin:.2em 0;overflow-x:auto;overflow-y:hidden}
+.board-result{margin:4px 18px 16px;padding:10px 14px;border:2px solid var(--chalk-y);border-radius:12px 14px 11px 15px;color:var(--chalk);font-size:16px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.board-result b{font:600 21px/1 "BlobChalk",var(--font);color:var(--chalk-y);font-weight:600}
+.board-result .katex{font-size:1.15em}
+.board .bstep.in,.board .board-result.in{animation:chalkIn .7s var(--ease) both}
+@keyframes chalkIn{from{opacity:0;clip-path:inset(0 100% 0 0);transform:translateY(3px)}to{opacity:1;clip-path:inset(0 0 0 0);transform:none}}
+.board .caret{background:var(--chalk)}
+.board-wait{padding:2px 18px 16px;color:var(--chalk-2);font:600 19px/1 "BlobChalk",var(--font)}
+
+/* Tafel im Vollbild */
+.board-view{position:absolute;inset:0;z-index:90;display:flex;flex-direction:column;background:#0f1513;
+  padding:calc(var(--safe-t) + 8px) 10px calc(var(--safe-b) + 10px);gap:8px}
+.board-view[hidden]{display:none}
+.bv-bar{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 2px}
+.bv-title{flex:1;min-width:0;font:600 24px/1.1 "BlobChalk",var(--font);color:#f2f0e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:6px}
+.bv-tools{display:flex;align-items:center;gap:4px;padding:3px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
+.bv-pen{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--text-2)}
+.bv-pen i{width:14px;height:14px;border-radius:50%;display:block;box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+.bv-pen svg{width:17px;height:17px}
+.bv-pen.on{background:rgba(255,255,255,.12);color:var(--text)}
+.bv-pen.on i{box-shadow:0 0 0 2px #0f1513,0 0 0 4px currentColor}
+.bv-board{position:relative;flex:1;min-height:0;border-radius:16px;overflow:hidden;border:1px solid #2c3a35;
+  background:radial-gradient(120% 90% at 15% 0%,rgba(255,255,255,.045),transparent 60%),radial-gradient(90% 80% at 100% 100%,rgba(0,0,0,.25),transparent 60%),#1b2723}
+.bv-scroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.bv-inner{position:relative;min-height:100%}
+.bv-inner .board{margin:0;border:0;border-radius:0;background:none;box-shadow:none}
+.bv-inner .board-head{padding:16px 22px 4px}
+.bv-inner .board-head .board-title{display:none}
+.bv-inner .board-steps{padding:6px 22px 10px;gap:18px}
+.bv-inner .bstep-h{font-size:26px}
+.bv-inner .md-in{font-size:18px}
+.bv-inner .bstep-n{width:32px;height:32px;font-size:20px}
+.bv-inner .board-result{margin:6px 22px 24px;font-size:19px}
+.bv-inner .bstep.later,.bv-inner .board-result.later{display:none}
+.bv-canvas{position:absolute;left:0;top:0;pointer-events:none;touch-action:none}
+.board-view.drawing .bv-canvas{pointer-events:auto;cursor:crosshair}
+.bv-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:rgba(242,240,232,.35);font:600 26px/1.3 "BlobChalk",var(--font);pointer-events:none;transition:opacity .2s}
+.bv-foot{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.bv-btn{height:42px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;background:var(--surface-2);border:1px solid var(--border-2);color:var(--text);font-size:14.5px;font-weight:500}
+.bv-btn svg{width:17px;height:17px}
+.bv-btn:disabled{opacity:.4}
+.bv-btn.primary{background:var(--accent);border-color:transparent;color:#06221c}
+.bv-btn.on{color:var(--accent);border-color:rgba(60,207,176,.45);background:var(--accent-soft)}
+.bv-count{min-width:62px;text-align:center;color:var(--text-2);font-size:14px;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.bv-btn .bv-lbl{display:none}.bv-btn{padding:0 13px}.bv-title{font-size:21px}}
+
+/* Blob schreibt an die Tafel */
+.chalk{opacity:0;transition:opacity .25s;transform-box:view-box;transform-origin:104px 70px}
+.chalk rect{fill:#f2f0e8;stroke:#2b2f36;stroke-width:2.4}
+.chalk .dust{fill:#f2f0e8;opacity:0}
+.blob[data-state="teaching"] .chalk{opacity:1;animation:chalkWrite 1.2s ease-in-out infinite}
+@keyframes chalkWrite{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-5px,2px) rotate(-6deg)}50%{transform:translate(-9px,-1px) rotate(2deg)}75%{transform:translate(-4px,3px) rotate(-4deg)}}
+.blob[data-state="teaching"] .chalk .dust{animation:dustPuff 1.2s ease-out infinite}
+.blob[data-state="teaching"] .chalk .dust:nth-of-type(2){animation-delay:.6s}
+@keyframes dustPuff{0%{opacity:0;transform:translate(0,0)}30%{opacity:.8}100%{opacity:0;transform:translate(-4px,7px)}}
+.blob[data-state="teaching"] .b-gaze{transform:translate(4px,3px)}
+.blob[data-state="teaching"] .b-move{animation:blobBob 1.2s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -698,6 +779,10 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M9 20h11M4.6 15.4l9.9-9.9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11.6 18.4a2 2 0 0 1-1.4.6H7.4a2 2 0 0 1-1.4-.6l-1.4-1.4a2 2 0 0 1 0-2.8zM9 11l5 5"/></symbol>
     <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 2 2"/></symbol>
     <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20.5 11.5-8.3 8.3a5 5 0 0 1-7-7l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
@@ -736,7 +821,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <button class="tool" data-tool="images"><svg class="i"><use href="#i-image"/></svg>Bilder</button>
       <button class="tool" data-tool="clips"><svg class="i"><use href="#i-video"/></svg>Clips<span class="badge">Bald</span></button>
       <button class="tool" data-tool="learn"><svg class="i"><use href="#i-book"/></svg>Lernstoff<span class="badge">Bald</span></button>
-      <button class="tool" data-tool="board"><svg class="i"><use href="#i-board"/></svg>Tafel<span class="badge">Bald</span></button>
+      <button class="tool" data-tool="board"><svg class="i"><use href="#i-board"/></svg>Tafel</button>
       <button class="tool" data-tool="voice"><svg class="i"><use href="#i-wave"/></svg>Sprachchat</button>
 
       <div id="history"></div>
@@ -785,6 +870,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
             <line class="ferrule" x1="101" y1="72" x2="98.5" y2="76"/>
             <path class="tip" d="M96 76.5Q99.5 77 100.5 79Q99 86 92 88Q93 81 96 76.5Z"/>
           </g>
+          <g class="chalk"><rect x="99" y="61" width="7.5" height="17" rx="2" transform="rotate(35 102.75 69.5)"/><circle class="dust" cx="94" cy="80" r="1.7"/><circle class="dust" cx="98" cy="83" r="1.2"/></g>
           <circle class="spark" cx="86" cy="92" r="3.2" fill="#3ccfb0"/>
           <circle class="spark" cx="78" cy="84" r="2.6" fill="#f2b84b"/>
           <circle class="spark" cx="95" cy="98" r="2.4" fill="#5aa9f0"/>
@@ -875,6 +961,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
           <button type="button" class="icon-btn" id="attachBtn" title="Bilder hinzufügen" aria-label="Bild hinzufügen"><svg class="i"><use href="#i-plus"/></svg></button>
           <button type="button" class="chip" id="imgChip" title="Bild erstellen" aria-pressed="false"><svg class="i"><use href="#i-image"/></svg><span class="chip-label">Bild</span></button>
           <button type="button" class="chip aspect-chip" id="aspectChip" title="Bildformat ändern" hidden></button>
+          <button type="button" class="chip" id="boardChip" title="Tafel: Blob erklärt Schritt für Schritt" aria-pressed="false"><svg class="i"><use href="#i-board"/></svg><span class="chip-label">Tafel</span></button>
+          <button type="button" class="icon-btn" id="drawBtn" title="Selbst an die Tafel schreiben" aria-label="Selbst an die Tafel schreiben" hidden><svg class="i"><use href="#i-pencil"/></svg></button>
           <button type="button" class="chip" id="learnChip" title="Lernmodus (bald)"><svg class="i"><use href="#i-book"/></svg><span class="chip-label">Lernen</span></button>
           <div class="spacer"></div>
           <button type="button" class="icon-btn" id="micBtn" title="Diktieren" aria-label="Diktieren"><svg class="i"><use href="#i-mic"/></svg></button>
@@ -885,6 +973,33 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <div class="disclaimer">Blob-AI kann Fehler machen. Überprüfe wichtige Informationen.</div>
     </footer>
   </main>
+
+  <!-- Tafel im Vollbild -->
+  <div class="board-view" id="boardView" hidden>
+    <div class="bv-bar">
+      <div class="bv-title" id="bvTitle">Tafel</div>
+      <div class="bv-tools" role="toolbar" aria-label="Kreide">
+        <button type="button" class="bv-pen" data-pen="white" title="Weiße Kreide" aria-label="Weiße Kreide" style="color:#f2f0e8"><i style="background:#f2f0e8"></i></button>
+        <button type="button" class="bv-pen" data-pen="yellow" title="Gelbe Kreide" aria-label="Gelbe Kreide" style="color:#f3d77a"><i style="background:#f3d77a"></i></button>
+        <button type="button" class="bv-pen" data-pen="teal" title="Grüne Kreide" aria-label="Grüne Kreide" style="color:#3ccfb0"><i style="background:#3ccfb0"></i></button>
+        <button type="button" class="bv-pen" data-pen="erase" title="Schwamm" aria-label="Schwamm"><svg class="i"><use href="#i-eraser"/></svg></button>
+        <button type="button" class="bv-pen" id="bvClear" title="Alles wegwischen" aria-label="Alles wegwischen"><svg class="i"><use href="#i-trash"/></svg></button>
+      </div>
+      <button type="button" class="icon-btn" id="bvClose" aria-label="Tafel schließen"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="bv-board">
+      <div class="bv-empty" id="bvEmpty">Schreib deine Aufgabe<br>mit dem Finger an die Tafel</div>
+      <div class="bv-scroll" id="bvScroll"><div class="bv-inner" id="bvInner"><canvas class="bv-canvas" id="bvCanvas"></canvas></div></div>
+    </div>
+    <div class="bv-foot">
+      <button type="button" class="bv-btn" id="bvPrev" aria-label="Zurück"><svg class="i"><use href="#i-left"/></svg><span class="bv-lbl">Zurück</span></button>
+      <span class="bv-count" id="bvCount"></span>
+      <button type="button" class="bv-btn primary" id="bvNext" aria-label="Weiter"><span class="bv-lbl">Weiter</span><svg class="i"><use href="#i-right"/></svg></button>
+      <button type="button" class="bv-btn" id="bvAll" aria-label="Alles zeigen"><svg class="i"><use href="#i-board"/></svg><span class="bv-lbl">Alles</span></button>
+      <button type="button" class="bv-btn" id="bvRead" aria-label="Vorlesen"><svg class="i"><use href="#i-speaker"/></svg><span class="bv-lbl">Vorlesen</span></button>
+      <button type="button" class="bv-btn primary" id="bvSend" hidden><svg class="i"><use href="#i-up"/></svg>An Blob schicken</button>
+    </div>
+  </div>
 </div>
 
 <!-- Chat-Kontextmenü -->
@@ -963,7 +1078,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.5.2',
+  version: '0.6.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -1022,8 +1137,15 @@ function contextPrompt() {
       tools.map(t => '- ' + t).join('\n') +
       (models.image ? '\nSag nie, dass du keine Bilder malen oder bearbeiten kannst. Schreib zu einem Bild höchstens einen kurzen Satz und beschreibe es nicht vorab ausführlich.' : ''));
   }
+  lines.push(BOARD_PROMPT + (state.boardMode
+    ? '\nDer Nutzer hat die TAFEL eingeschaltet: Antworte jetzt immer mit genau einer Tafel – auch bei kurzen Fragen (dann mit wenigen Schritten). Vor der Tafel höchstens ein kurzer Satz, danach nichts mehr.'
+    : '\nBenutze die Tafel von selbst, wenn ein Rechenweg oder eine Schritt-für-Schritt-Erklärung hilft (z. B. Mathe, Physik, Chemie, Grammatikregeln, Abläufe) – nicht bei kurzen Antworten, Smalltalk oder Texten.'));
   return lines.length ? '\n\n' + lines.join('\n\n') : '';
 }
+const BOARD_PROMPT = 'Tafel: Du kannst wie ein guter Lehrer an eine Tafel schreiben. Sie wird schön als Kreidetafel angezeigt, Schritt für Schritt. Format (genau so):\n' +
+  '[[tafel: kurzer Titel]]\n## Überschrift von Schritt 1\nInhalt\n## Überschrift von Schritt 2\nInhalt\n!! Ergebnis in einer Zeile\n[[/tafel]]\n' +
+  'Regeln: 2–7 Schritte. Pro Schritt eine kurze Überschrift (2–5 Wörter) und höchstens 3–4 kurze Zeilen – knapp wie an einer echten Tafel, Stichpunkte statt langer Sätze. ' +
+  'Rechnungen und Formeln immer in LaTeX ($…$ oder $$…$$), Umformungen Zeile für Zeile. Das Endergebnis mit !! markieren (nur wenn es eins gibt). Keine Tabellen und keine Code-Blöcke an der Tafel.';
 
 // Befehle in Antworten: [[bild: …]], [[bild-ändern: …]], [[merken: …]], [[vergessen: …]]
 const TAG_RE = /\[\[\s*(bild-ändern|bild-aendern|bild-bearbeiten|bild|merken|vergessen)(?:\s+(\d{1,2}:\d{1,2}))?\s*:\s*([\s\S]*?)\]\]/gi;
@@ -1405,6 +1527,7 @@ const state = {
   effort: getEffort(stored.effort).id,
   hyper: !!stored.hyper,
   imageMode: false,
+  boardMode: false, // Tafel: Blob erklärt immer Schritt für Schritt an der Tafel
   voice: false, // Sprachchat aktiv
   memory: Array.isArray(stored.memory) ? stored.memory : [],
   aspect: stored.aspect || '1:1',
@@ -1523,7 +1646,8 @@ $('#history').addEventListener('keydown', (e) => {
 $('#searchInput').addEventListener('input', (e) => { state.query = e.target.value; renderHistory(); });
 
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
-  if (b.dataset.tool === 'chat') { newChat(); setImageMode(false); return; }
+  if (b.dataset.tool === 'chat') { newChat(); setImageMode(false); setBoardMode(false); return; }
+  if (b.dataset.tool === 'board') { newChat(); setBoardMode(true); return; }
   if (b.dataset.tool === 'images') { newChat(); setImageMode(true); return; }
   if (b.dataset.tool === 'voice') { if (isMobile()) app.classList.remove('sb-open'); Voice.open(); return; }
   soon(b.textContent.replace('Bald', '').trim());
@@ -1762,7 +1886,7 @@ const Blob = (() => {
     () => 'Ich kann auch malen! Tipp auf „Bild“ und beschreib, was du sehen willst – oder schreib einfach „Mal mir ein Bild von …“.',
     () => 'Ich merke mir, was du mir über dich erzählst – z. B. deine Klasse oder Fächer. Was ich weiß, siehst du in den Einstellungen.',
     () => 'Ich kann Bilder auch bearbeiten: Schick mir ein Foto oder sag nach einem Bild einfach „mach den Himmel rot“.',
-    () => 'Bald kann ich auch Tafelbilder machen und mit dir sprechen.',
+    () => 'Rechenwege erkläre ich dir an der Tafel – Schritt für Schritt. Tipp unten auf „Tafel“, oder schreib selbst eine Aufgabe an.',
     () => 'Hihi, das kitzelt!',
   ];
   function positionBubble() {
@@ -1860,6 +1984,7 @@ function buildMessage(m, isLast) {
     const bubble = el.querySelector('.bubble');
     if (m.content) bubble.textContent = m.content; else bubble.remove();
     if (m.gen) el.insertAdjacentHTML('afterbegin', '<div class="gen-tag">' + icon('i-sparkle') + 'Bild erstellen</div>');
+    else if (m.board) el.insertAdjacentHTML('afterbegin', '<div class="gen-tag">' + icon('i-board') + 'Tafel</div>');
     if (m.images && m.images.length) {
       const wrap = document.createElement('div');
       wrap.className = 'msg-images' + (m.images.length > 1 ? ' multi' : '');
@@ -1920,7 +2045,13 @@ function updateBotMessage(el, isLast) {
   if (m.pending && !shown.trim()) {
     md.innerHTML = '<div class="thinking"><span class="dots"><i></i><i></i><i></i></span>' + (m.reading ? 'Schaut sich das Bild an …' : 'Denkt nach …') + '</div>';
   } else {
-    md.innerHTML = renderMarkdown(shown);
+    const anim = (key) => {
+      const map = el._chalk || (m.pending ? (el._chalk = new Map()) : null);
+      if (!map) return null;
+      if (!map.has(key)) map.set(key, performance.now());
+      return performance.now() - map.get(key);
+    };
+    md.innerHTML = renderRich(shown, anim);
     if (m.pending) {
       const caret = document.createElement('span');
       caret.className = 'caret';
@@ -1958,8 +2089,13 @@ thread.addEventListener('click', async (e) => {
   const idx = [...thread.children].indexOf(msgEl);
   const c = activeChat();
   if (!c || idx < 0) return;
+  if (btn.dataset.act === 'board') {
+    const part = splitBoards(stripTags(stripThink(c.messages[idx].content))).find(p => p.board && p.k === +btn.dataset.k);
+    if (part) BoardView.open(part.board);
+    return;
+  }
   if (btn.dataset.act === 'copy') {
-    await copyText(c.messages[idx].content);
+    await copyText(boardToText(c.messages[idx].content));
     btn.querySelector('use').setAttribute('href', '#i-check');
     setTimeout(() => btn.querySelector('use')?.setAttribute('href', '#i-copy'), 1500);
   }
@@ -2032,6 +2168,7 @@ function send(text) {
   const makeImage = !!text && (state.imageMode || (!images.length && wantsImage(text)));
   const userMsg = { role: 'user', content: text, ts: Date.now() };
   if (makeImage) userMsg.gen = true;
+  else if (state.boardMode) userMsg.board = true;
   if (images.length) {
     userMsg.images = images.map(a => ({ id: a.id, thumb: a.thumb, w: a.w, h: a.h }));
     images.forEach(a => imageStore.set(a.id, a.full));
@@ -2080,7 +2217,7 @@ async function generate(c) {
     updateBotMessage(el, true);
     if (stick) scrollToBottom(false);
     if (state.voice) Voice.stream(msg);
-    Blob.setState(/\[\[\s*bild/i.test(msg.content) ? 'painting' : stripTags(stripThink(msg.content)) ? 'answering' : waitState);
+    Blob.setState(/\[\[\s*bild/i.test(msg.content) ? 'painting' : boardOpen(msg.content) ? 'teaching' : stripTags(stripThink(msg.content)) ? 'answering' : waitState);
   };
   // Neues Bild in dieser Nachricht → Blob holt die Lupe raus
   const last = history[history.length - 1];
@@ -2157,13 +2294,27 @@ function wantsImage(text) {
 
 function setImageMode(on) {
   state.imageMode = !!on;
+  if (state.imageMode) state.boardMode = false;
+  syncModes();
+}
+function setBoardMode(on) {
+  state.boardMode = !!on;
+  if (state.boardMode) state.imageMode = false;
+  syncModes();
+}
+function syncModes() {
   const chip = $('#imgChip');
   chip.classList.toggle('on', state.imageMode);
   chip.setAttribute('aria-pressed', String(state.imageMode));
   $('#aspectChip').hidden = !state.imageMode;
-  document.querySelectorAll('.tool').forEach(t => t.classList.toggle('active', t.dataset.tool === (state.imageMode ? 'images' : 'chat')));
+  const bc = $('#boardChip');
+  bc.classList.toggle('on', state.boardMode);
+  bc.setAttribute('aria-pressed', String(state.boardMode));
+  $('#drawBtn').hidden = !state.boardMode;
+  document.querySelectorAll('.tool').forEach(t => t.classList.toggle('active', t.dataset.tool === (state.imageMode ? 'images' : state.boardMode ? 'board' : 'chat')));
   renderAspect();
   input.placeholder = state.imageMode ? 'Beschreibe das Bild, das Blob malen soll …'
+    : state.boardMode ? 'Was soll Blob an der Tafel erklären?'
     : attachments.length ? 'Frag etwas zum Bild …' : 'Frag Blob-AI etwas …';
 }
 function renderAspect() {
@@ -2460,6 +2611,8 @@ function mathToWords(t) {
 }
 function toSpeech(md) {
   let t = stripTags(stripThink(md || ''));
+  t = t.replace(/\[\[\s*tafel\s*(?::\s*([^\]\n]*))?\]\]/gi, (_, ti) => '\n' + (ti && ti.trim() ? ti.trim() + ':' : '') + '\n')
+    .replace(/\[\[\s*\/\s*tafel\s*\]\]/gi, '\n').replace(/^\s*!!\s*/gm, 'Ergebnis: ');
   t = t.replace(/```[\s\S]*?(```|$)/g, ' (Den Code findest du im Chat.) ');
   t = t.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g, (_, a, b, c, d) => ' ' + mathToWords(a || b || c || d) + ' ');
   t = t.split('\n').map(l => {
@@ -3023,6 +3176,241 @@ const Voice = (() => {
 })();
 
 /* =========================================================
+   Tafel: Blob schreibt Rechenwege und Erklärungen Schritt für Schritt
+   Format in der Antwort:  [[tafel: Titel]]  ## Schritt …  !! Ergebnis  [[/tafel]]
+   ========================================================= */
+const BOARD_RE = /\[\[\s*tafel\s*(?::\s*([^\]\n]*))?\]\]([\s\S]*?)(\[\[\s*\/\s*tafel\s*\]\]|$)/gi;
+const hasBoard = (t) => /\[\[\s*tafel/i.test(t || '');
+// Wird gerade noch an eine Tafel geschrieben?
+const boardOpen = (t) => ((t || '').match(/\[\[\s*tafel/gi) || []).length > ((t || '').match(/\[\[\s*\/\s*tafel/gi) || []).length;
+
+function parseBoard(title, body, done) {
+  const steps = [], result = [];
+  let cur = null;
+  const lines = body.split('\n');
+  if (!done && /^\s*[!#]+\s*$/.test(lines[lines.length - 1] || '')) lines.pop(); // halbes "!!" / "##" beim Schreiben
+  for (const raw of lines) {
+    const h = raw.match(/^\s*#{1,4}\s+(.*)$/);
+    const r = raw.match(/^\s*!!\s*(.*)$/);
+    if (h) { cur = { h: h[1].replace(/\s#+\s*$/, '').trim(), lines: [] }; steps.push(cur); }
+    else if (r) { if (r[1].trim()) result.push(r[1].trim()); }
+    else {
+      if (!cur) { if (!raw.trim()) continue; cur = { h: '', lines: [] }; steps.push(cur); }
+      cur.lines.push(raw);
+    }
+  }
+  return { title: (title || '').trim(), steps: steps.map(s => ({ h: s.h, body: s.lines.join('\n').trim() })).filter(s => s.h || s.body), result, done };
+}
+function splitBoards(text) {
+  const out = [];
+  let last = 0, k = 0, m;
+  BOARD_RE.lastIndex = 0;
+  while ((m = BOARD_RE.exec(text))) {
+    if (m.index > last) out.push({ text: text.slice(last, m.index) });
+    out.push({ k: k++, board: parseBoard(m[1], m[2] || '', !!m[3]) });
+    last = m.index + m[0].length;
+    if (last >= text.length) break;
+  }
+  if (last < text.length) out.push({ text: text.slice(last) });
+  return out;
+}
+// opts: { k, open (Knopf „Groß“), anim(key) → ms seit Erscheinen oder null }
+function boardHTML(b, opts = {}) {
+  const anim = (key) => {
+    const d = opts.anim ? opts.anim(key) : null;
+    return d == null || d >= 700 ? '' : ' in" style="animation-delay:-' + Math.round(d) + 'ms';
+  };
+  let h = '<div class="board"><div class="board-head"><div class="board-title">' + mdInline(b.title || 'Tafel') + '</div>' +
+    (opts.open ? '<button class="board-open" type="button" data-act="board" data-k="' + opts.k + '">' + icon('i-expand') + 'Groß</button>' : '') + '</div>';
+  h += '<div class="board-steps">';
+  b.steps.forEach((s, i) => {
+    h += '<div class="bstep' + anim(opts.k + ':' + i) + '"><span class="bstep-n">' + (i + 1) + '</span><div class="bstep-b">' +
+      (s.h ? '<div class="bstep-h">' + mdInline(s.h) + '</div>' : '') +
+      (s.body ? '<div class="md-in">' + renderMarkdown(s.body) + '</div>' : '') + '</div></div>';
+  });
+  h += '</div>';
+  if (!b.steps.length && !b.result.length && !b.done) h += '<div class="board-wait">Blob schreibt …</div>';
+  if (b.result.length) h += '<div class="board-result' + anim(opts.k + ':r') + '"><b>Ergebnis</b><span>' + b.result.map(mdInline).join('<br>') + '</span></div>';
+  return h + '</div>';
+}
+// Antwort mit Tafeln rendern (Text davor/danach normal)
+function renderRich(text, anim) {
+  if (!hasBoard(text)) return renderMarkdown(text);
+  return splitBoards(text).map(p => p.board ? boardHTML(p.board, { k: p.k, open: true, anim }) : (p.text.trim() ? renderMarkdown(p.text) : '')).join('');
+}
+// Für Kopieren: Tafel als normales Markdown
+const boardToText = (t) => String(t || '')
+  .replace(/\[\[\s*tafel\s*(?::\s*([^\]\n]*))?\]\]/gi, (_, ti) => ti && ti.trim() ? '**' + ti.trim() + '**' : '')
+  .replace(/\[\[\s*\/\s*tafel\s*\]\]/gi, '').replace(/^\s*!!\s*/gm, '**Ergebnis:** ').replace(/\n{3,}/g, '\n\n').trim();
+
+/* ---------- Tafel im Vollbild: Schritt für Schritt, Kreide, eigene Aufgabe ---------- */
+const BoardView = (() => {
+  const view = $('#boardView'), inner = $('#bvInner'), scroller = $('#bvScroll'), canvas = $('#bvCanvas'), titleEl = $('#bvTitle'), empty = $('#bvEmpty');
+  const prevBtn = $('#bvPrev'), nextBtn = $('#bvNext'), allBtn = $('#bvAll'), readBtn = $('#bvRead'), countEl = $('#bvCount'), sendBtn = $('#bvSend');
+  const g = canvas.getContext('2d');
+  const COLORS = { white: '#f2f0e8', yellow: '#f3d77a', teal: '#3ccfb0' };
+  let mode = 'off', board = null, shown = 0, pen = null, readOn = false, strokes = false, dpr = 1, drawing = null, box = null;
+
+  const items = () => [...inner.querySelectorAll('.bstep, .board-result')];
+  function sizeCanvas() {
+    const w = scroller.clientWidth, h = Math.max(scroller.clientHeight, inner.scrollHeight);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (canvas.width === W && canvas.height >= H) return;
+    let old = null;
+    if (strokes && canvas.width && canvas.height) { old = document.createElement('canvas'); old.width = canvas.width; old.height = canvas.height; old.getContext('2d').drawImage(canvas, 0, 0); }
+    canvas.width = W; canvas.height = Math.max(H, canvas.width === W ? canvas.height : 0);
+    canvas.style.width = w + 'px'; canvas.style.height = canvas.height / dpr + 'px';
+    if (old) g.drawImage(old, 0, 0);
+  }
+  function clearCanvas() { g.clearRect(0, 0, canvas.width, canvas.height); strokes = false; box = null; empty.style.opacity = mode === 'blank' ? 1 : 0; }
+  function setPen(p) {
+    pen = p;
+    view.classList.toggle('drawing', !!pen);
+    view.querySelectorAll('.bv-pen[data-pen]').forEach(b => b.classList.toggle('on', b.dataset.pen === pen));
+  }
+  function update(scroll) {
+    const list = items(), total = list.length;
+    list.forEach((el, i) => {
+      const was = el.classList.contains('later');
+      el.classList.toggle('later', i >= shown);
+      if (was && i < shown) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
+    });
+    countEl.textContent = total ? shown + ' / ' + total : '';
+    prevBtn.disabled = shown <= 1; nextBtn.disabled = shown >= total; allBtn.disabled = shown >= total;
+    requestAnimationFrame(sizeCanvas);
+    if (scroll && list[shown - 1]) list[shown - 1].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function readItem(i) {
+    const el = items()[i];
+    if (!el) return;
+    const isResult = el.classList.contains('board-result');
+    const b = board;
+    const text = isResult ? 'Ergebnis: ' + b.result.join('. ') : ((b.steps[i].h ? b.steps[i].h + '.\n' : '') + b.steps[i].body);
+    Speaker.stop();
+    Speaker.say(toSpeech(text), { onStart: () => Blob.setState('speaking'), onEnd: () => Blob.relax(0) });
+  }
+  function go(n, scroll = true) {
+    const total = items().length;
+    const next = Math.max(1, Math.min(total, n));
+    const moved = next !== shown;
+    shown = next; update(scroll);
+    if (readOn && moved) readItem(shown - 1);
+  }
+  function show(m) {
+    mode = m;
+    view.hidden = false;
+    view.classList.toggle('blank', m === 'blank');
+    [prevBtn, nextBtn, allBtn, readBtn, countEl].forEach(b => { b.hidden = m !== 'explain'; });
+    readBtn.hidden = m !== 'explain' || !Speaker.ok;
+    sendBtn.hidden = m !== 'blank';
+    readOn = false; readBtn.classList.remove('on');
+    scroller.scrollTop = 0;
+    clearCanvas();
+    requestAnimationFrame(sizeCanvas);
+  }
+  function open(b) {
+    board = b;
+    titleEl.innerHTML = mdInline(b.title || 'Tafel');
+    inner.querySelector('.board')?.remove();
+    inner.insertAdjacentHTML('afterbegin', boardHTML(b, { k: 0 }));
+    show('explain');
+    setPen(null);
+    shown = 0; go(1, false);
+  }
+  function openBlank() {
+    board = null;
+    titleEl.textContent = 'Deine Tafel';
+    inner.querySelector('.board')?.remove();
+    show('blank');
+    setPen('white');
+  }
+  function close() {
+    if (mode === 'off') return;
+    mode = 'off'; view.hidden = true; drawing = null;
+    if (readOn) Speaker.stop();
+  }
+
+  // Zeichnen mit Finger, Stift oder Maus
+  const pt = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr }; };
+  function strokeTo(p) {
+    g.save();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    if (pen === 'erase') { g.globalCompositeOperation = 'destination-out'; g.lineWidth = 28 * dpr; }
+    else { g.strokeStyle = COLORS[pen] || COLORS.white; g.lineWidth = 3.6 * dpr; }
+    g.beginPath(); g.moveTo(drawing.x, drawing.y);
+    const mx = (drawing.x + p.x) / 2, my = (drawing.y + p.y) / 2;
+    g.quadraticCurveTo(drawing.x, drawing.y, mx, my); g.lineTo(p.x, p.y);
+    g.stroke(); g.restore();
+    if (pen !== 'erase') {
+      strokes = true; empty.style.opacity = 0;
+      box = box ? { x0: Math.min(box.x0, p.x), y0: Math.min(box.y0, p.y), x1: Math.max(box.x1, p.x), y1: Math.max(box.y1, p.y) } : { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
+    }
+    drawing = p;
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!pen) return;
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    drawing = pt(e);
+    strokeTo({ x: drawing.x + .1, y: drawing.y + .1 });
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    (evs.length ? evs : [e]).forEach(ev => strokeTo(pt(ev)));
+  });
+  const endStroke = () => { drawing = null; };
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+
+  // Eigene Aufgabe als Bild an Blob schicken
+  async function sendToBlob() {
+    if (!strokes || !box) { toast('Schreib zuerst etwas an die Tafel', 'i-board'); return; }
+    if (state.generating) { toast('Warte kurz, bis Blob fertig ist', 'i-board'); return; }
+    if (attachments.length >= MAX_IMAGES) { toast('Höchstens ' + MAX_IMAGES + ' Bilder pro Nachricht', 'i-image'); return; }
+    const pad = 36 * dpr;
+    const x0 = Math.max(0, box.x0 - pad), y0 = Math.max(0, box.y0 - pad);
+    const x1 = Math.min(canvas.width, box.x1 + pad), y1 = Math.min(canvas.height, box.y1 + pad);
+    const w = Math.max(320, x1 - x0), h = Math.max(220, y1 - y0);
+    const out = document.createElement('canvas'); out.width = w; out.height = h;
+    const o = out.getContext('2d');
+    o.fillStyle = '#1b2723'; o.fillRect(0, 0, w, h);
+    o.drawImage(canvas, x0, y0, x1 - x0, y1 - y0, (w - (x1 - x0)) / 2, (h - (y1 - y0)) / 2, x1 - x0, y1 - y0);
+    const img = new Image();
+    img.src = out.toDataURL('image/png');
+    try { await img.decode(); } catch (_) { toast('Die Tafel konnte nicht gespeichert werden', 'i-board'); return; }
+    const full = encode(img, 1600, 900000), thumb = encode(img, 640, 90000, 0.78);
+    attachments.push({ id: uid(), full: full.url, thumb: thumb.url, w: thumb.w, h: thumb.h });
+    renderAttachments();
+    if (!input.value.trim()) input.value = 'Hier ist meine Aufgabe von der Tafel. Erklär mir Schritt für Schritt, wie man sie löst.';
+    close();
+    autosize(); updateSendBtn();
+    send();
+  }
+
+  view.querySelectorAll('.bv-pen[data-pen]').forEach(b => b.addEventListener('click', () => setPen(pen === b.dataset.pen ? null : b.dataset.pen)));
+  $('#bvClear').onclick = () => { clearCanvas(); if (mode === 'blank') setPen('white'); };
+  $('#bvClose').onclick = close;
+  prevBtn.onclick = () => go(shown - 1);
+  nextBtn.onclick = () => go(shown + 1);
+  allBtn.onclick = () => { shown = items().length; update(false); };
+  readBtn.onclick = () => {
+    readOn = !readOn; readBtn.classList.toggle('on', readOn);
+    if (readOn) readItem(Math.max(0, shown - 1)); else { Speaker.stop(); Blob.relax(0); }
+  };
+  sendBtn.onclick = sendToBlob;
+  document.addEventListener('keydown', (e) => {
+    if (mode === 'off' || e.target.closest('input, textarea')) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (mode === 'explain' && (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown')) { e.preventDefault(); go(shown + 1); }
+    else if (mode === 'explain' && (e.key === 'ArrowLeft' || e.key === 'PageUp')) { e.preventDefault(); go(shown - 1); }
+  });
+  window.addEventListener('resize', () => { if (mode !== 'off') requestAnimationFrame(sizeCanvas); });
+  return { open, openBlank, close, active: () => mode !== 'off' };
+})();
+
+/* =========================================================
    Bilder anhängen (Auswahl, Kamera, Einfügen, Drag & Drop)
    ========================================================= */
 const MAX_IMAGES = 4;
@@ -3135,6 +3523,8 @@ function openLightbox(src) {
 function closeLightbox() { lightbox.classList.remove('open'); lightbox.setAttribute('aria-hidden', 'true'); }
 lightbox.onclick = closeLightbox;
 $('#imgChip').onclick = () => { setImageMode(!state.imageMode); if (!isTouch) input.focus(); };
+$('#boardChip').onclick = () => { setBoardMode(!state.boardMode); if (!isTouch) input.focus(); };
+$('#drawBtn').onclick = () => BoardView.openBlank();
 $('#aspectChip').onclick = () => {
   const list = ASPECT_LIST;
   state.aspect = list[(list.indexOf(state.aspect) + 1) % list.length];
