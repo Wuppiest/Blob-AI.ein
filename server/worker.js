@@ -539,6 +539,7 @@ async function runImage(env, body) {
   const meta = () => ({ model: IMAGE_MODEL.name, prompt, mode: outMode });
   // Bearbeiten: zuerst FLUX.2 (kann wirklich auf dem Ausgangsbild arbeiten)
   const notes = [];
+  let shortPrompt = '';
   if (outMode === 'edit' && image) {
     const [ew, eh] = sizeFor(Number(body.size?.w), Number(body.size?.h), q.editArea);
     const done = await editWithWorkersAI(env, prompt, ref || (image.length < 350000 ? image : null), ew, eh, notes, q.editFirst, q.editSteps);
@@ -548,6 +549,7 @@ async function runImage(env, body) {
   // dann wird es mit der Änderung nachgemalt (NVIDIA, unbegrenzt gratis). Schlechter, weil Einzelheiten abweichen können – die App sagt das dazu.
   if (body.testQuota === true) notes.quota = true;   // TEST
   if (outMode === 'edit' && image && notes.quota) {
+    shortPrompt = prompt;
     const desc = await describeForRepaint(env, ref || image, text, context);
     if (desc) prompt = desc.slice(0, 2000);
     [width, height] = sizeFor(Number(body.size?.w), Number(body.size?.h), q.area);
@@ -556,6 +558,12 @@ async function runImage(env, body) {
   let res;
   try {
     res = await generateImage(env, prompt, width, height, q.timeout, outMode === 'edit' ? image : null, q.steps);
+    // Nachmalen: lehnt der Anbieter die ausführliche Beschreibung ab (z. B. wegen eines Namens), mit der kurzen nochmal
+    if (outMode === 'quota-fallback' && !res.ok && shortPrompt && shortPrompt !== prompt && res.status >= 400 && res.status < 500 && ![401, 403, 429].includes(res.status)) {
+      await res.body?.cancel();
+      prompt = shortPrompt;
+      res = await generateImage(env, prompt, width, height, q.timeout, null, q.steps);
+    }
     // Bearbeiten nicht möglich? Dann das Bild mit der Änderung neu malen.
     if (outMode === 'edit' && !res.ok && res.status !== 202 && res.status !== 429 && res.status !== 401 && res.status !== 403) {
       console.log('Bearbeiten fehlgeschlagen', res.status, (await res.text().catch(() => '')).slice(0, 300));
@@ -581,7 +589,7 @@ async function runImage(env, body) {
     console.log('Bild gefiltert, zweiter Versuch');
     try { const r2 = await generateImage(env, prompt, width, height, q.timeout, null, q.steps); if (r2.ok && r2.status !== 202) got = await readImage(r2); } catch (_) {}
   }
-  if (got.filtered) { const f = fail(422, 'Dieses Bild kann ich leider nicht erstellen. Versuch eine andere Beschreibung.', meta()); if (body.testQuota === true) f.data.debug = prompt; return f; }   // TEST
+  if (got.filtered) return fail(422, 'Dieses Bild kann ich leider nicht erstellen. Versuch eine andere Beschreibung.', meta());
   if (!got.b64) return fail(502, 'Der Bild-Anbieter hat kein Bild geliefert.');
   let b64 = got.b64, note = res.usedSteps ? res.usedSteps + ' Schritte' : (res.rejected || '');
   // Qualität: Blob Vision schaut sich das Bild an. Passt es nicht zur Bitte oder hat es Fehler, wird mit besserer Beschreibung neu gemalt
@@ -623,7 +631,7 @@ async function describeForRepaint(env, see, change, context) {
     'You see an image. A text-to-image model that CANNOT see it must paint it again as faithfully as possible, with one change.',
     'Write ONE English prompt that describes the finished picture (with the change already applied – describe the result, not the change):',
     'kind of picture and style (photo, map, drawing, worksheet …), layout from top to bottom and left to right, every important element with its position, size, shape and colours, the background, and short text that appears in it (in quotes).',
-    'Keep it suitable for school. At most 190 words. Answer ONLY with the prompt.',
+    'Do not use names of real people (also not in place names) – describe them in general words instead. Keep it suitable for school. At most 190 words. Answer ONLY with the prompt.',
   ].join('\n');
   try {
     const res = await fetch(provider.url, {
