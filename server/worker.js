@@ -450,7 +450,7 @@ async function generateImage(env, prompt, width, height, timeout = 60000, image 
     { prompt, image: [image] },
     { prompt, image },
   ] : [
-    ...(steps ? [{ prompt, width, height, seed, steps }] : []),
+    ...(steps ? [{ prompt, width, height, steps }] : []),
     { prompt, width, height, seed },
     { prompt, width, height },
     { prompt },
