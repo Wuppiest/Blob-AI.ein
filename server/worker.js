@@ -494,7 +494,7 @@ async function generateImage(env, prompt, width, height, timeout = 60000, image 
 const QUALITY = {
   fast:   { area: 589824,  steps: 8,  editArea: 393216,  editFirst: '@cf/black-forest-labs/flux-2-klein-9b', editSteps: 0,  timeout: 60000,  words: 70 },
   normal: { area: 1048576, steps: 0,  editArea: 589824,  editFirst: EDIT_FIRST,                              editSteps: 0,  timeout: 100000, words: 90 },
-  high:   { area: 1048576, steps: 40, editArea: 1048576, editFirst: EDIT_FIRST,                              editSteps: 40, timeout: 170000, words: 130 },
+  high:   { area: 1638400, steps: 50, editArea: 1048576, editFirst: EDIT_FIRST,                              editSteps: 40, timeout: 170000, words: 130 },
 };
 
 async function handleImage(request, env, cors) {
