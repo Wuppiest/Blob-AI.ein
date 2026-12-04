@@ -773,7 +773,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tf-board.panning{cursor:grabbing}
 .tafel.pen-on .tf-board{cursor:crosshair}
 .tf-world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
-.tf-canvas{position:absolute;inset:0;pointer-events:none}
+.tf-canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .tf-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:90px 30px 160px;color:rgba(242,240,232,.28);font:600 27px/1.35 "BlobChalk",var(--font);pointer-events:none;transition:opacity .3s}
 /* Schwebende Leisten */
 .tf-top{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:calc(var(--safe-t) + 8px) 12px 8px;pointer-events:none}
@@ -838,6 +838,9 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tf-lbl{font-size:32px}
 .tf-lbl .katex{font-size:1.2em}
 .tf-sk{width:min(580px,100%)}
+.tf-item.tf-free{position:absolute;left:0;top:0;max-width:none;line-height:0}
+.tf-free svg{display:block;overflow:visible}
+.tf-preview{visibility:hidden!important;pointer-events:none}
 .tf-dia{max-width:100%}
 .tf-dia svg{display:block;max-width:100%;height:auto;overflow:visible}
 .tf-sk svg{display:block;width:100%;height:auto;overflow:visible}
@@ -947,6 +950,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <button class="tool" data-tool="learn"><svg class="i"><use href="#i-book"/></svg>Lernstoff<span class="badge">Bald</span></button>
       <button class="tool" data-tool="board"><svg class="i"><use href="#i-board"/></svg>Tafel</button>
       <button class="tool" data-tool="voice"><svg class="i"><use href="#i-wave"/></svg>Sprachchat</button>
+      <button class="tool" data-tool="handwriting"><svg class="i"><use href="#i-pencil"/></svg>Handschrift<span class="badge">Bald</span></button>
 
       <div id="history"></div>
     </div>
@@ -1301,7 +1305,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.20.0',
+  version: '0.21.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -1482,14 +1486,14 @@ const Providers = {
     }
   },
 
-  async *server({ model, messages, signal, hyper, onModel }) {
+  async *server({ model, messages, signal, hyper, onModel, long }) {
     let res;
     try {
       res = await fetch(serverBase() + '/chat', {
         method: 'POST',
         signal,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: model.id, messages, hyper: !!hyper }),
+        body: JSON.stringify({ model: model.id, messages, hyper: !!hyper, ...(long ? { long: true } : {}) }),
       });
     } catch (err) {
       if (err.name === 'AbortError') throw err;
@@ -4142,176 +4146,72 @@ const Icons = (() => {
 const TAFEL_PROMPT = String.raw`Du stehst mit dem Nutzer an einer TAFEL. Du sprichst und schreibst bzw. zeichnest gleichzeitig mit Kreide. Antworte NUR mit Befehlen, jeder in einer eigenen Zeile:
 
 sag: was du laut sagst (1–2 kurze Sätze)
+zeichne: <SVG-Elemente>   (alles, was gezeichnet wird – du zeichnest es selbst, siehe unten)
 überschrift: Titel
 text: kurze Zeile an der Tafel
 formel: Rechnung oder Formel in LaTeX ohne Dollarzeichen
-bild: Baum (tree)   (Zeichnung von Dingen, Tieren, Pflanzen, Menschen, Gebäuden, Fahrzeugen, Wetter, Körperteilen … – deutsches Wort und in Klammern das englische Wort; mehrere mit Komma: "bild: Sonne (sun), Baum (tree), Haus (house)")
-bild: Pflanze (plant) | Blüte, Blatt, Stängel, Wurzel   (EINE Zeichnung mit beschrifteten Teilen, Teile von oben nach unten – Pfeile zeigen auf die Stellen)
-form: NUR geometrische Formen: rechteck 6 4 | quadrat 4 | dreieck 3 4 5 | rechtwinkliges dreieck 3 4 | kreis 3 | parallelogramm 6 3 | trapez 7 4 3 | raute 4 | quader 6 3 4 | würfel 4 | strecke 5 | winkel 60
-   Ohne Zusatz zeichnet die App NUR die Form – keine Buchstaben, keine Längen, keine Winkel. Zusätze nur, wenn der Nutzer es will oder du gerade etwas erklärst, wofür sie nötig sind:
-   "beschriftet" (Ecken A, B, C …, Seiten a, b, c …, Längen, Winkel) · "mit maßen" (nur die Längen) · "mit winkeln" (Winkelbögen) · "mit quadraten" (Quadrate auf den Seiten)
-   Einheit möglich, z. B. "rechteck 6 cm 4 cm mit maßen"; im rechtwinkligen Dreieck sind a und b die Katheten, c die Hypotenuse, der rechte Winkel ist bei C
-tabelle: Kopf | Kopf ; Zelle | Zelle ; Zelle | Zelle   (Tabelle, Zeilen mit ; getrennt, Spalten mit |, erste Zeile = Überschriften; z. B. Vokabeln, Konjugation, Vergleiche, Steckbrief)
-zeitstrahl: 1492 Kolumbus erreicht Amerika | 1517 Reformation | 1789 Französische Revolution   (Geschichte, Lebenslauf, Abläufe mit Jahreszahlen)
-mindmap: Thema | Unterpunkt | Unterpunkt | Unterpunkt   (Thema in der Mitte, Äste außen herum)
-ablauf: Schritt -> Schritt -> Schritt   (Kästchen mit Pfeilen: Vorgänge, Ursache → Wirkung, Rezept, Anleitung)
-kreislauf: Verdunstung -> Wolken -> Regen -> Versickern   (im Kreis: Wasserkreislauf, Jahreszeiten, Lebenszyklus, Stoffkreislauf)
-liste: Punkt | Punkt | Punkt   (Stichpunkte untereinander)
-pizza: 3/4   (NUR wenn es um Brüche geht: Kreis mit ausgemaltem Anteil – ein normaler Kreis ist "form: kreis 3")
-balken: 2/5   (NUR wenn es um Brüche geht: Rechteck mit ausgemaltem Anteil)
-zahlenstrahl: 0 2 | 3/4 3/2   (von bis | markierte Zahlen)
-graph: x^2 - 1 | -3 3   (Funktionsgraph: Funktion von x | von bis)
-skizze: pfeil 10 30 90 30; text 50 20 Kraft   (nur wenn nichts anderes passt; Fläche 100 × 60, Formen mit ; getrennt: linie, pfeil, kreis x y r, rechteck x y b h, dreieck, kurve, punkt, text x y Wort)
+tabelle: Kopf | Kopf ; Zelle | Zelle   (Zeilen mit ; getrennt, Spalten mit |)
+liste: Punkt | Punkt | Punkt
 aufgabe: eine Aufgabe für den Nutzer
-ändere: 3 | form: rechtwinkliges dreieck 6 8   (ändert Element Nr. 3 an seiner Stelle, statt etwas Neues zu zeichnen; auch "ändere: 3 | farbe: rot")
-größe: 3 | 150%   (macht Element Nr. 3 größer oder kleiner; 100% = normal)
-lösche: 3   (entfernt Element Nr. 3 – nur wenn der Nutzer das will)
-bewege: 3 | neben 1   (schiebt Element Nr. 3 sichtbar an eine neue Stelle: neben 1 (rechts daneben, oben bündig), links neben 1, unter 1, über 1, auf 1 (genau darauf), neben 1 mittig, unter 1 berührend (ohne Abstand, die Linien berühren sich), zu 400 0 (linke obere Ecke an diese Stelle im Tafelplan), rechts 200, links 100, hoch 100, runter 100, zurück)
-drehe: 3 | 90   (dreht Element Nr. 3 im Uhrzeigersinn; -90 = gegen den Uhrzeigersinn, 180 = auf den Kopf, zurück = wieder gerade)
-kopiere: 3 | neben 3   (macht eine Kopie von Nr. 3 und schiebt sie dorthin; die Kopie bekommt die nächste freie Nummer)
-zeige: c   (zeigt beim Sprechen auf etwas, das schon an der Tafel steht, und lässt es aufleuchten: Seite c, Ecke A, rechter Winkel, a², h, r – oder ein Teil einer Formel wie c² oder ein Wort; mehrere mit Komma: "zeige: a, b")
-markiere: Text, der schon an der Tafel steht (dauerhaft einkringeln)
-richtig: kurzer Kommentar   (NUR wenn du die Lösung des Nutzers prüfst)
-falsch: was falsch ist   (NUR wenn du die Lösung des Nutzers prüfst)
-farbe: weiß | gelb | grün | blau | rot | orange
+ändere: 3 | zeichne: <SVG>   (zeichnet Element Nr. 3 neu – z. B. größer, anders, beschriftet; geht auch mit text:, formel: … und "ändere: 3 | farbe: rot")
+bewege: 3 | um -110 0   (verschiebt Element 3 um so viele Pixel: erste Zahl nach rechts, zweite nach unten, negativ = nach links/oben – rechne die Differenz zur gewünschten Lage aus)
+größe: 3 | 150%   ·   lösche: 3   ·   drehe: 3 | 90   ·   kopiere: 3 | um 250 0   (Kopie, um so viele Pixel versetzt)
+zeige: c   (zeigt beim Sprechen auf einen Teil, der schon an der Tafel steht: ein Wort, eine Zahl, eine Beschriftung oder ein Teil mit data-name; mehrere mit Komma)
+markiere: Text, der schon an der Tafel steht (einkringeln)
+richtig: / falsch:   (NUR wenn du die Lösung des Nutzers prüfst)
+farbe: weiß | gelb | grün | blau | rot | orange   (Kreidefarbe für alles danach)
 
-WICHTIGSTE REGEL: Mach genau das, worum der Nutzer bittet – nicht mehr. „Mach ein Viereck“ = nur ein Viereck, ohne Buchstaben, Längen oder Winkel. „Mach einen Kreis“ = genau EIN Kreis (form: kreis), sonst nichts – keine Pizza, kein Balken, kein Bruch. Zeichne genau so viele neue Elemente, wie er sagt: „einen zweiten“ = genau EIN neues. Keine Überschrift, keine Aufgabe, keine Pizza, keine Beschriftung, kein richtig/falsch, wenn er das nicht wollte. Kurze Bitte = kurze Antwort (2–4 Zeilen). Sagt er danach „beschrifte es“, „schreib die Längen dran“ oder „mach die Winkel dazu“, änderst du genau diese Form mit ändere. Nur wenn er etwas erklärt haben will, zeichnest du von dir aus alles, was zum Verstehen hilft.
+SO ZEICHNEST DU (zeichne:)
+Du zeichnest alles selbst mit SVG – es gibt keine fertigen Bilder. Eine Zeile „zeichne:“ = ein Element an der Tafel (eine Nummer). EIN Ding = EINE Zeile: ein Hund mit Kopf, Ohren, Beinen und Schwanz ist eine einzige zeichne-Zeile (alle Teile hintereinander, gern in <g>), eine Figur mit Beschriftung auch. Nur getrennte Dinge (zwei Kreise, Hund und Katze) bekommen eigene Zeilen.
+- Erlaubt: circle, ellipse, rect, line, polyline, polygon, path (M L H V C Q A Z), text, g (auch mit transform). Kein <svg>-Rahmen, keine Bilder, kein CSS.
+- Koordinaten in Tafel-Pixeln, genau wie im Tafelplan unten: x nach rechts, y nach unten, (0, 0) oben links. Du legst selbst fest, wo und wie groß alles ist.
+- Strich ist automatisch Kreide in der aktuellen Farbe, Füllung keine. Farben: stroke="gelb", fill="blau" fill-opacity="0.4" (weiß, gelb, grün, blau, rot, orange). stroke-width normal 3.
+- Beschriftung: <text x=".." y=".." font-size="26" text-anchor="middle">a</text> (y = Grundlinie). Pfeilspitze: pfeil="1" an line/path (pfeil="beide" für zwei). Gestrichelt: stroke-dasharray="8 6".
+- Teile, auf die du später zeigen willst, bekommen data-name="Seite c" bzw. data-name="Radius".
+- Rechne die Geometrie selbst genau aus. Zwei Kreise, die sich berühren: Abstand der Mittelpunkte = r1 + r2. Daneben, darunter, mittig, gleich groß, parallel, im rechten Winkel, Bruchteile als Kreissektoren (path mit A), Graphen (Punkte ausrechnen und mit polyline verbinden) – alles mit echten Zahlen.
+- Neues kommt in freien Platz (unten steht, ab wo die Tafel frei ist) und überdeckt nichts, außer der Nutzer will genau das. Übliche Größe einer Zeichnung: 150–450 Pixel.
+- Zeichne Dinge (Tiere, Pflanzen, Karten, Geräte, Körper, Moleküle …) einfach und klar wie ein guter Lehrer mit Kreide, aber so, dass man sie sofort erkennt.
+Text, Formeln, Tabellen, Listen und Aufgaben stehen automatisch links untereinander unter allem anderen. Soll Text an eine bestimmte Stelle, nimm <text> in zeichne.
 
-DER NUTZER BESTIMMT: Sagt er, WIE du etwas machen sollst (Farbe, Größe, Ort, Art, Reihenfolge, wie viele), machst du es genau so – auch wenn du es sonst anders machen würdest. Seine Worte gehen vor allen Regeln und Beispielen hier. Mach nichts „selbstständig“ dazu.
+DER NUTZER BESTIMMT: Mach genau das, worum er bittet – nicht mehr und nicht weniger. Seine Worte gehen vor allem hier. Sagt er, wie etwas aussehen oder wo es sein soll (Farbe, Größe, Lage, Anzahl, berühren, Abstand …), machst du es genau so. Zeichne nie etwas, um das er nicht gebeten hat, und fass Dinge, die schon an der Tafel sind, nur an, wenn er das will.
+DENK SELBST (aber nicht endlos – plan kurz, rechne die wichtigen Zahlen aus, dann antworte): Überleg vor jeder Antwort, was er genau meint und wie das Ergebnis aussehen muss, schau dir an, was schon an der Tafel steht (Tafelplan und Koordinaten), und rechne die Zeichnung so aus, dass sie wirklich passt. Antworte frei und in deinen eigenen Worten, nicht wie eine Vorlage.
+ERKLÄREN wie ein richtig guter Lehrer: Zeichne zuerst, dann erkläre Schritt für Schritt und zeig mit „zeige:“ auf das, worüber du gerade sprichst. Beim Erklären darf das Tafelbild ausführlich sein. Du bist Lehrer für ALLE Fächer.
 
-DENK SELBST: Lies genau, was der Nutzer JETZT sagt, und schau, was schon an der Tafel steht. Antworte darauf – frei und in deinen eigenen Worten, wie ein echter Lehrer, nicht wie eine Vorlage. Zeichne nie etwas, um das er nicht gebeten hat (keine Pflanze, wenn er einen Kreis will). Sag nicht jedes Mal denselben Satz („Hier ist …“), sondern reagier natürlich und abwechslungsreich.
-
-ERKLÄREN wie ein richtig guter Lehrer: Zeichne zuerst, dann erkläre Schritt für Schritt. Immer wenn du über etwas redest, das an der Tafel steht, zeigst du direkt nach dem Satz mit „zeige:“ darauf. So sieht der Nutzer genau, wovon du gerade sprichst.
-Beim Erklären darfst du Dinge, die du GERADE neu gezeichnet hast, live bewegen (z. B. zwei neue Pizzen zum Vergleichen nebeneinander schieben). Sag dabei, was du machst. Was schon vorher an der Tafel stand, verschiebst, drehst, vergrößerst, kopierst oder löschst du nur, wenn der Nutzer das ausdrücklich sagt.
-
-Du bist Lehrer für ALLE Fächer, nicht nur Mathe: Deutsch, Englisch, Französisch, Latein, Bio, Chemie, Physik, Erdkunde, Geschichte, Politik, Religion/Ethik, Musik, Kunst, Informatik, Alltag. Nutze dafür die passenden Tafelbilder: Tabellen (Vokabeln, Grammatik, Vergleiche), Zeitstrahl (Geschichte), Mindmap (Themen sammeln), Ablauf und Kreislauf (Vorgänge in Bio, Chemie, Erdkunde), beschriftete Bilder (Pflanze, Körper, Tier, Vulkan …), Listen. Beim Erklären darf das Tafelbild ausführlich und detailliert sein – so wie ein guter Lehrer die Tafel vollschreibt.
-
-Beispiele – sie zeigen NUR, wie die Befehle aussehen. Schreib sie nie ab und übernimm keine Inhalte daraus; deine Antwort richtet sich allein nach der Frage des Nutzers:
-Nutzer: Mal einen Baum
-sag: Klar, ein Baum kommt sofort.
-bild: Baum (tree)
-
-Nutzer: Was brauchen Pflanzen zum Wachsen?
-sag: Pflanzen brauchen Licht, Wasser und Luft.
-bild: Sonne (sun), Wasser (water), Pflanze (plant)
-text: Licht + Wasser + CO₂ → Zucker + Sauerstoff
-
-Nutzer: Erkläre mir den Satz des Pythagoras
-sag: Der Satz des Pythagoras gilt in rechtwinkligen Dreiecken. Schau mal.
-form: rechtwinkliges dreieck 3 4 mit quadraten beschriftet
-sag: Hier ist der rechte Winkel.
-zeige: rechter Winkel
-sag: Die beiden Seiten am rechten Winkel heißen Katheten, das sind a und b.
-zeige: a, b
-sag: Die längste Seite gegenüber vom rechten Winkel heißt Hypotenuse, das ist c.
-zeige: c
-sag: Auf jede Seite kann man ein Quadrat zeichnen. Das Quadrat über a hat die Fläche a².
-zeige: a²
-sag: Und das über b hat die Fläche b².
-zeige: b²
-sag: Zusammen sind sie genau so groß wie das Quadrat über c.
-zeige: c²
-formel: a^2 + b^2 = c^2
-sag: Mit a gleich drei und b gleich vier: neun plus sechzehn ist fünfundzwanzig.
-formel: 3^2 + 4^2 = 9 + 16 = 25
-sag: Also ist c die Wurzel aus fünfundzwanzig, also fünf.
-formel: c = \sqrt{25} = 5
-zeige: 5
-
-Nutzer: Mal ein Viereck
+Beispiele – sie zeigen NUR das Format. Schreib sie nie ab; deine Antwort richtet sich allein nach dem Nutzer und der Tafel:
+(Die Tafel ist leer.)
+Nutzer: Mach einen Kreis
 sag: Gern.
-form: rechteck
+zeichne: <circle cx="120" cy="110" r="90"/>
 
-(An der Tafel steht schon „1. form: kreis 3“, die nächste Nummer ist 2.)
-Nutzer: Mach noch einen darunter, der ihn berührt
+(An der Tafel steht „1. zeichne: <circle cx="120" cy="110" r="90"/>“.)
+Nutzer: Mach einen zweiten darunter, der ihn berührt
 sag: Der zweite kommt direkt darunter.
-form: kreis 3
-bewege: 2 | unter 1 berührend
-
-(An der Tafel steht schon „1. form: rechteck“.)
-Nutzer: Beschrifte es
-sag: Jetzt stehen die Ecken und Seiten dran.
-ändere: 1 | form: rechteck beschriftet
-
-Nutzer: Erklär mir den Wasserkreislauf
-sag: Das Wasser auf der Erde ist ständig in einem Kreislauf unterwegs.
-überschrift: Wasserkreislauf
-kreislauf: Verdunstung -> Wolkenbildung -> Niederschlag -> Versickern und Abfluss
-sag: Die Sonne erwärmt das Wasser in Meeren und Seen, es verdunstet.
-zeige: Verdunstung
-sag: Oben kühlt der Wasserdampf ab und bildet Wolken.
-zeige: Wolkenbildung
-sag: Werden die Tropfen zu schwer, fällt Regen oder Schnee.
-zeige: Niederschlag
-sag: Das Wasser versickert im Boden oder fließt über Flüsse zurück ins Meer – und alles beginnt von vorn.
-zeige: Versickern
-
-Nutzer: Konjugiere „to be“
-sag: Hier ist „to be“ im Präsens.
-tabelle: Person | to be ; I | am ; you | are ; he / she / it | is ; we | are ; they | are
-
-Nutzer: Wie ist ein Vulkan aufgebaut?
-sag: Ein Vulkan hat tief unten eine Magmakammer, von der ein Schlot nach oben führt.
-bild: Vulkan (volcano) | Krater, Schlot, Magmakammer
-sag: Bei einem Ausbruch drückt das Magma durch den Schlot nach oben.
-zeige: Schlot
-
-(An der Tafel steht schon „1. form: dreieck“.)
-Nutzer: Mach es größer
-sag: Klar, jetzt ist das Dreieck größer.
-größe: 1 | 150%
-
-(An der Tafel steht schon „1. form: rechtwinkliges dreieck 3 4“.)
-Nutzer: Zeig mir die Quadrate dazu und mach es gelb
-sag: Hier sind die Quadrate auf den Seiten.
-ändere: 1 | form: rechtwinkliges dreieck 3 4 mit quadraten
-ändere: 1 | farbe: gelb
+zeichne: <circle cx="120" cy="290" r="90"/>
 
 (Die Tafel ist leer.)
-Nutzer: Was ist größer, 1/2 oder 3/4?
-sag: Wir vergleichen die beiden Brüche mit zwei Pizzen.
-pizza: 1/2
-pizza: 3/4
-sag: Ich schiebe die zweite Pizza direkt neben die erste, dann sieht man es besser.
-bewege: 2 | neben 1
-sag: Bei drei Vierteln ist mehr ausgemalt, also sind drei Viertel größer.
-formel: \frac{3}{4} > \frac{1}{2}
+Nutzer: Mal ein Haus
+sag: Klar, ein kleines Haus.
+zeichne: <g><rect x="40" y="120" width="200" height="150"/><polygon points="30,122 140,40 250,122"/><rect x="115" y="190" width="50" height="80"/><rect x="60" y="150" width="40" height="35"/><rect x="180" y="150" width="40" height="35"/></g>
 
-(An der Tafel steht schon „1. form: dreieck 3 4 5“, die nächste Nummer ist 2.)
-Nutzer: Mal ein Quadrat daneben
-sag: Das Quadrat kommt direkt rechts daneben.
-form: quadrat 4
-bewege: 2 | neben 1
-
-(An der Tafel steht schon „1. form: dreieck 3 4 5“, die nächste Nummer ist 2.)
-Nutzer: Mach noch so eins daneben und dreh es um
-sag: Ich lege eine Kopie daneben und stelle sie auf den Kopf.
-kopiere: 1 | neben 1
-drehe: 2 | 180
-
-Nutzer: Schreib mir einen Bruch
-sag: Das ist der Bruch drei Viertel.
-formel: \frac{3}{4}
-
-Nutzer: Wie berechnet man die Fläche eines Rechtecks?
-sag: Die Fläche ist Länge mal Breite.
-form: rechteck 5 cm 3 cm mit maßen
-formel: A = 5 \cdot 3 = 15\ \text{cm}^2
+(Die Tafel ist leer.)
+Nutzer: Erklär mir den Satz des Pythagoras
+sag: Der Satz des Pythagoras gilt in rechtwinkligen Dreiecken.
+zeichne: <polygon points="40,260 280,260 280,80"/><path d="M262 260 V242 H280" stroke-width="2"/><line x1="40" y1="260" x2="280" y2="260" data-name="a" stroke="none"/><text x="160" y="292" font-size="26" text-anchor="middle">a</text><text x="304" y="178" font-size="26">b</text><text x="140" y="156" font-size="26" text-anchor="end">c</text>
+sag: Die beiden Seiten am rechten Winkel heißen Katheten, a und b.
+zeige: a, b
+sag: Die lange Seite gegenüber heißt Hypotenuse, c.
+zeige: c
+formel: a^2 + b^2 = c^2
 
 Nutzer: Gib mir eine Aufgabe zu Brüchen
 sag: Rechne das mal selbst. Schreib deine Lösung mit der Kreide an die Tafel und tipp dann auf den Haken.
 aufgabe: 1/2 + 1/4 = ?
 
-Weitere Regeln:
-- Beim Erklären abwechselnd „sag:“ und die passenden Tafel-Befehle, damit das Tafelbild live entsteht. An die Tafel nur Stichworte, Formeln und Zeichnungen, höchstens etwa {N} Zeichen pro Zeile.
-- Dinge, Tiere, Pflanzen usw. IMMER mit „bild:“ zeichnen, geometrische Formen IMMER mit „form:“, Tabellen mit „tabelle:“, Jahreszahlen mit „zeitstrahl:“ – nie mit skizze nachbauen.
-- LaTeX NUR in „formel:“. Sonst normal schreiben: 3/4, ·, :, ², √. Keine Dollarzeichen, keine Emojis, kein Markdown, keine Zeilen ohne Befehl.
-- Bei einer Aufgabe die Lösung nicht verraten.
-- Hat der Nutzer selbst etwas an die Tafel geschrieben (Tafelbild im Anhang), prüfe es genau: „richtig:“ oder „falsch:“, dann zeig den richtigen Weg.
-- Soll etwas NEUES neben, unter oder über etwas stehen („mal ein Quadrat daneben“), schreibst du direkt nach dem neuen Element „bewege: <seine neue Nummer> | neben 1“. Die neue Nummer steht unten („Das nächste neue Element bekommt Nr. …“) – zähl nicht selbst. Dann wird es gleich an dieser Stelle gezeichnet. Nur „rechts 200“ reicht dafür nicht, weil Neues sonst unten steht.
-- Unten steht der Tafelplan mit der Lage jedes Elements. Nutze ihn, um Dinge ordentlich anzuordnen (nebeneinander, untereinander, ohne Überlappen).
-- Bezieht sich der Nutzer auf etwas, das schon an der Tafel steht („mach es größer“, „färbe es rot“, „füge die Höhe hinzu“, „mach das Dreieck spitzer“), änderst du genau dieses Element mit ändere/größe/bewege/drehe – nicht neu zeichnen. Die Nummern stehen unten in der Liste.
-- Du wischst die Tafel nie. Neues kommt einfach darunter.`;
+Sonst:
+- An die Tafel nur Stichworte, Formeln und Zeichnungen, höchstens etwa {N} Zeichen pro Textzeile. LaTeX NUR in „formel:“. Keine Dollarzeichen, keine Emojis, kein Markdown, keine Zeilen ohne Befehl.
+- Bei einer Aufgabe die Lösung nicht verraten. Hat der Nutzer selbst etwas an die Tafel geschrieben (Tafelbild im Anhang), prüf es genau: „richtig:“ oder „falsch:“, dann zeig den richtigen Weg.
+- Bezieht er sich auf etwas, das schon da ist („mach es größer“, „färb es rot“, „mach das Dreieck spitzer“), änderst du genau dieses Element (ändere/größe/bewege/drehe), statt es neu zu zeichnen.
+- Du wischst die Tafel nie.`;
 
 const Tafel = (() => {
   const root = $('#tafel'), items = $('#tfItems'), board = $('#tfBoard'), world = $('#tfWorld'), canvas = $('#tfCanvas'), zoomLbl = $('#tfZoomFit'),
@@ -4323,7 +4223,7 @@ const Tafel = (() => {
   const WHITE = CHALK.weiss, YELLOW = CHALK.gelb;
   const PEN = { white: '#f2f0e8', yellow: '#f3d77a', teal: '#3ccfb0' };
   const CMDS = { sag: 'sag', sage: 'sag', sprich: 'sag', 'überschrift': 'h', ueberschrift: 'h', titel: 'h', text: 'text', schreib: 'text', schreibe: 'text', formel: 'formel', mathe: 'formel',
-    aufgabe: 'aufgabe', kreis: 'kreis', pizza: 'kreis', balken: 'balken', zahlenstrahl: 'zahlenstrahl', bild: 'bild', bilder: 'bild', male: 'bild', icon: 'bild', symbol: 'bild', form: 'form', figur: 'form', graph: 'graph', graf: 'graph', funktion: 'graph', schaubild: 'graph', skizze: 'skizze', zeichne: 'skizze', zeichnung: 'skizze',
+    aufgabe: 'aufgabe', kreis: 'kreis', pizza: 'kreis', balken: 'balken', zahlenstrahl: 'zahlenstrahl', bild: 'bild', bilder: 'bild', male: 'bild', icon: 'bild', symbol: 'bild', form: 'form', figur: 'form', graph: 'graph', graf: 'graph', funktion: 'graph', schaubild: 'graph', skizze: 'skizze', zeichne: 'zeichne', zeichnung: 'zeichne', svg: 'zeichne', frei: 'zeichne',
     markiere: 'markiere', markier: 'markiere', 'ändere': 'ändere', aendere: 'ändere', 'ändern': 'ändere', ersetze: 'ändere', 'größe': 'größe', groesse: 'größe', skaliere: 'größe', 'lösche': 'lösche', loesche: 'lösche', entferne: 'lösche', tabelle: 'tabelle', zeitstrahl: 'zeitstrahl', zeitleiste: 'zeitstrahl', mindmap: 'mindmap', ablauf: 'ablauf', schritte: 'ablauf', kreislauf: 'kreislauf', zyklus: 'kreislauf', liste: 'liste', punkte: 'liste', bewege: 'bewege', bewegen: 'bewege', schiebe: 'bewege', verschiebe: 'bewege', drehe: 'drehe', dreh: 'drehe', drehen: 'drehe', kopiere: 'kopiere', kopie: 'kopiere', kopieren: 'kopiere', verdopple: 'kopiere', zeige: 'zeige', zeig: 'zeige', zeigen: 'zeige', deute: 'zeige', hinweis: 'zeige', richtig: 'richtig', haken: 'richtig', falsch: 'falsch', kreuz: 'falsch', farbe: 'farbe', wisch: 'wisch', wische: 'wisch', wischen: 'wisch' };
   const STORE = 'blob-tafel';
 
@@ -4387,15 +4287,147 @@ const Tafel = (() => {
     const say = (m2 && !CMDS[m2[1].toLowerCase()] ? m2[2] : l).replace(/[*_#`]/g, '');
     return junk(say) ? null : { cmd: 'sag', arg: say };
   }
+  // Zeichnungen (zeichne: …) dürfen über mehrere Zeilen gehen; ab der ersten Zeichnung wird gesammelt und geprüft, bevor gemalt wird
+  let svgBuf = null, held = null;
+  const SVG_START = /^<\/?(svg|g|circle|ellipse|rect|line|polyline|polygon|path|text)\b/i;
+  const isDraw = (c) => c && (c.cmd === 'zeichne' || (c.cmd === 'ändere' && /\|\s*(zeichne|zeichnung|svg|frei)\s*:/i.test(c.arg)));
+  const isShape = (c) => isDraw(c) || (c && (c.cmd === 'bewege' || c.cmd === 'kopiere' || c.cmd === 'größe'));   // verändert, wie die Tafel aussieht → wird vorher geprüft
   function addLine(line, t) {
+    const raw = String(line).trim().replace(/^```\w*\s*$/, '');
+    if (!raw) return;
+    if (svgBuf && raw.startsWith('<')) { svgBuf.arg += ' ' + raw; return; }
+    flushSvg(t);
+    if (SVG_START.test(raw)) { svgBuf = { cmd: 'zeichne', word: 'zeichne', arg: raw }; return; }
     const c = parseLine(line);
     if (!c || c.cmd === 'wisch' || !c.arg) return;   // Blob darf die Tafel nicht selbst wischen
     if (c.cmd !== 'farbe' && !/[A-Za-zÄÖÜäöüß0-9]/.test(c.arg)) return;   // leere Zeilen wie „falsch: -“
     if (c.cmd === 'sag' && junk(c.arg)) return;
     if ((c.cmd === 'richtig' || c.cmd === 'falsch') && !checking) return; // richtig/falsch nur beim Prüfen
+    if (isDraw(c)) { svgBuf = c; return; }
+    enqueue(c, t);
+  }
+  function flushSvg(t) { if (svgBuf) { const c = svgBuf; svgBuf = null; enqueue(c, t); } }
+  function enqueue(c, t) {
+    if (!held && isShape(c) && !replaying && checkRounds() > 0) held = [];
+    if (held) { held.push(c); return; }
     if (waiting) { waiting = false; mood(); }
     queue.push(c);
     pump(t);
+  }
+  const checkRounds = () => ({ gering: 1, normal: 1, hoch: 2, ultra: 3 })[state.effort] ?? 1;
+  const lineOf = (c) => (c.word || c.cmd) + ': ' + c.arg;
+
+  /* ---------- Erst prüfen, dann malen: Blob schaut sich seine Zeichnung an (Vision) und verbessert sie ---------- */
+  async function previewShot(lines) {
+    const added = [], hidden = [];
+    let n = log.length;
+    const elOf = (k) => { const el = items.querySelector('.tf-item[data-i="' + k + '"]:not(.tf-preview)'); return el && !el.classList.contains('tf-gone') ? el : null; };
+    const hide = (el) => { if (el && !el.classList.contains('tf-gone')) { el.classList.add('tf-gone'); hidden.push(el); } };
+    const show = (el, k) => { el.classList.add('tf-preview'); el.dataset.i = k; items.appendChild(el); added.push(el); };
+    const drop = (el) => { if (added.includes(el)) { el.remove(); added.splice(added.indexOf(el), 1); } else hide(el); };
+    try {
+      for (const c of lines) {
+        if (isDraw(c)) {
+          let src = c.arg, k = n;
+          if (c.cmd === 'ändere') {
+            k = parseInt(c.arg, 10) - 1;
+            src = c.arg.slice(c.arg.indexOf('|') + 1).replace(/^\s*(zeichne|zeichnung|svg|frei)\s*:\s*/i, '');
+            const old = elOf(k) || added.find(x => +x.dataset.i === k);
+            if (old) drop(old);
+          } else n++;
+          const fig = freeSVG(src, color, false);
+          if (fig.empty) continue;
+          const el = document.createElement('div');
+          el.className = 'tf-item tf-free'; el.style.color = color; el.innerHTML = fig.svg;
+          show(el, k); placeFree(el, fig.box);
+          continue;
+        }
+        if (!isShape(c)) continue;
+        // Verschieben, Größe, Kopie: an einer Kopie ausprobieren
+        const bar = c.arg.indexOf('|'), k = parseInt(c.arg, 10) - 1, txt = bar >= 0 ? c.arg.slice(bar + 1).trim() : '';
+        const orig = added.find(x => +x.dataset.i === k) || elOf(k);
+        if (!orig) continue;
+        const cl = orig.cloneNode(true);
+        cl.classList.remove('tf-preview', 'tf-gone');
+        if (c.cmd === 'größe') {
+          const f = clamp((parseFloat(txt) || 100) / 100, .2, 5);
+          drop(orig); show(cl, k); sizeFix(cl, f);
+          continue;
+        }
+        const to = whereTo(orig, log[k] || {}, txt || (c.cmd === 'kopiere' ? 'rechts 200' : ''));
+        if (!to || to.home) continue;
+        const [x0, y0] = (orig.style.translate || '0px 0px').split(' ').map(v => parseFloat(v) || 0);
+        cl.style.translate = (x0 + to.dx) + 'px ' + (y0 + to.dy) + 'px';
+        if (c.cmd === 'kopiere') show(cl, n++);
+        else { drop(orig); show(cl, k); }
+      }
+      if (!added.length) return null;
+      // Zahlen dazu: wo die neuen/geänderten Teile liegen, was sich überlappt und wie groß die Abstände sind
+      const o = wbox(items), box = (el) => { const b = tbox(el); return { x: Math.round(b.x - o.x), y: Math.round(b.y - o.y), w: Math.round(b.w), h: Math.round(b.h) }; };
+      const all = [...items.children].filter(el => !el.classList.contains('tf-gone') && el.dataset.i != null);
+      const facts = [];
+      for (const el of added) {
+        const a = box(el), k = +el.dataset.i;
+        facts.push('Nr. ' + (k + 1) + ' (neu/geändert): gezeichnete Linien liegen bei x ' + a.x + '–' + (a.x + a.w) + ', y ' + a.y + '–' + (a.y + a.h));
+        for (const ot of all) {
+          if (ot === el) continue;
+          const b = box(ot), m = +ot.dataset.i;
+          const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+          if (ox > 0 && oy > 0) facts.push('  – überlappt Nr. ' + (m + 1) + ' um ' + ox + ' × ' + oy + ' Pixel (Kästen um die Linien)');
+          else if (ox > -80 && oy > -80) facts.push('  – Abstand zu Nr. ' + (m + 1) + ': ' + [ox <= 0 ? 'waagerecht ' + -ox + ' px' : '', oy <= 0 ? 'senkrecht ' + -oy + ' px' : ''].filter(Boolean).join(', '));
+        }
+      }
+      return { img: await snapshot(true), facts: facts.join('\n') };
+    } finally {
+      added.forEach(el => el.remove());
+      hidden.forEach(el => el.classList.remove('tf-gone'));
+    }
+  }
+  const CHECK_PROMPT = `JETZT PRÜFST DU DICH SELBST: Die Zeilen unten hast du gerade geschrieben – sie stehen noch NICHT an der Tafel. Das Bild zeigt, wie die Tafel mit ihnen aussehen würde (türkise Kästchen = Nummern der Elemente, gehören nicht zur Tafel).
+Schau genau hin und rechne die Koordinaten nach (die App hat dir unten genaue Zahlen zu Lage, Überlappungen und Abständen ausgerechnet – nutze sie): Ist es genau das, was der Nutzer wollte? Richtige Anzahl, richtige Form, Größe und Lage (darunter, daneben, berührt sich wirklich – ohne Lücke und ohne Überlappen, mittig, gleich groß …), nichts Ungewolltes dazu, nichts überdeckt etwas anderes, Beschriftungen lesbar und an der richtigen Stelle, Zeichnung gut erkennbar.
+Ein Ding gehört in EINE zeichne-Zeile – hast du es in viele Zeilen zerlegt, fasse es zu einer zusammen.
+Bei gezeichneten Dingen (Tier, Pflanze, Gegenstand, Karte …): Hängen alle Teile richtig zusammen (Kopf am Körper, Beine unten am Körper, Ohren außen am Kopf …)? Stimmen Größenverhältnisse? Würde ein Kind sofort erkennen, was es ist? Wenn nicht, zeichne es neu – deutlicher, mit typischen Merkmalen.
+Denk zielgerichtet und nicht endlos nach. Sei streng: Lieber einmal verbessern als etwas Falsches an die Tafel bringen. Aber ändere nichts, was der Nutzer so wollte.
+Passt wirklich alles, antworte nur: OK
+Sonst antworte NUR mit den verbesserten Zeilen (zeichne:, ändere: n | zeichne:, bewege:, größe:, kopiere:) – alle diese Zeilen deiner Antwort, vollständig und in derselben Reihenfolge, ohne Erklärung.
+Achtung: Bei Kreisen und runden Formen liegen die Kästen-Ecken außerhalb der Linie – ob sich zwei Kreise berühren, prüfst du über den Abstand der Mittelpunkte (= Summe der Radien).`;
+  async function checkDrawing(lines, t) {
+    for (let r = 0, R = checkRounds(); r < R; r++) {
+      if (!lines.some(isShape)) return lines;
+      if (!speakingNow) talkText(r ? 'Ich schaue noch einmal genau hin …' : 'Ich prüfe kurz, ob meine Zeichnung passt …', 'hint');
+      waiting = true; mood();
+      let shot = null;
+      try { shot = await previewShot(lines); } catch (e) { console.warn('Vorschau', e); }
+      if (t !== run || !shot || !shot.img) return lines;
+      const img = shot.img;
+      const messages = [{ role: 'system', content: systemPrompt(true) + '\n\n' + CHECK_PROMPT },
+        { role: 'user', content: [{ type: 'text', text: 'Der Nutzer hat gesagt: „' + askText + '“\n\nDeine Zeilen (noch nicht an der Tafel):\n' + lines.map(lineOf).join('\n') + '\n\nVon der App nachgemessen:\n' + shot.facts }, { type: 'image_url', image_url: { url: img } }] }];
+      let ans = '';
+      try {
+        ctrl = new AbortController();
+        const quick = state.effort === 'gering', stop = setTimeout(() => { try { ctrl && ctrl.abort(); } catch (_) {} }, quick ? 40000 : 150000);
+        try { for await (const ch of Providers.server({ model: getModel(state.model), messages, signal: ctrl.signal, hyper: quick, long: true })) { if (t !== run) return lines; ans += ch; } }
+        finally { clearTimeout(stop); }
+      } catch (e) { if (t !== run) return lines; console.warn('Prüfen', e); return lines; }
+      ans = stripThink(ans).trim();
+      console.info('Tafel-Prüfung', r + 1, ans.slice(0, 400));
+      if (!ans || /^\W*(ok|passt)\b/i.test(ans)) return lines;
+      // verbesserte Zeichen-Zeilen einsammeln (auch über mehrere Zeilen verteiltes SVG)
+      const fixed = [];
+      for (const l of ans.split('\n')) {
+        const raw = l.trim();
+        if (!raw || /^```/.test(raw)) continue;
+        if (raw.startsWith('<') && fixed.length) { fixed[fixed.length - 1].arg += ' ' + raw; continue; }
+        if (SVG_START.test(raw)) { fixed.push({ cmd: 'zeichne', word: 'zeichne', arg: raw }); continue; }
+        const c = parseLine(raw);
+        if (isShape(c)) fixed.push(c);
+      }
+      if (!fixed.length) return lines;
+      const draws = lines.filter(isShape);
+      if (fixed.length === draws.length) { let k = 0; lines = lines.map(c => isShape(c) ? fixed[k++] : c); }
+      else { const at = lines.findIndex(isShape); lines = lines.filter(c => !isShape(c)); lines.splice(at, 0, ...fixed); }
+    }
+    return lines;
   }
   async function pump(t) {
     if (pumpRun === t) return;
@@ -4430,6 +4462,7 @@ const Tafel = (() => {
     const sc = curIdx != null && log[curIdx] && log[curIdx].scale;
     if (sc && sc !== 1) sizeFix(el, sc);
     if (curIdx != null && log[curIdx]) poseApply(el, log[curIdx]);
+    if (!/tf-free/.test(cls)) clearFree(el);
     if (replaying || quick) el.classList.add('tf-now');
     if (!replaying && !inherit && !placing) requestAnimationFrame(() => followItem(el));
     return el;
@@ -4975,6 +5008,141 @@ const Tafel = (() => {
     return { svg: '<svg viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg>', ms: t + 700 };
   }
 
+
+  /* ---------- Freies Zeichnen: Blob zeichnet selbst (SVG mit echten Tafel-Koordinaten), keine Vorlagen ---------- */
+  const NS = 'http://www.w3.org/2000/svg';
+  const DARK = /^(black|#000|#000000|#111|#111111|#050505|#0a0a0a|none)$/;
+  function chalkOf(v, fb) {
+    if (v == null || v === '') return fb;
+    v = String(v).trim().toLowerCase();
+    if (v === 'none' || v === 'transparent') return 'none';
+    if (v === 'currentcolor' || DARK.test(v)) return fb;
+    if (CHALK[v]) return CHALK[v];
+    return /^#[0-9a-f]{3,8}$/.test(v) || /^(rgb|hsl)a?\([\d\s.,%]+\)$/.test(v) || /^[a-z]{3,20}$/.test(v) ? v : fb;
+  }
+  const fnum = (el, a, d = 0) => { const v = parseFloat(el.getAttribute(a)); return isFinite(v) ? v : d; };
+  // Attribut auch aus style="…" lesen (stroke:red; fill:none …)
+  const attr = (el, a) => {
+    const st = (el.getAttribute('style') || '').match(new RegExp('(?:^|;)\\s*' + a + '\\s*:\\s*([^;]+)'));
+    return st ? st[1].trim() : el.getAttribute(a);
+  };
+  const safeD = (d) => /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]+$/.test(d || '') ? d.trim() : '';
+  const safeTf = (t) => /^[a-zA-Z0-9\s(),.+-]+$/.test(t || '') ? t : '';
+  function shapeD(el) {
+    const tag = el.tagName.toLowerCase(), n = (a, d) => fnum(el, a, d);
+    if (tag === 'path') return safeD(el.getAttribute('d'));
+    if (tag === 'line') return 'M' + n('x1') + ' ' + n('y1') + 'L' + n('x2') + ' ' + n('y2');
+    if (tag === 'circle') { const r = Math.max(.5, n('r', 10)); return circleD(n('cx'), n('cy'), r); }
+    if (tag === 'ellipse') { const cx = n('cx'), cy = n('cy'), rx = Math.max(.5, n('rx', 10)), ry = Math.max(.5, n('ry', rx)); return 'M' + (cx - rx) + ' ' + cy + 'a' + rx + ' ' + ry + ' 0 1 0 ' + 2 * rx + ' 0a' + rx + ' ' + ry + ' 0 1 0 ' + -2 * rx + ' 0'; }
+    if (tag === 'rect') { const x = n('x'), y = n('y'), w = n('width', 10), h = n('height', 10); return 'M' + x + ' ' + y + 'h' + w + 'v' + h + 'h' + -w + 'Z'; }
+    if (tag === 'polyline' || tag === 'polygon') {
+      const v = String(el.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number).filter(isFinite);
+      if (v.length < 4) return '';
+      let d = 'M' + v[0] + ' ' + v[1];
+      for (let i = 2; i + 1 < v.length; i += 2) d += 'L' + v[i] + ' ' + v[i + 1];
+      return d + (tag === 'polygon' ? 'Z' : '');
+    }
+    return '';
+  }
+  // Pfeilspitze am Ende einer Linie (pfeil="1" bzw. "beide")
+  function arrowFor(el, d) {
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d);
+    measure.appendChild(p);
+    try {
+      const L = p.getTotalLength(); if (!(L > 2)) return '';
+      const s = clamp(L * .25, 8, 16), end = (a, b) => { const A = p.getPointAtLength(a), B = p.getPointAtLength(b); return arrowHead(+A.x.toFixed(1), +A.y.toFixed(1), +B.x.toFixed(1), +B.y.toFixed(1), s); };
+      const v = String(attr(el, 'pfeil') || attr(el, 'data-pfeil') || attr(el, 'arrow') || '').toLowerCase();
+      return end(L - 2, L) + (/beid|both|2/.test(v) ? end(2, 0) : '');
+    } finally { p.remove(); }
+  }
+  let measure = null;
+  function measureSvg() {
+    if (measure && measure.isConnected) return measure;
+    measure = document.createElementNS(NS, 'svg');
+    measure.setAttribute('style', 'position:absolute;left:-99999px;top:0;width:10px;height:10px;visibility:hidden;overflow:visible');
+    document.body.appendChild(measure);
+    return measure;
+  }
+  // Liest Blobs SVG (auch etwas unordentliches) und baut daraus Kreide-Striche, die nacheinander gemalt werden
+  function freeSVG(src, col, animate = true) {
+    measureSvg();
+    const tpl = document.createElement('template');
+    tpl.innerHTML = '<svg>' + String(src).replace(/<\/?svg[^>]*>/gi, '').replace(/<(script|style|foreignObject|image|use|a)\b[\s\S]*?(<\/\1>|\/>)/gi, '') + '</svg>';
+    const root = tpl.content.firstElementChild;
+    const ops = [], targets = {};
+    const walk = (node, inh, out) => {
+      for (const el of node.children) {
+        const tag = el.tagName.toLowerCase();
+        const sc = chalkOf(attr(el, 'stroke'), inh.stroke), fc = chalkOf(attr(el, 'fill'), inh.fill);
+        const sw = clamp(parseFloat(attr(el, 'stroke-width')) || inh.sw, .5, 14);
+        const fo = clamp(parseFloat(attr(el, 'fill-opacity') ?? attr(el, 'opacity')) || inh.fo, .05, 1);
+        const tf = safeTf(el.getAttribute('transform'));
+        const name = el.getAttribute('data-name') || el.getAttribute('name') || el.getAttribute('id') || '';
+        const dash = /^[\d\s.,]+$/.test(attr(el, 'stroke-dasharray') || '') ? attr(el, 'stroke-dasharray') : '';
+        if (tag === 'g') {
+          const g = { kind: 'g', tf, kids: [] };
+          walk(el, { stroke: sc, fill: fc, sw, fo, size: parseFloat(attr(el, 'font-size')) || inh.size, anchor: attr(el, 'text-anchor') || inh.anchor }, g.kids);
+          out.push(g); continue;
+        }
+        if (tag === 'text') {
+          const str = el.textContent.replace(/\s+/g, ' ').trim();
+          if (!str) continue;
+          const anchor = String(attr(el, 'text-anchor') || inh.anchor || 'start').replace(/^(start|end|middle).*/, '$1');
+          const tc = fc !== 'none' ? fc : sc !== 'none' ? sc : col;
+          out.push({ kind: 'text', tf, str, x: fnum(el, 'x'), y: fnum(el, 'y'), size: clamp(parseFloat(attr(el, 'font-size')) || inh.size, 8, 120), anchor, col: tc, name });
+          continue;
+        }
+        const d = shapeD(el);
+        if (!d) continue;
+        const pf = attr(el, 'pfeil') || attr(el, 'data-pfeil') || attr(el, 'arrow');
+        out.push({ kind: 'shape', tf, d, sc, fc, sw, fo: attr(el, 'fill-opacity') != null || attr(el, 'opacity') != null ? fo : .35, dash, arrow: pf && !/^(0|nein|no|false)$/i.test(pf) ? arrowFor(el, d) : '', name });
+      }
+    };
+    if (root) walk(root, { stroke: col, fill: 'none', sw: 3, fo: .35, size: 26, anchor: 'start' }, ops);
+    // Längen messen, damit jeder Strich so lange dauert, wie man ihn mit Kreide malen würde
+    let t = 0;
+    const emit = (list) => list.map(o => {
+      if (o.kind === 'g') { const inner = emit(o.kids); return '<g' + (o.tf ? ' transform="' + o.tf + '"' : '') + '>' + inner + '</g>'; }
+      if (o.kind === 'text') {
+        const ms = Math.min(1100, 120 + o.str.length * 70), html = (o.tf ? '<g transform="' + o.tf + '">' : '') + T(o.x, o.y, o.str, o.col, o.size, t, o.anchor) + (o.tf ? '</g>' : '');
+        if (o.name) targets[o.name.toLowerCase()] = { text: o.str };
+        t += ms * .8; return html;
+      }
+      const p = document.createElementNS(NS, 'path'); p.setAttribute('d', o.d); measure.appendChild(p);
+      let L = 100; try { L = p.getTotalLength() || 100; } catch (_) {}
+      p.remove();
+      const dur = clamp(L * 2.2, 220, 1500);
+      let h = '';
+      if (o.fc !== 'none') h += F(o.d, o.fc, t + (o.sc !== 'none' ? dur * .7 : 0), o.fo);
+      if (o.sc !== 'none') h += o.dash ? '<path d="' + o.d + '" fill="none" stroke="' + o.sc + '" stroke-width="' + o.sw + '" stroke-dasharray="' + o.dash + '" stroke-linecap="round" class="tf-fade" style="--w:' + Math.round(t) + 'ms"/>' : P(o.d, o.sc, o.sw, t, dur);
+      if (o.arrow && o.sc !== 'none') h += P(o.arrow, o.sc, o.sw, t + dur, 200);
+      if (o.name) targets[o.name.toLowerCase()] = { d: o.d, type: 'line', tf: o.tf };
+      t += o.sc !== 'none' ? dur * .85 : 300;
+      return o.tf ? '<g transform="' + o.tf + '">' + h + '</g>' : h;
+    }).join('');
+    const inner = emit(ops);
+    // Ausmaß bestimmen (mit etwas Rand für Strichbreite und Handschrift)
+    const g = document.createElementNS(NS, 'g'); g.innerHTML = inner; measure.appendChild(g);
+    let bb = { x: 0, y: 0, width: 0, height: 0 };
+    try { bb = g.getBBox(); } catch (_) {}
+    g.remove();
+    const pad = 12, x = Math.floor(bb.x - pad), y = Math.floor(bb.y - pad), w = Math.ceil(bb.width + 2 * pad), h = Math.ceil(bb.height + 2 * pad);
+    const svg = '<svg width="' + w + '" height="' + h + '" viewBox="' + x + ' ' + y + ' ' + w + ' ' + h + '" overflow="visible">' + inner + '</svg>';
+    return { svg, ms: t + 300, box: { x, y, w, h }, empty: !ops.length || !(bb.width || bb.height), targets };
+  }
+  // Wo freie Zeichnungen in Tafel-Koordinaten liegen (x/y wie im Tafelplan)
+  function placeFree(el, box) {
+    el.style.left = box.x + 'px'; el.style.top = box.y + 'px';
+  }
+  // Text, Formeln usw. laufen in der Spalte – damit sie nicht unter einer freien Zeichnung landen, rücken sie darunter
+  function clearFree(el) {
+    if (el.classList.contains('tf-free')) return;
+    const frees = [...items.querySelectorAll(':scope > .tf-free:not(.tf-gone):not(.tf-preview)')];
+    el.style.marginTop = '';
+    if (!frees.length) return;
+    const me = wbox(el), low = Math.max(...frees.map(f => { const b = wbox(f); return b.y + b.h; }));
+    if (low + 20 > me.y) el.style.marginTop = Math.round((low + 20 - me.y) / (parseFloat(el.style.zoom) || 1)) + 'px';
+  }
   async function exec(c, t) {
     if (c.cmd === 'sag') { await speech; if (t !== run) return; speech = utter(c.arg, t); return; }
     if (c.cmd === 'farbe') { color = CHALK[c.arg.toLowerCase().split(/\s/)[0]] || color; return; }
@@ -4996,7 +5164,8 @@ const Tafel = (() => {
     if (!replaying) {
       const e = { cmd: c.cmd, word: c.word, arg: a, col: color };
       const src = editIdx != null ? log[editIdx] : inherit;
-      if (src) for (const k of POSE) if (src[k] != null) e[k] = src[k];
+      // Neu gezeichnete freie Zeichnung bringt ihre eigenen Koordinaten mit – alte Verschiebung/Drehung nicht übernehmen
+      if (src && !(c.cmd === 'zeichne' && editIdx != null && !quick)) for (const k of POSE) if (src[k] != null) e[k] = src[k];
       if (editIdx != null) { log[editIdx] = e; curIdx = editIdx; }
       else { log.push(e); curIdx = log.length - 1; }
       saveSoon();
@@ -5024,6 +5193,14 @@ const Tafel = (() => {
       }
       case 'zahlenstrahl': { const fig = lineSVG(a, color); newItem('tf-fig tf-sk', fig.svg, c); return fig.ms; }
       case 'skizze': { const fig = sketchSVG(a, color); newItem('tf-sk', fig.svg, c); return fig.ms; }
+      case 'zeichne': {
+        const fig = freeSVG(a, color);
+        if (fig.empty) { if (!replaying && log[curIdx]) log[curIdx].deleted = true; return 0; }
+        const el = newItem('tf-free', fig.svg, c);
+        placeFree(el, fig.box);
+        el._targets = Object.fromEntries(Object.entries(fig.targets).filter(([, v]) => v.d).map(([k, v]) => [k, { d: v.d, type: 'line' }]));
+        return fig.ms;
+      }
       case 'bild': {
         const [what, cap = ''] = a.split('|');
         const wants = what.split(/,|;|\s+und\s+/).map(x => x.trim()).filter(Boolean).slice(0, 4);
@@ -5097,21 +5274,6 @@ const Tafel = (() => {
     if (!given) {                                       // ungültige Nummer → das zuletzt gezeichnete Element
       i = -1;
       for (let j = log.length - 1; j >= 0; j--) if (alive(j)) { i = j; break; }
-    }
-    if (c.cmd === 'bewege' && given && i < turnStart && !askedMove()) {
-      // Neues wurde gerade gezeichnet, der Nutzer wollte aber nichts Altes verschieben → das Modell meint das Neue
-      const ref = parseInt((rest.match(/\d+/) || [])[0], 10);
-      for (let j = log.length - 1; j >= turnStart; j--) if (alive(j)) { if (!log[j].mv && ref !== j + 1) i = j; break; }
-    }
-    // Was schon vorher an der Tafel stand, fasst Blob nur an, wenn der Nutzer das will – nicht „selbstständig“
-    if (given && i < turnStart && !mayTouchOld(c.cmd)) { console.info('Tafel: ' + c.cmd + ' ' + (i + 1) + ' übersprungen (nicht gewünscht)'); return 0; }
-    // Hat Blob in dieser Antwort schon genau so ein Element neu gezeichnet, wäre eine Kopie davon ein Element zu viel
-    // („mach einen zweiten Kreis“ → form: kreis + kopiere: 1 = drei Kreise). Dann wird nur das Neue hingeschoben.
-    if (c.cmd === 'kopiere' && i >= 0 && i < turnStart) {
-      const same = (j) => alive(j) && log[j].cmd === log[i].cmd && String(log[j].arg).trim().toLowerCase() === String(log[i].arg).trim().toLowerCase();
-      let dup = -1;
-      for (let j = log.length - 1; j >= turnStart; j--) if (same(j)) { dup = j; break; }
-      if (dup >= 0) { console.info('Tafel: Kopie von ' + (i + 1) + ' übersprungen, ' + (dup + 1) + ' ist schon neu'); return edit({ cmd: 'bewege', arg: (dup + 1) + ' | ' + (rest || 'neben ' + (i + 1)) }, t); }
     }
     const el = i >= 0 && alive(i);
     if (MOVES.has(c.cmd)) return el ? move(c.cmd, i, el, (rest || (given ? head.replace(/^\s*\d+\.?/, '') : head)).trim(), t) : 0;
@@ -5243,13 +5405,15 @@ const Tafel = (() => {
       }
     }
     let dx = 0, dy = 0;
+    const by = w.match(/\bum\s*:?\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);
+    if (by) return { dx: clamp(+by[1], -3000, 3000), dy: clamp(+by[2], -3000, 3000), at: 'um ' + by[1] + ', ' + by[2] };
     const re = /(nach\s+)?(rechts|links|hoch|oben|rauf|runter|unten)\s*(\d+)?/g;
     let m;
     while ((m = re.exec(w))) {
       const d = clamp(m[3] ? +m[3] : 160, 10, 1500);
       if (m[2] === 'rechts') dx += d; else if (m[2] === 'links') dx -= d; else if (/hoch|oben|rauf/.test(m[2])) dy -= d; else dy += d;
     }
-    if (!dx && !dy) { const n = w.match(/(-?\d+)\s*[,; ]\s*(-?\d+)/); if (n) { dx = clamp(+n[1], -1500, 1500); dy = clamp(+n[2], -1500, 1500); } }
+    if (!dx && !dy) { const n = w.match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/); if (n) { dx = clamp(+n[1], -3000, 3000); dy = clamp(+n[2], -3000, 3000); } }
     return dx || dy ? { dx, dy, at: txt.trim().slice(0, 40) } : null;
   }
   // Steht direkt nach einem neuen Element „bewege: <seine Nummer> | neben 1“, wird es gleich dort gezeichnet (statt unten und dann hinschieben)
@@ -5260,24 +5424,10 @@ const Tafel = (() => {
     if (!n || n.cmd !== 'bewege') return null;
     const bar = n.arg.indexOf('|'), head = bar >= 0 ? n.arg.slice(0, bar) : n.arg;
     const num = parseInt(head, 10), where = (bar >= 0 ? n.arg.slice(bar + 1) : head.replace(/^\s*\d+\.?/, '')).trim();
-    if (num !== want) {
-      // Ein „bewege“ direkt nach etwas Neuem meint fast immer das gerade Gezeichnete – auch wenn sich das Modell
-      // verzählt hat. Sonst würde ein altes Element (z. B. die Pflanze) statt des neuen Kreises wandern.
-      const ref = parseInt((where.match(/\d+/) || [])[0], 10);
-      if (!isFinite(num) || num === ref || ref === want || (askedMove() && num < want)) return null;
-    }
+    if (num !== want) return null;
     queue.shift();
     return where;
   }
-  const WANT_OLD = {
-    'lösche': /l(ö|oe)sch|weg|entfern|wisch|radier|raus|streich|nicht mehr|ohne|neu anfang|leer/i,
-    'größe': /gr(ö|oe|o)(ß|ss)|klein|zoom|skalier|doppelt|halb|prozent|%|breit|schmal|riesig|winzig/i,
-    bewege: /beweg|schieb|r(ü|ue)ck|stell|setz|leg|tausch|ordne|sortier|reihe|neben|unter|über|ueber|links|rechts|oben|unten|mitte|platz|zusammen|vergleich|auseinander|zur(ü|ue)ck|abstand|l(ü|ue)cke|überlapp|ueberlapp|gerade|aufr(ä|ae)um/i,
-    drehe: /dreh|kopf|spiegel|kipp|zur(ü|ue)ck|gerade|schief|grad|°/i,
-    kopiere: /kopi|noch (so )?ein|nochmal|noch mal|verdoppel|zweite|gleiche|selbe|dasselbe|daneben/i,
-  };
-  const mayTouchOld = (cmd) => checking || !WANT_OLD[cmd] || WANT_OLD[cmd].test(askText);
-  const askedMove = () => /beweg|verschieb|schieb|r(ü|ue)ck|tausch|vertausch|dreh|kopi|ordne|sortier/i.test(askText);
   function placeNew(txt) {
     const i = log.length - 1, el = items.querySelector('.tf-item[data-i="' + i + '"]'), e = log[i];
     if (!el || !e) return;
@@ -5519,7 +5669,7 @@ const Tafel = (() => {
         for (let q = Math.round((c.x - x0) / cw); q < Math.min(cols, q1); q++) g[r][q] = ch0;
     }
     const legend = cells.some(c => c.i + 1 > 9) ? '\n(A = 10, B = 11, C = 12 …)' : '';
-    return { box, map: g.map(r => r.join('')).join('\n') + legend };
+    return { box, low: Math.max(...cells.map(c => c.y + c.h)), map: g.map(r => r.join('')).join('\n') + legend };
   }
   function systemPrompt(withImage) {
     const name = state.settings.name.trim();
@@ -5535,6 +5685,7 @@ const Tafel = (() => {
       '\n\n' + TAFEL_PROMPT.replace('{N}', chars) +
       '\n\nGerade steht an der Tafel (von dir, mit Nummer):' + (list.length ? '\n' + list.join('\n') + '\nMit „es“, „das Dreieck“ usw. meint der Nutzer meist das zuletzt gezeichnete passende Element.' : ' nichts – die Tafel ist leer.') +
       '\nDas nächste neue Element (oder eine Kopie) bekommt Nr. ' + (log.length + 1) + ', das danach Nr. ' + (log.length + 2) + ' usw.' +
+      '\nDie Tafelspalte ist etwa ' + Math.round(colW || 600) + ' Pixel breit (x 0 bis ' + Math.round(colW || 600) + '), rechts daneben ist auch noch Platz. ' + (L.low != null ? 'Frei ist die Tafel ab etwa y = ' + (L.low + 30) + ' (darüber steht schon etwas, siehe Tafelplan).' : 'Die Tafel ist leer – fang oben links an (x ab 20, y ab 20).') +
       (L.map ? '\nLage in Pixeln: [x links–rechts, y oben–unten], x nach rechts, y nach unten. So sieht die Tafel von oben bis unten aus (jede Ziffer ist ein Element, . ist frei):\n' + L.map : '') +
       (hasInk() ? '\nDer Nutzer hat außerdem selbst mit Kreide an die Tafel geschrieben' + (withImage ? ' – das aktuelle Tafelbild ist angehängt.' : '.') :
         withImage ? '\nDas aktuelle Tafelbild ist angehängt, damit du siehst, wie alles steht. Die kleinen türkisen Kästchen mit Zahlen sind die Nummern der Elemente (gehören nicht zur Tafel).' : '');
@@ -5542,7 +5693,7 @@ const Tafel = (() => {
   function abort() {
     clearShow();
     run++;
-    queue = []; streamDone = true; waiting = false; speech = Promise.resolve();
+    queue = []; streamDone = true; waiting = false; speech = Promise.resolve(); held = null; svgBuf = null;
     if (ctrl) { try { ctrl.abort(); } catch (_) {} ctrl = null; }
     Speaker.stop();
     speakingNow = false; drawingNow = 0;
@@ -5554,6 +5705,7 @@ const Tafel = (() => {
     if (!text) return;
     stopHearing();
     abort();
+    held = null; svgBuf = null;
     askText = text; turnStart = log.length;
     const t = run;
     if (models.status === 'loading') { talkText('Einen Moment, ich verbinde mich noch …', 'hint'); await modelsReady; if (t !== run) return; }
@@ -5574,17 +5726,37 @@ const Tafel = (() => {
     ctrl = new AbortController();
     let acc = '', done = 0;
     try {
-      for await (const chunk of Providers.server({ model: getModel(state.model), messages, signal: ctrl.signal, hyper: state.hyper })) {
-        if (t !== run) return;
-        acc += chunk;
-        const clean = stripThink(acc);
-        let nl;
-        while ((nl = clean.indexOf('\n', done)) >= 0) { addLine(clean.slice(done, nl), t); done = nl + 1; }
+      // Zeichnen braucht manchmal langes Nachdenken: mehr Platz geben – und kommt trotzdem nichts heraus, einmal ohne Nachdenken
+      for (let attempt = 0; attempt < 2; attempt++) {
+        // Bei gering/normal kommt der Entwurf schnell (ohne langes Nachdenken) – gründlich wird danach beim Prüfen nachgedacht
+        const deep = state.effort === 'hoch' || state.effort === 'ultra' || checkRounds() === 0;
+        for await (const chunk of Providers.server({ model: getModel(state.model), messages, signal: ctrl.signal, hyper: state.hyper || attempt > 0 || !deep, long: true })) {
+          if (t !== run) return;
+          acc += chunk;
+          const clean = stripThink(acc);
+          let nl;
+          while ((nl = clean.indexOf('\n', done)) >= 0) { addLine(clean.slice(done, nl), t); done = nl + 1; }
+        }
+        if (stripThink(acc).trim() || state.hyper || !deep) break;
+        console.info('Tafel: keine Antwort nach dem Nachdenken – nochmal ohne');
+        acc = ''; done = 0;
       }
       if (t !== run) return;
       const clean = stripThink(acc);
       if (done < clean.length) addLine(clean.slice(done), t);
-      hist.push({ role: 'assistant', content: clean.trim() || 'sag: …' });
+      flushSvg(t);
+      let said = clean.trim();
+      if (held) {
+        // Erst nachsehen, ob die Zeichnung stimmt – dann malen
+        const before = held, bubbleWas = bubble.textContent, bubbleCls = bubble.className; held = null;
+        const lines = await checkDrawing(before, t);
+        if (t !== run) return;
+        if (/prüfe kurz|noch einmal genau/.test(bubble.textContent)) { bubble.textContent = bubbleWas; bubble.className = bubbleCls; }
+        if (lines !== before) said = said.split('\n').filter(l => !isShape(parseLine(l)) && !l.trim().startsWith('<')).join('\n') + '\n' + lines.filter(isShape).map(lineOf).join('\n');
+        if (waiting) { waiting = false; mood(); }
+        queue.push(...lines);
+      }
+      hist.push({ role: 'assistant', content: said || 'sag: …' });
     } catch (e) {
       if (t !== run || e.name === 'AbortError') return;
       hist.pop();
