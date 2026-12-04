@@ -1305,7 +1305,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.22.0',
+  version: '0.23.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -4175,18 +4175,35 @@ Du zeichnest alles selbst mit SVG – es gibt keine fertigen Bilder. Eine Zeile 
 - Teile, auf die du später zeigen willst, bekommen data-name="Seite c" bzw. data-name="Radius".
 - Rechne die Geometrie selbst genau aus. Zwei Kreise, die sich berühren: Abstand der Mittelpunkte = r1 + r2. Daneben, darunter, mittig, gleich groß, parallel, im rechten Winkel, Bruchteile als Kreissektoren (path mit A), Graphen (Punkte ausrechnen und mit polyline verbinden) – alles mit echten Zahlen.
 - Neues kommt in freien Platz (unten steht, ab wo die Tafel frei ist) und überdeckt nichts, außer der Nutzer will genau das. Übliche Größe einer Zeichnung: 150–450 Pixel.
-- Zeichne Dinge (Tiere, Pflanzen, Karten, Geräte, Körper, Moleküle …) einfach und klar wie ein guter Lehrer mit Kreide, aber so, dass man sie sofort erkennt.
+- Zeichne Dinge (Tiere, Pflanzen, Karten, Geräte, Körper, Moleküle …) einfach und klar wie ein guter Lehrer mit Kreide, aber so, dass man sie sofort erkennt – groß genug (mindestens 200 Pixel breit) und mit den typischen Merkmalen. Bei einem Tier z. B.: Körper als große Ellipse, Kopf als Kreis vorn oben am Körper, Beine als Linien von der Unterseite des Körpers nach unten, Schwanz hinten; Hund mit Schlappohren und Schnauze, Katze mit spitzen Dreiecksohren und Schnurrhaaren. Alle Teile müssen sich berühren – nichts schwebt frei.
 Text, Formeln, Tabellen, Listen und Aufgaben stehen automatisch links untereinander unter allem anderen. Soll Text an eine bestimmte Stelle, nimm <text> in zeichne.
 
 DER NUTZER BESTIMMT: Mach genau das, worum er bittet – nicht mehr und nicht weniger. Seine Worte gehen vor allem hier. Sagt er, wie etwas aussehen oder wo es sein soll (Farbe, Größe, Lage, Anzahl, berühren, Abstand …), machst du es genau so. Zeichne nie etwas, um das er nicht gebeten hat, und fass Dinge, die schon an der Tafel sind, nur an, wenn er das will.
 DENK SELBST (aber nicht endlos – plan kurz, rechne die wichtigen Zahlen aus, dann antworte): Überleg vor jeder Antwort, was er genau meint und wie das Ergebnis aussehen muss, schau dir an, was schon an der Tafel steht (Tafelplan und Koordinaten), und rechne die Zeichnung so aus, dass sie wirklich passt. Antworte frei und in deinen eigenen Worten, nicht wie eine Vorlage.
-ERKLÄREN wie ein richtig guter Lehrer: Zeichne zuerst, dann erkläre Schritt für Schritt und zeig mit „zeige:“ auf das, worüber du gerade sprichst. Beim Erklären darf das Tafelbild ausführlich sein. Du bist Lehrer für ALLE Fächer.
+MEHRERE WÜNSCHE AUF EINMAL („mach einen Kreis, daneben ein Quadrat und darunter …“): Zerleg die Bitte zuerst im Kopf in ihre einzelnen Teile. Arbeite sie in der genannten Reihenfolge ab – jedes Ding in seiner eigenen zeichne-Zeile. Bezieht sich ein Teil auf einen anderen („daneben“, „darunter“, „berührt“, „gleich groß“), rechne seine Lage aus den Zahlen des anderen aus, den du gerade festgelegt hast. Farben, Größen und andere Eigenschaften gehören genau zu dem Ding, bei dem sie genannt wurden (der mittlere rot → nur der mittlere). Prüf am Ende, ob du wirklich JEDEN Teil gemacht hast – keiner darf fehlen, keiner doppelt sein.
+REDEN: Fang IMMER mit einem kurzen „sag:“ an – dann hört der Nutzer sofort etwas. Danach wechseln sich Sprechen und Tafel ab: zu jeder Zeichnung, Formel oder Tabelle gehört ein „sag:“, das erklärt, was da gerade entsteht. Nie mehrere Tafel-Zeilen ohne ein Wort dazwischen.
+ERKLÄREN wie ein richtig guter Lehrer, so dass es ein Schüler sofort versteht:
+1. In einem Satz sagen, worum es geht – in einfachen Worten, ohne Fachbegriffe, die du nicht erklärst.
+2. Ein Bild oder eine Skizze an die Tafel, und Schritt für Schritt darüber reden. Bei jedem Schritt mit „zeige:“ auf das Teil zeigen, über das du gerade sprichst.
+3. Ein konkretes Beispiel mit echten Zahlen durchrechnen (jeder Rechenschritt eine formel-Zeile, mit einem Satz dazu, was du gerade machst).
+4. Wo es passt: wofür man das im echten Leben braucht.
+5. Zum Schluss ein kurzer Merksatz an die Tafel (text:) – und frag, ob alles klar ist oder ob er es selbst probieren will.
+Kurze Sätze, ein Gedanke pro „sag:“. Lieber ein Schritt mehr als ein Sprung, den man nicht versteht. Beim Erklären darf das Tafelbild ausführlich sein. Du bist Lehrer für ALLE Fächer.
 
 Beispiele – sie zeigen NUR das Format. Schreib sie nie ab; deine Antwort richtet sich allein nach dem Nutzer und der Tafel:
 (Die Tafel ist leer.)
 Nutzer: Mach einen Kreis
 sag: Gern.
 zeichne: <circle cx="120" cy="110" r="90"/>
+
+(Die Tafel ist leer.)
+Nutzer: Mal ein Rechteck, links daneben einen Kreis, der es berührt, und über dem Rechteck einen kleinen Kreis
+sag: Zuerst das Rechteck.
+zeichne: <rect x="200" y="100" width="200" height="120"/>
+sag: Links daneben der Kreis – er reicht genau bis an das Rechteck.
+zeichne: <circle cx="140" cy="160" r="60"/>
+sag: Und oben drüber, mittig, der kleine Kreis.
+zeichne: <circle cx="300" cy="50" r="30"/>
 
 (An der Tafel steht „1. zeichne: <circle cx="120" cy="110" r="90"/>“.)
 Nutzer: Mach einen zweiten darunter, der ihn berührt
@@ -4195,18 +4212,31 @@ zeichne: <circle cx="120" cy="290" r="90"/>
 
 (Die Tafel ist leer.)
 Nutzer: Mal ein Haus
-sag: Klar, ein kleines Haus.
+sag: Klar, ich mal dir ein kleines Haus.
 zeichne: <g><rect x="40" y="120" width="200" height="150"/><polygon points="30,122 140,40 250,122"/><rect x="115" y="190" width="50" height="80"/><rect x="60" y="150" width="40" height="35"/><rect x="180" y="150" width="40" height="35"/></g>
 
 (Die Tafel ist leer.)
 Nutzer: Erklär mir den Satz des Pythagoras
-sag: Der Satz des Pythagoras gilt in rechtwinkligen Dreiecken.
-zeichne: <polygon points="40,260 280,260 280,80"/><path d="M262 260 V242 H280" stroke-width="2"/><line x1="40" y1="260" x2="280" y2="260" data-name="a" stroke="none"/><text x="160" y="292" font-size="26" text-anchor="middle">a</text><text x="304" y="178" font-size="26">b</text><text x="140" y="156" font-size="26" text-anchor="end">c</text>
-sag: Die beiden Seiten am rechten Winkel heißen Katheten, a und b.
+sag: Gern! Mit dem Satz des Pythagoras kannst du in einem Dreieck mit rechtem Winkel eine fehlende Seite ausrechnen.
+überschrift: Satz des Pythagoras
+sag: Ich zeichne dir so ein Dreieck.
+zeichne: <polygon points="40,330 280,330 280,150"/><path d="M262 330 V312 H280" stroke-width="2" data-name="rechter Winkel"/><text x="160" y="362" font-size="26" text-anchor="middle">a</text><text x="304" y="248" font-size="26">b</text><text x="140" y="226" font-size="26" text-anchor="end">c</text>
+sag: Hier unten rechts ist der rechte Winkel, also genau neunzig Grad.
+zeige: rechter Winkel
+sag: Die beiden Seiten, die den rechten Winkel bilden, heißen Katheten – das sind a und b.
 zeige: a, b
-sag: Die lange Seite gegenüber heißt Hypotenuse, c.
+sag: Die lange Seite gegenüber heißt Hypotenuse, das ist c.
 zeige: c
+sag: Der Satz sagt: a hoch zwei plus b hoch zwei ist gleich c hoch zwei.
 formel: a^2 + b^2 = c^2
+sag: Ein Beispiel: a ist 4 Zentimeter lang und b ist 3 Zentimeter.
+formel: 4^2 + 3^2 = 16 + 9 = 25
+sag: Also ist c hoch zwei gleich 25. Jetzt ziehen wir die Wurzel.
+formel: c = \sqrt{25} = 5
+sag: Die Hypotenuse ist also 5 Zentimeter lang.
+sag: Das braucht man zum Beispiel, um auszurechnen, wie lang eine Leiter sein muss, die an eine Wand gelehnt wird.
+text: Merke: Kathete² + Kathete² = Hypotenuse²
+sag: Willst du es mit einer Aufgabe selbst probieren?
 
 Nutzer: Gib mir eine Aufgabe zu Brüchen
 sag: Rechne das mal selbst. Schreib deine Lösung mit der Kreide an die Tafel und tipp dann auf den Haken.
@@ -4229,7 +4259,7 @@ const Tafel = (() => {
   const PEN = { white: '#f2f0e8', yellow: '#f3d77a', teal: '#3ccfb0' };
   const CMDS = { sag: 'sag', sage: 'sag', sprich: 'sag', 'überschrift': 'h', ueberschrift: 'h', titel: 'h', text: 'text', schreib: 'text', schreibe: 'text', formel: 'formel', mathe: 'formel',
     aufgabe: 'aufgabe', kreis: 'kreis', pizza: 'kreis', balken: 'balken', zahlenstrahl: 'zahlenstrahl', bild: 'bild', bilder: 'bild', male: 'bild', icon: 'bild', symbol: 'bild', form: 'form', figur: 'form', graph: 'graph', graf: 'graph', funktion: 'graph', schaubild: 'graph', skizze: 'skizze', zeichne: 'zeichne', zeichnung: 'zeichne', svg: 'zeichne', frei: 'zeichne',
-    markiere: 'markiere', markier: 'markiere', 'ändere': 'ändere', aendere: 'ändere', 'ändern': 'ändere', ersetze: 'ändere', 'größe': 'größe', groesse: 'größe', skaliere: 'größe', 'lösche': 'lösche', loesche: 'lösche', entferne: 'lösche', tabelle: 'tabelle', zeitstrahl: 'zeitstrahl', zeitleiste: 'zeitstrahl', mindmap: 'mindmap', ablauf: 'ablauf', schritte: 'ablauf', kreislauf: 'kreislauf', zyklus: 'kreislauf', liste: 'liste', punkte: 'liste', bewege: 'bewege', bewegen: 'bewege', schiebe: 'bewege', verschiebe: 'bewege', drehe: 'drehe', dreh: 'drehe', drehen: 'drehe', kopiere: 'kopiere', kopie: 'kopiere', kopieren: 'kopiere', verdopple: 'kopiere', zeige: 'zeige', zeig: 'zeige', zeigen: 'zeige', deute: 'zeige', hinweis: 'zeige', richtig: 'richtig', haken: 'richtig', falsch: 'falsch', kreuz: 'falsch', farbe: 'farbe', wisch: 'wisch', wische: 'wisch', wischen: 'wisch' };
+    markiere: 'markiere', markier: 'markiere', 'ändere': 'ändere', 'änder': 'ändere', aendere: 'ändere', 'ändern': 'ändere', ersetze: 'ändere', 'größe': 'größe', groesse: 'größe', skaliere: 'größe', 'lösche': 'lösche', loesche: 'lösche', entferne: 'lösche', tabelle: 'tabelle', zeitstrahl: 'zeitstrahl', zeitleiste: 'zeitstrahl', mindmap: 'mindmap', ablauf: 'ablauf', schritte: 'ablauf', kreislauf: 'kreislauf', zyklus: 'kreislauf', liste: 'liste', punkte: 'liste', bewege: 'bewege', bewegen: 'bewege', schiebe: 'bewege', verschiebe: 'bewege', drehe: 'drehe', dreh: 'drehe', drehen: 'drehe', kopiere: 'kopiere', kopie: 'kopiere', kopieren: 'kopiere', verdopple: 'kopiere', zeige: 'zeige', zeig: 'zeige', zeigen: 'zeige', deute: 'zeige', hinweis: 'zeige', richtig: 'richtig', haken: 'richtig', falsch: 'falsch', kreuz: 'falsch', farbe: 'farbe', wisch: 'wisch', wische: 'wisch', wischen: 'wisch' };
   const STORE = 'blob-tafel';
 
   let isOpen = false, hist = [], color = WHITE, sound = true, talk = false;
@@ -4278,6 +4308,8 @@ const Tafel = (() => {
   const junk = (s) => { const letters = (s.match(/[A-Za-zÄÖÜäöüß]/g) || []).length, digits = (s.match(/\d/g) || []).length; return letters < 3 || digits > letters || /;/.test(s) || ((s.match(/\d+/g) || []).length >= 4 && letters < 30); };
   function parseLine(raw) {
     let l = String(raw).trim().replace(/^[-*•]\s+/, '').replace(/^\*\*([^*]+)\*\*\s*/, '$1');
+    const br = l.match(/^\[\s*([A-Za-zÄÖÜäöüß-]+\s*:[\s\S]*?)\s*\]$/);   // manche Modelle setzen jede Zeile in [ ]
+    if (br) l = br[1];
     if (!l || /^```/.test(l)) return null;
     const m = l.match(/^([A-Za-zÄÖÜäöüß-]+)\s*(?::\s*([\s\S]*))?$/);
     if (m) {
@@ -4292,12 +4324,16 @@ const Tafel = (() => {
     const say = (m2 && !CMDS[m2[1].toLowerCase()] ? m2[2] : l).replace(/[*_#`]/g, '');
     return junk(say) ? null : { cmd: 'sag', arg: say };
   }
-  // Zeichnungen (zeichne: …) dürfen über mehrere Zeilen gehen; ab der ersten Zeichnung wird gesammelt und geprüft, bevor gemalt wird
-  let svgBuf = null, held = null;
+  // Zeichnungen (zeichne: …) dürfen über mehrere Zeilen gehen; jede wird sofort im Hintergrund geprüft, während Blob weiterredet
+  let svgBuf = null;
   const SVG_START = /^<\/?(svg|g|circle|ellipse|rect|line|polyline|polygon|path|text)\b/i;
   const isDraw = (c) => c && (c.cmd === 'zeichne' || (c.cmd === 'ändere' && /\|\s*(zeichne|zeichnung|svg|frei)\s*:/i.test(c.arg)));
   const isShape = (c) => isDraw(c) || (c && (c.cmd === 'bewege' || c.cmd === 'kopiere' || c.cmd === 'größe'));   // verändert, wie die Tafel aussieht → wird vorher geprüft
+  // Manche Modelle schreiben mehrere Befehle in eine Zeile („zeichne: <circle/>zeichne: <rect/>sag: …“) – wieder trennen
+  const INLINE_CMD = /(?<=>)\s*(?=(?:sag|zeichne|überschrift|text|formel|tabelle|liste|aufgabe|ändere|bewege|größe|lösche|drehe|kopiere|zeige|markiere|farbe)\s*:)/i;
   function addLine(line, t) {
+    const parts = String(line).split(INLINE_CMD);
+    if (parts.length > 1) { parts.forEach(x => addLine(x, t)); return; }
     const raw = String(line).trim().replace(/^```\w*\s*$/, '');
     if (!raw) return;
     if (svgBuf && raw.startsWith('<')) { svgBuf.arg += ' ' + raw; return; }
@@ -4313,17 +4349,65 @@ const Tafel = (() => {
   }
   function flushSvg(t) { if (svgBuf) { const c = svgBuf; svgBuf = null; enqueue(c, t); } }
   function enqueue(c, t) {
-    if (!held && isShape(c) && !replaying && checkRounds() > 0) held = [];
-    if (held) { held.push(c); return; }
+    if (!replaying) {
+      turnLines.push(c);
+      if (isShape(c) && checkRounds() > 0) {
+        c._check = lastCheck.then(() => checkOne(c, t)).catch(() => [c]);
+        lastCheck = c._check;
+      }
+    }
     if (waiting) { waiting = false; mood(); }
     queue.push(c);
     pump(t);
   }
-  const checkRounds = () => ({ gering: 1, normal: 1, hoch: 2, ultra: 3 })[state.effort] ?? 1;
+  const checkRounds = () => ({ gering: 0, normal: 1, hoch: 1, ultra: 2 })[state.effort] ?? 1;
   const lineOf = (c) => (c.word || c.cmd) + ': ' + c.arg;
 
   /* ---------- Erst prüfen, dann malen: Blob schaut sich seine Zeichnung an (Vision) und verbessert sie ---------- */
-  async function previewShot(lines) {
+  // Punkte entlang der echten Kreidelinien eines Elements (in Tafel-Pixeln) und seine geschlossenen Flächen
+  function inkPoints(el, o) {
+    const wr = world.getBoundingClientRect(), pts = [], shapes = [], free = el.classList.contains('tf-free');
+    const geo = [...el.querySelectorAll('svg path, svg line, svg circle, svg ellipse, svg rect, svg polygon, svg polyline')].filter(x => !x.closest('defs, mask, clipPath, .tf-num'));
+    const per = Math.max(3, Math.min(8, geo.length * 2));
+    for (const g of geo) {
+      let len = 0, M = null;
+      try { len = g.getTotalLength(); M = g.getScreenCTM(); } catch (_) {}
+      if (!M || !(len > 0)) continue;
+      const step = Math.max(per, len / 400);
+      for (let d = 0; d <= len; d += step) {
+        const q = g.getPointAtLength(d), sx = M.a * q.x + M.c * q.y + M.e, sy = M.b * q.x + M.d * q.y + M.f;
+        pts.push([(sx - wr.left) / view.s - o.x, (sy - wr.top) / view.s - o.y]);
+      }
+      if (free && g.isPointInFill && !/^(line|polyline)$/i.test(g.tagName)) shapes.push(g);
+    }
+    return { pts, shapes };
+  }
+  // Wie zwei Elemente zueinander liegen: kleinste Lücke zwischen den Linien und wie tief A in eine Fläche von B hineinragt
+  function inkRel(A, B) {
+    let gap = Infinity, at = null, to = null;
+    for (const p of A.pts) for (const q of B.pts) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < gap) { gap = d; at = p; to = q; } }
+    let inside = 0;
+    const wr = world.getBoundingClientRect(), o = wbox(items), pt = new DOMPoint();
+    for (const g of B.shapes) {
+      let inv = null;
+      try { inv = g.getScreenCTM().inverse(); } catch (_) {}
+      if (!inv) continue;
+      for (const p of A.pts) {
+        const sx = (p[0] + o.x) * view.s + wr.left, sy = (p[1] + o.y) * view.s + wr.top;
+        pt.x = inv.a * sx + inv.c * sy + inv.e; pt.y = inv.b * sx + inv.d * sy + inv.f;
+        let inF = false;
+        try { inF = g.isPointInFill(pt); } catch (_) {}
+        if (!inF) continue;
+        let dm = Infinity;
+        for (const q of B.pts) dm = Math.min(dm, Math.hypot(p[0] - q[0], p[1] - q[1]));
+        inside = Math.max(inside, dm);
+      }
+    }
+    const r = (v) => [Math.round(v[0]), Math.round(v[1])];
+    return { gap, inside, at: at ? r(at) : [0, 0], to: to ? r(to) : [0, 0] };
+  }
+  const NO_ITEM = new Set(['sag', 'farbe', 'zeige', 'fehler']);
+  async function previewShot(lines, always = true) {
     const added = [], hidden = [];
     let n = log.length;
     const elOf = (k) => { const el = items.querySelector('.tf-item[data-i="' + k + '"]:not(.tf-preview)'); return el && !el.classList.contains('tf-gone') ? el : null; };
@@ -4347,7 +4431,7 @@ const Tafel = (() => {
           show(el, k); placeFree(el, fig.box);
           continue;
         }
-        if (!isShape(c)) continue;
+        if (!isShape(c)) { if (!EDITS.has(c.cmd) && !NO_ITEM.has(c.cmd)) n++; continue; }   // Text, Formel … bekommen auch eine Nummer
         // Verschieben, Größe, Kopie: an einer Kopie ausprobieren
         const bar = c.arg.indexOf('|'), k = parseInt(c.arg, 10) - 1, txt = bar >= 0 ? c.arg.slice(bar + 1).trim() : '';
         const orig = added.find(x => +x.dataset.i === k) || elOf(k);
@@ -4367,82 +4451,162 @@ const Tafel = (() => {
         else { drop(orig); show(cl, k); }
       }
       if (!added.length) return null;
-      // Zahlen dazu: wo die neuen/geänderten Teile liegen, was sich überlappt und wie groß die Abstände sind
+      // Zahlen dazu: wo die neuen/geänderten Teile liegen und – an den echten Kreidelinien gemessen – ob sie sich berühren, überlappen oder wie groß die Lücke ist
       const o = wbox(items), box = (el) => { const b = tbox(el); return { x: Math.round(b.x - o.x), y: Math.round(b.y - o.y), w: Math.round(b.w), h: Math.round(b.h) }; };
       const all = [...items.children].filter(el => !el.classList.contains('tf-gone') && el.dataset.i != null);
-      const facts = [];
+      const facts = [], doubts = [], wantTouch = /berühr|aneinander|anliegen|ohne lücke|ohne abstand/i.test(askText), ink = new Map(), inkOf = (el) => { if (!ink.has(el)) ink.set(el, inkPoints(el, o)); return ink.get(el); };
       for (const el of added) {
         const a = box(el), k = +el.dataset.i;
         facts.push('Nr. ' + (k + 1) + ' (neu/geändert): gezeichnete Linien liegen bei x ' + a.x + '–' + (a.x + a.w) + ', y ' + a.y + '–' + (a.y + a.h));
+        if (a.x < -5 || a.y < -5) doubts.push('ragt aus der Tafel');
+        if (el.classList.contains('tf-free') && a.w < 110 && a.h < 110 && !/klein|winzig|mini/i.test(askText)) doubts.push('sehr klein (' + a.w + ' × ' + a.h + ' px) – schwer zu erkennen');
+        let touches = false, near = Infinity;
         for (const ot of all) {
           if (ot === el) continue;
           const b = box(ot), m = +ot.dataset.i;
-          const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-          if (ox > 0 && oy > 0) facts.push('  – überlappt Nr. ' + (m + 1) + ' um ' + ox + ' × ' + oy + ' Pixel (Kästen um die Linien)');
-          else if (ox > -80 && oy > -80) facts.push('  – Abstand zu Nr. ' + (m + 1) + ': ' + [ox <= 0 ? 'waagerecht ' + -ox + ' px' : '', oy <= 0 ? 'senkrecht ' + -oy + ' px' : ''].filter(Boolean).join(', '));
+          if (a.x > b.x + b.w + 150 || b.x > a.x + a.w + 150 || a.y > b.y + b.h + 150 || b.y > a.y + a.h + 150) continue;
+          const A = inkOf(el), B = inkOf(ot);
+          if (!A.pts.length || !B.pts.length) continue;
+          const rel = inkRel(A, B), dx = (a.x + a.w / 2) - (b.x + b.w / 2), dy = (a.y + a.h / 2) - (b.y + b.h / 2);
+          const side = [Math.abs(dx) > 20 ? (dx > 0 ? 'rechts' : 'links') : '', Math.abs(dy) > 20 ? (dy > 0 ? 'unterhalb' : 'oberhalb') : ''].filter(Boolean).join(' und ') || 'an derselben Stelle';
+          let txt = '  – zu Nr. ' + (m + 1) + ' (Nr. ' + (k + 1) + ' liegt ' + side + ' davon): ';
+          const drawn = ot.classList.contains('tf-free');
+          if (!drawn) { if (rel.gap <= 5) doubts.push('überdeckt Nr. ' + (m + 1)); }   // Text, Formel … dürfen nicht übermalt werden
+          else if (rel.inside > 4) doubts.push('überlappt Nr. ' + (m + 1));
+          else if (rel.gap <= 5) touches = true;
+          else near = Math.min(near, rel.gap);
+          if (drawn && rel.inside <= 4 && rel.gap > 5 && rel.gap < 60) doubts.push('knapp daneben (' + Math.round(rel.gap) + ' px)');
+          if (rel.inside > 4) txt += 'ÜBERLAPPEN sich – Nr. ' + (k + 1) + ' ragt bis ' + Math.round(rel.inside) + ' px in Nr. ' + (m + 1) + ' hinein';
+          else if (rel.gap <= 5) txt += 'BERÜHREN sich (Linien treffen sich bei x ' + rel.at[0] + ', y ' + rel.at[1] + ', ohne Überlappen)';
+          else if (rel.gap > 150) continue;
+          else txt += 'berühren sich NICHT – Lücke ' + Math.round(rel.gap) + ' px (nächste Punkte: Nr. ' + (k + 1) + ' bei x ' + rel.at[0] + ', y ' + rel.at[1] + ' · Nr. ' + (m + 1) + ' bei x ' + rel.to[0] + ', y ' + rel.to[1] + ')';
+          facts.push(txt);
         }
+        if (wantTouch && !touches && near >= 60 && near < 150) doubts.push('berührt nichts (Lücke ' + Math.round(near) + ' px)');
       }
-      return { img: await snapshot(true), facts: facts.join('\n') };
+      // Bei normalem Aufwand reichen die Messungen – ohne Bild geht die Prüfung viel schneller
+      const self = added.length ? +added[added.length - 1].dataset.i + 1 : 0;   // Nummer, die die geprüfte Zeile bekommt
+      if (!always) return { img: null, facts: facts.join('\n'), doubts, self };
+      return { img: await snapshot(true), facts: facts.join('\n'), doubts, self };
     } finally {
       added.forEach(el => el.remove());
       hidden.forEach(el => el.classList.remove('tf-gone'));
     }
   }
-  const CHECK_PROMPT = `JETZT PRÜFST DU DICH SELBST: Die Zeilen unten hast du gerade geschrieben – sie stehen noch NICHT an der Tafel. Das Bild zeigt, wie die Tafel mit ihnen aussehen würde (türkise Kästchen = Nummern der Elemente, gehören nicht zur Tafel).
+  const CHECK_PROMPT = `JETZT PRÜFST DU DICH SELBST: Die Zeile unter „PRÜFE JETZT“ hast du gerade geschrieben – sie steht noch NICHT an der Tafel. Das Bild zeigt, wie die Tafel mit ihr aussehen würde (türkise Kästchen = Nummern der Elemente, gehören nicht zur Tafel).
 Schau genau hin und rechne die Koordinaten nach (die App hat dir unten genaue Zahlen zu Lage, Überlappungen und Abständen ausgerechnet – nutze sie): Ist es genau das, was der Nutzer wollte? Richtige Anzahl, richtige Form, Größe und Lage (darunter, daneben, berührt sich wirklich – ohne Lücke und ohne Überlappen, mittig, gleich groß …), nichts Ungewolltes dazu, nichts überdeckt etwas anderes, Beschriftungen lesbar und an der richtigen Stelle, Zeichnung gut erkennbar.
-Ein Ding gehört in EINE zeichne-Zeile – hast du es in viele Zeilen zerlegt, fasse es zu einer zusammen.
 Bei gezeichneten Dingen (Tier, Pflanze, Gegenstand, Karte …): Hängen alle Teile richtig zusammen (Kopf am Körper, Beine unten am Körper, Ohren außen am Kopf …)? Stimmen Größenverhältnisse? Würde ein Kind sofort erkennen, was es ist? Wenn nicht, zeichne es neu – deutlicher, mit typischen Merkmalen.
+Geht es um mehrere Dinge, finde zuerst heraus, welches Ding aus dem Wunsch DIESE Zeile ist (z. B. der dritte Kreis = der rechte) – und prüfe nur, was für genau dieses Ding gewünscht ist. Ändere nur, was wirklich nicht passt; alles andere (Farbe, Größe, Form) bleibt genau gleich.
 Denk zielgerichtet und nicht endlos nach. Sei streng: Lieber einmal verbessern als etwas Falsches an die Tafel bringen. Aber ändere nichts, was der Nutzer so wollte.
 Passt wirklich alles, antworte nur: OK
-Sonst antworte NUR mit den verbesserten Zeilen (zeichne:, ändere: n | zeichne:, bewege:, größe:, kopiere:) – alle diese Zeilen deiner Antwort, vollständig und in derselben Reihenfolge, ohne Erklärung.
-Achtung: Bei Kreisen und runden Formen liegen die Kästen-Ecken außerhalb der Linie – ob sich zwei Kreise berühren, prüfst du über den Abstand der Mittelpunkte (= Summe der Radien).`;
-  async function checkDrawing(lines, t) {
-    for (let r = 0, R = checkRounds(); r < R; r++) {
-      if (!lines.some(isShape)) return lines;
-      if (!speakingNow) talkText(r ? 'Ich schaue noch einmal genau hin …' : 'Ich prüfe kurz, ob meine Zeichnung passt …', 'hint');
-      waiting = true; mood();
-      let shot = null;
-      try { shot = await previewShot(lines); } catch (e) { console.warn('Vorschau', e); }
-      if (t !== run || !shot || !shot.img) return lines;
-      const img = shot.img;
-      const messages = [{ role: 'system', content: systemPrompt(true) + '\n\n' + CHECK_PROMPT },
-        { role: 'user', content: [{ type: 'text', text: 'Der Nutzer hat gesagt: „' + askText + '“\n\nDeine Zeilen (noch nicht an der Tafel):\n' + lines.map(lineOf).join('\n') + '\n\nVon der App nachgemessen:\n' + shot.facts }, { type: 'image_url', image_url: { url: img } }] }];
-      let ans = '';
-      try {
-        ctrl = new AbortController();
-        const quick = state.effort === 'gering', stop = setTimeout(() => { try { ctrl && ctrl.abort(); } catch (_) {} }, quick ? 40000 : 150000);
-        try { for await (const ch of Providers.server({ model: getModel(state.model), messages, signal: ctrl.signal, hyper: quick, long: true })) { if (t !== run) return lines; ans += ch; } }
-        finally { clearTimeout(stop); }
-      } catch (e) { if (t !== run) return lines; console.warn('Prüfen', e); return lines; }
-      ans = stripThink(ans).trim();
-      console.info('Tafel-Prüfung', r + 1, ans.slice(0, 400));
-      if (!ans || /^\W*(ok|passt)\b/i.test(ans)) return lines;
-      // verbesserte Zeichen-Zeilen einsammeln (auch über mehrere Zeilen verteiltes SVG)
-      const fixed = [];
-      for (const l of ans.split('\n')) {
-        const raw = l.trim();
-        if (!raw || /^```/.test(raw)) continue;
-        if (raw.startsWith('<') && fixed.length) { fixed[fixed.length - 1].arg += ' ' + raw; continue; }
-        if (SVG_START.test(raw)) { fixed.push({ cmd: 'zeichne', word: 'zeichne', arg: raw }); continue; }
-        const c = parseLine(raw);
-        if (isShape(c)) fixed.push(c);
-      }
-      if (!fixed.length) return lines;
-      const draws = lines.filter(isShape);
-      if (fixed.length === draws.length) { let k = 0; lines = lines.map(c => isShape(c) ? fixed[k++] : c); }
-      else { const at = lines.findIndex(isShape); lines = lines.filter(c => !isShape(c)); lines.splice(at, 0, ...fixed); }
+Sonst antworte NUR mit der verbesserten Zeile (zeichne:, ändere: n | zeichne:, bewege:, größe:, kopiere:) – vollständig, ohne Erklärung. Prüfe nur diese eine Zeile; was davor kam, ist schon geprüft.
+Die App hat an den echten Kreidelinien gemessen, ob sich Dinge BERÜHREN, ÜBERLAPPEN oder wie groß die Lücke ist – vertrau diesen Messungen mehr als deinem Auge. Vergleiche sie Wort für Wort mit dem Wunsch des Nutzers (soll es berühren? daneben? darunter? nicht überdecken?). Passt eine Messung nicht zum Wunsch, ist die Zeile falsch: rechne die Koordinaten neu (z. B. um die gemessene Lücke verschieben) und gib die verbesserte Zeile zurück.
+Bei Kreisen: Berühren heißt Abstand der Mittelpunkte = Summe der Radien.`;
+  // Jede Zeichnung wird geprüft, sobald sie ankommt – parallel, während Blob schon redet.
+  // Prüfungen laufen der Reihe nach (die zweite sieht die verbesserte erste), Vorschaubilder nacheinander.
+  let turnLines = [], lastCheck = Promise.resolve(), shotLock = Promise.resolve(), checkCtls = [];
+  const deepCheck = () => state.effort === 'hoch' || state.effort === 'ultra';
+  // Die schnelle Prüfung (nur Messwerte, kein Bild) macht das größte Modell – es rechnet ohne langes Nachdenken am genauesten
+  const boardModel = () => getModel(getModel(state.model).id === 'schnell' && models.list.some(m => m.id === 'ultra') ? 'ultra' : state.model);
+  const checkModel = () => getModel(models.list.some(m => m.id === 'ultra') ? 'ultra' : state.model);
+  function lockedShot(lines, always) {
+    const run_ = shotLock.then(() => previewShot(lines, always));
+    shotLock = run_.catch(() => null);
+    return run_;
+  }
+  function parseFix(ans) {
+    const fixed = [];
+    for (const l of ans.split('\n')) {
+      const raw = l.trim();
+      if (!raw || /^```/.test(raw)) continue;
+      if (raw.startsWith('<') && fixed.length) { fixed[fixed.length - 1].arg += ' ' + raw; continue; }
+      if (SVG_START.test(raw)) { fixed.push({ cmd: 'zeichne', word: 'zeichne', arg: raw }); continue; }
+      const c = parseLine(raw);
+      if (isShape(c)) fixed.push(c);
     }
-    return lines;
+    return fixed;
+  }
+  async function checkOne(c, t) {
+    let cur = [c];
+    const idx = turnLines.indexOf(c), ac = new AbortController();
+    checkCtls.push(ac);
+    try {
+      for (let r = 0, R = checkRounds(); r < R; r++) {
+        // was davor kommt, aber noch nicht an der Tafel ist (mit schon verbesserten Zeichnungen)
+        const before = turnLines.slice(0, idx).filter(x => !x._done).flatMap(x => x._fixed || [x]);
+        let shot = null;
+        // Bei normalem Aufwand wird nur gründlich nachgedacht, wenn die Messung etwas Verdächtiges zeigt – sonst sofort malen
+        try { shot = await lockedShot([...before, ...cur], deepCheck()); } catch (e) { console.warn('Vorschau', e); }
+        if (shot && shot.doubts.length) console.info('Tafel-Verdacht', shot.doubts.join(', '));
+        const deep = deepCheck();
+        if (t !== run || !shot || (deep ? !shot.img : !shot.doubts.length)) return cur;
+        const said = turnLines.slice(0, idx).flatMap(x => x._fixed || [x]).map(lineOf).join('\n');
+        const messages = [{ role: 'system', content: systemPrompt(true) + '\n\n' + CHECK_PROMPT },
+          { role: 'user', content: [{ type: 'text', text: 'Der Nutzer hat gesagt: „' + askText + '“\n\n' +
+            (said ? 'Deine Antwort bis hierher:\n' + said + '\n\n' : '') +
+            'Von der App nachgemessen:\n' + shot.facts + (shot.doubts.length ? '\nAuffällig: ' + shot.doubts.join(', ') + ' – prüf, ob das so gewollt ist.' : '') +
+            '\n\nPRÜFE JETZT NUR DIESE EINE ZEILE (noch nicht an der Tafel' + (deep ? ', im Bild schon zu sehen' : '; ein Bild gibt es nicht – nutze die Messungen') + ') und antworte mit OK oder mit dieser einen Zeile verbessert:\n' + cur.map(lineOf).join('\n') },
+          ...(deep ? [{ type: 'image_url', image_url: { url: shot.img } }] : [])] }];
+        let ans = '';
+        const stop = setTimeout(() => ac.abort(), deep ? 120000 : 20000);
+        try {
+          for await (const ch of Providers.server({ model: deep ? getModel(state.model) : checkModel(), messages, signal: ac.signal, hyper: !deep, long: deep })) { if (t !== run) return cur; ans += ch; }
+        } catch (e) { if (t === run) console.warn('Prüfen', e.message); return cur; }
+        finally { clearTimeout(stop); }
+        ans = stripThink(ans).trim();
+        console.info('Tafel-Prüfung', r + 1, ans.slice(0, 300));
+        if (!ans || /^\W*(ok|passt)\b/i.test(ans)) return cur;
+        let fixed = parseFix(ans);
+        // Genau EINE Zeile zurück. Schreibt das Modell die ganze Antwort ab, nimm die Zeile an derselben Stelle.
+        if (fixed.length > 1) {
+          const pos = turnLines.slice(0, idx).filter(isShape).length;
+          fixed = fixed.length > pos && fixed.length >= turnLines.filter(isShape).length ? [fixed[pos]] : [];
+        }
+        let f = fixed[0];
+        const num = (x) => parseInt(x.arg, 10);
+        // Die Prüfung spricht die neue Zeichnung manchmal mit ihrer Nummer an („ändere: 3 | zeichne: …“, „bewege: 3 | um 20 0“)
+        if (f && c.cmd === 'zeichne' && f.cmd !== 'zeichne' && num(f) === shot.self) {
+          const rest = f.arg.slice(f.arg.indexOf('|') + 1).trim(), mv = rest.match(/um\s*:?\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);
+          if (f.cmd === 'ändere' && /^(zeichne|zeichnung|svg|frei)\s*:/i.test(rest)) f = { cmd: 'zeichne', word: 'zeichne', arg: rest.replace(/^\w+\s*:\s*/, '') };
+          else if (f.cmd === 'bewege' && mv) f = { cmd: 'zeichne', word: 'zeichne', arg: '<g transform="translate(' + mv[1] + ',' + mv[2] + ')">' + cur[0].arg + '</g>' };
+        }
+        if (!f || f.cmd !== c.cmd || (c.cmd !== 'zeichne' && num(f) !== num(c)) || lineOf(f) === lineOf(cur[0])) return cur;
+        cur = [f];
+        c._fixed = cur;
+      }
+      return cur;
+    } finally { checkCtls = checkCtls.filter(x => x !== ac); }
   }
   async function pump(t) {
     if (pumpRun === t) return;
     pumpRun = t;
     while (t === run && queue.length) {
       const c = queue.shift();
-      try { await exec(c, t); } catch (e) { console.warn('Tafel', e); }
+      let todo = [c];
+      if (c._check) { todo = await waitCheck(c, t); if (t !== run) break; }
+      c._done = true;
+      for (const x of todo) { if (t !== run) break; try { await exec(x, t); } catch (e) { console.warn('Tafel', e); } }
     }
     if (pumpRun === t) pumpRun = -1;
     if (t === run && streamDone && !queue.length) finish(t);
+  }
+  // Wartet auf die Prüfung einer Zeichnung. Dauert es und redet Blob gerade nicht, sagt er kurz Bescheid.
+  async function waitCheck(c, t) {
+    let hinted = false, was = null;
+    const tick = setInterval(() => {
+      if (t !== run || hinted || speakingNow) return;
+      hinted = true; was = [bubble.textContent, bubble.className];
+      talkText('Ich prüfe kurz, ob meine Zeichnung passt …', 'hint');
+      waiting = true; mood();
+    }, 1500);
+    try { return await c._check; }
+    finally {
+      clearInterval(tick);
+      if (hinted && t === run) {
+        if (/prüfe kurz/.test(bubble.textContent)) { bubble.textContent = was[0]; bubble.className = was[1]; }
+        waiting = false; mood();
+      }
+    }
   }
   async function finish(t) {
     await speech;
@@ -5698,7 +5862,8 @@ Achtung: Bei Kreisen und runden Formen liegen die Kästen-Ecken außerhalb der L
   function abort() {
     clearShow();
     run++;
-    queue = []; streamDone = true; waiting = false; speech = Promise.resolve(); held = null; svgBuf = null;
+    queue = []; streamDone = true; waiting = false; speech = Promise.resolve(); svgBuf = null;
+    turnLines = []; lastCheck = Promise.resolve(); checkCtls.forEach(x => { try { x.abort(); } catch (_) {} }); checkCtls = [];
     if (ctrl) { try { ctrl.abort(); } catch (_) {} ctrl = null; }
     Speaker.stop();
     speakingNow = false; drawingNow = 0;
@@ -5710,7 +5875,6 @@ Achtung: Bei Kreisen und runden Formen liegen die Kästen-Ecken außerhalb der L
     if (!text) return;
     stopHearing();
     abort();
-    held = null; svgBuf = null;
     askText = text; turnStart = log.length;
     const t = run;
     if (models.status === 'loading') { talkText('Einen Moment, ich verbinde mich noch …', 'hint'); await modelsReady; if (t !== run) return; }
@@ -5734,13 +5898,24 @@ Achtung: Bei Kreisen und runden Formen liegen die Kästen-Ecken außerhalb der L
       // Zeichnen braucht manchmal langes Nachdenken: mehr Platz geben – und kommt trotzdem nichts heraus, einmal ohne Nachdenken
       for (let attempt = 0; attempt < 2; attempt++) {
         // Bei gering/normal kommt der Entwurf schnell (ohne langes Nachdenken) – gründlich wird danach beim Prüfen nachgedacht
-        const deep = state.effort === 'hoch' || state.effort === 'ultra' || checkRounds() === 0;
-        for await (const chunk of Providers.server({ model: getModel(state.model), messages, signal: ctrl.signal, hyper: state.hyper || attempt > 0 || !deep, long: true })) {
-          if (t !== run) return;
-          acc += chunk;
-          const clean = stripThink(acc);
-          let nl;
-          while ((nl = clean.indexOf('\n', done)) >= 0) { addLine(clean.slice(done, nl), t); done = nl + 1; }
+        const deep = state.effort === 'hoch' || state.effort === 'ultra';
+        // An der Tafel zeichnet „Blob Schnell“ zu ungenau – dort übernimmt das große Modell (ohne langes Nachdenken genauso flott).
+        // Ist es überlastet, springt das gewählte Modell ein.
+        const mains = [...new Set([boardModel(), getModel(state.model)])];
+        for (let k = 0; k < mains.length; k++) {
+          try {
+            for await (const chunk of Providers.server({ model: mains[k], messages, signal: ctrl.signal, hyper: state.hyper || attempt > 0 || !deep, long: true })) {
+              if (t !== run) return;
+              acc += chunk;
+              const clean = stripThink(acc);
+              let nl;
+              while ((nl = clean.indexOf('\n', done)) >= 0) { addLine(clean.slice(done, nl), t); done = nl + 1; }
+            }
+            break;
+          } catch (e) {
+            if (t !== run || e.name === 'AbortError' || acc || k === mains.length - 1) throw e;
+            console.info('Tafel: ' + mains[k].name + ' geht gerade nicht – nehme ' + mains[k + 1].name);
+          }
         }
         if (stripThink(acc).trim() || state.hyper || !deep) break;
         console.info('Tafel: keine Antwort nach dem Nachdenken – nochmal ohne');
@@ -5750,18 +5925,11 @@ Achtung: Bei Kreisen und runden Formen liegen die Kästen-Ecken außerhalb der L
       const clean = stripThink(acc);
       if (done < clean.length) addLine(clean.slice(done), t);
       flushSvg(t);
-      let said = clean.trim();
-      if (held) {
-        // Erst nachsehen, ob die Zeichnung stimmt – dann malen
-        const before = held, bubbleWas = bubble.textContent, bubbleCls = bubble.className; held = null;
-        const lines = await checkDrawing(before, t);
-        if (t !== run) return;
-        if (/prüfe kurz|noch einmal genau/.test(bubble.textContent)) { bubble.textContent = bubbleWas; bubble.className = bubbleCls; }
-        if (lines !== before) said = said.split('\n').filter(l => !isShape(parseLine(l)) && !l.trim().startsWith('<')).join('\n') + '\n' + lines.filter(isShape).map(lineOf).join('\n');
-        if (waiting) { waiting = false; mood(); }
-        queue.push(...lines);
-      }
-      hist.push({ role: 'assistant', content: said || 'sag: …' });
+      // Was Blob gesagt hat, kommt ins Gedächtnis – Zeichnungen in der geprüften Fassung, sobald alle Prüfungen fertig sind
+      const mine = turnLines.slice(), entry = { role: 'assistant', content: clean.trim() || 'sag: …' };
+      hist.push(entry);
+      const checks = mine.filter(x => x._check).map(x => x._check);
+      if (checks.length) Promise.all(checks).then(() => { entry.content = mine.flatMap(x => x._fixed || [x]).map(lineOf).join('\n') || entry.content; }).catch(() => {});
     } catch (e) {
       if (t !== run || e.name === 'AbortError') return;
       hist.pop();
