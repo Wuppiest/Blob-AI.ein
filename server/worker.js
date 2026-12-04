@@ -93,6 +93,7 @@ const LIMITS = {
   maxChars: 100000,    // Gesamtlänge des Verlaufs in Zeichen
   maxTokens: 8192,     // maximale Länge einer Antwort (inkl. "Nachdenken")
   hyperMaxTokens: 2048, // Hyperspeed: kürzere Obergrenze
+  longMaxTokens: 16384, // Tafel: Zeichnungen ausrechnen braucht mehr Platz zum Nachdenken
   maxImages: 4,         // Bilder pro Nachricht
   maxImageChars: 2000000, // max. Größe eines Bildes (base64-Zeichen, ca. 1,5 MB)
 };
@@ -190,7 +191,7 @@ async function handleChat(request, env, cors) {
       model: model.model,
       messages,
       stream: true,
-      max_tokens: hyper ? LIMITS.hyperMaxTokens : LIMITS.maxTokens,
+      max_tokens: hyper ? LIMITS.hyperMaxTokens : body.long === true ? LIMITS.longMaxTokens : LIMITS.maxTokens,
       ...(model.params || {}),
       ...extras,
     }),
@@ -495,9 +496,10 @@ async function generateImage(env, prompt, width, height, timeout = 60000, image 
 
 // Bildqualität je nach Aufwand in der App: gering = schnell, hoch = dauert länger, sieht besser aus
 const QUALITY = {
-  fast:   { area: 589824,  steps: 8,  editArea: 589824,  editFirst: EDIT_FIRST,                              editSteps: 0, timeout: 60000,  words: 70 },
-  normal: { area: 1048576, steps: 0,  editArea: 1048576, editFirst: EDIT_FIRST,                              editSteps: 0, timeout: 100000, words: 90 },
-  high:   { area: 1048576, steps: 50, editArea: 1048576, editFirst: '@cf/black-forest-labs/flux-2-klein-9b', editSteps: 0, timeout: 170000, words: 130 },
+  // checks: wie oft Blob Vision das fertige Bild anschaut und es bei Fehlern mit besserer Beschreibung neu malt (budget = Zeit dafür)
+  fast:   { area: 589824,  steps: 8,  editArea: 589824,  editFirst: EDIT_FIRST,                              editSteps: 0, timeout: 60000,  words: 70,  checks: 0, budget: 0 },
+  normal: { area: 1048576, steps: 0,  editArea: 1048576, editFirst: EDIT_FIRST,                              editSteps: 0, timeout: 100000, words: 90,  checks: 1, budget: 70000 },
+  high:   { area: 1048576, steps: 50, editArea: 1048576, editFirst: '@cf/black-forest-labs/flux-2-klein-9b', editSteps: 0, timeout: 170000, words: 130, checks: 2, budget: 150000 },
 };
 
 async function handleImage(request, env, cors) {
@@ -564,13 +566,74 @@ async function runImage(env, body) {
     console.log('Bild-Fehler', res.status, detail.slice(0, 500));
     return fail(res.status === 202 ? 504 : res.status, friendlyError(res.status));
   }
+  const got = await readImage(res);
+  if (got.filtered) return fail(422, 'Dieses Bild kann ich leider nicht erstellen. Versuch eine andere Beschreibung.');
+  if (!got.b64) return fail(502, 'Der Bild-Anbieter hat kein Bild geliefert.');
+  let b64 = got.b64, note = res.usedSteps ? res.usedSteps + ' Schritte' : (res.rejected || '');
+  // Qualität: Blob Vision schaut sich das Bild an. Passt es nicht zur Bitte oder hat es Fehler, wird mit besserer Beschreibung neu gemalt
+  if (q.checks && outMode === 'new') {
+    const until = Date.now() + q.budget;
+    let best = null, cur = b64, curPrompt = prompt;
+    for (let k = 0; k <= q.checks; k++) {
+      const v = await judgeImage(env, cur, text, curPrompt);
+      if (!v) { if (!best) best = { b64: cur, score: 0, prompt: curPrompt }; break; }
+      if (!best || v.score > best.score) best = { b64: cur, score: v.score, prompt: curPrompt };
+      console.log('Bild-Prüfung', k + 1, v.score, v.problems || '');
+      if (v.score >= 8 || k === q.checks || !v.prompt || Date.now() > until - 25000) break;
+      curPrompt = v.prompt.slice(0, 2000);
+      try {
+        const r2 = await generateImage(env, curPrompt, width, height, Math.min(q.timeout, Math.max(20000, until - Date.now())), null, q.steps);
+        const g2 = r2.ok && r2.status !== 202 ? await readImage(r2) : {};
+        if (!g2.b64) break;
+        cur = g2.b64;
+      } catch (_) { break; }
+    }
+    if (best) { b64 = best.b64; prompt = best.prompt; note = (note ? note + ' · ' : '') + 'geprüft ' + best.score + '/10'; }
+  }
+  return { status: 200, data: { image: b64 }, meta: { ...meta(), edit: note } };
+}
+async function readImage(res) {
   let j = null;
   try { j = await res.json(); } catch (_) {}
   const a = j?.artifacts?.[0] || j?.data?.[0] || j;
-  if (a?.finishReason === 'CONTENT_FILTERED' || a?.finish_reason === 'CONTENT_FILTERED') return fail(422, 'Dieses Bild kann ich leider nicht erstellen. Versuch eine andere Beschreibung.');
+  if (a?.finishReason === 'CONTENT_FILTERED' || a?.finish_reason === 'CONTENT_FILTERED') return { filtered: true };
   const b64 = a?.base64 || a?.b64_json || a?.image || j?.image;
-  if (!b64 || typeof b64 !== 'string') return fail(502, 'Der Bild-Anbieter hat kein Bild geliefert.');
-  return { status: 200, data: { image: b64 }, meta: { ...meta(), edit: res.usedSteps ? res.usedSteps + ' Schritte' : (res.rejected || '') } };
+  return { b64: typeof b64 === 'string' && b64 ? b64 : null };
+}
+// Blob Vision bewertet ein fertiges Bild: passt es zur Bitte, ist es sauber? Liefert Punkte und eine bessere Beschreibung
+async function judgeImage(env, b64, request, prompt) {
+  const vis = MODELS.find(m => m.vision && PROVIDERS[m.provider] && env[PROVIDERS[m.provider].key]);
+  if (!vis || !b64) return null;
+  const provider = PROVIDERS[vis.provider];
+  const mime = b64.startsWith('iVBOR') ? 'image/png' : b64.startsWith('UklG') ? 'image/webp' : 'image/jpeg';
+  const system = [
+    'You are a strict art director checking an AI-generated image before it is shown to a student.',
+    'Compare the image with the request. Check: everything requested is there and correct (subjects, count, colours, positions, style, text spelled exactly),',
+    'nothing unwanted, anatomy and hands correct, no garbled text, no broken or melted objects, good composition and detail.',
+    'Score 1-10 (10 = perfect match and quality, 8 = good enough to show).',
+    'If the score is below 8, write an improved English prompt for the same image model that fixes the problems (keep everything that was right; at most 130 words).',
+    'Answer ONLY with JSON: {"score": n, "problems": "short", "prompt": "improved prompt or empty"}',
+  ].join('\n');
+  try {
+    const res = await fetch(provider.url, {
+      method: 'POST', signal: AbortSignal.timeout(30000),
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + env[provider.key] },
+      body: JSON.stringify({
+        model: vis.model, stream: false, max_tokens: 500, temperature: 0.2,
+        messages: [{ role: 'system', content: '/no_think\n' + system },
+          { role: 'user', content: [{ type: 'text', text: 'Request (any language): ' + request + '\nPrompt that was used: ' + prompt }, { type: 'image_url', image_url: { url: 'data:' + mime + ';base64,' + b64 } }] }],
+        chat_template_kwargs: { enable_thinking: false, thinking: false },
+      }),
+    });
+    if (!res.ok) { console.log('Bild-Prüfung Fehler', res.status, (await res.text().catch(() => '')).slice(0, 200)); return null; }
+    const j = await res.json();
+    const out = String(j.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '');
+    const m = out.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    const v = JSON.parse(m[0]);
+    const score = Math.max(0, Math.min(10, Number(v.score) || 0));
+    return { score, problems: String(v.problems || '').slice(0, 300), prompt: String(v.prompt || '').trim() };
+  } catch (e) { console.log('Bild-Prüfung', e && e.message); return null; }
 }
 
 /* ---------------- Bild-Aufträge im Hintergrund ----------------
