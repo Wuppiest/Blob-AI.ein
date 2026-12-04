@@ -93,10 +93,13 @@ Tippe im Eingabefeld auf **Bild** (oder links auf **Bilder**) und beschreibe, wa
 - **Stil:** Der Server wählt automatisch den passenden Bildstil, z. B. Foto, Comic, Anime, Skizze, Aquarell, 3D, Logo, Poster oder Schaubild.
 
 ## Tafel
-- **Blob erklärt an der Tafel:** Bei Rechenwegen und Schritt-für-Schritt-Erklärungen schreibt Blob von selbst an eine Kreidetafel. Jeder Schritt hat eine Überschrift, Formeln werden schön gesetzt, und das Ergebnis steht in einem gelben Kasten. Mit dem Schalter **Tafel** im Eingabefeld (oder links unter **Tafel**) antwortet er immer so.
-- **Groß ansehen:** Der Knopf **Groß** öffnet die Tafel im Vollbild. Dort gehst du mit **Weiter** und **Zurück** Schritt für Schritt durch (am Computer auch mit den Pfeiltasten). **Vorlesen** liest jeden Schritt vor. Mit der Kreide (weiß, gelb, grün) kannst du etwas markieren, der Schwamm wischt es weg.
-- **Selbst an die Tafel schreiben:** Bei eingeschalteter Tafel öffnet der Stift neben dem Schalter eine leere Tafel. Schreib deine Aufgabe mit dem Finger an und tippe auf **An Blob schicken**. Blob Vision liest sie und erklärt sie dir an der Tafel.
-- **Technik:** Blob schreibt die Tafel in seine Antwort als `[[tafel: Titel]] … [[/tafel]]`, die App zeichnet daraus die Tafel. Beim Kopieren wird daraus normaler Text.
+Die Tafel ist ein eigener Bildschirm: Tippe im Eingabefeld auf **Tafel** oder links auf **Tafel**. Links ist die Kreidetafel, rechts steht Blob (auf dem Handy unten rechts), unten ist die Eingabeleiste.
+- **Blob erklärt live:** Sag oder schreib z. B. „Schreib mir einen Bruch“. Blob spricht und schreibt bzw. zeichnet gleichzeitig: Überschriften, Text, Formeln, Brüche als Pizza oder Balken, Zahlenstrahl, Skizzen mit Linien, Pfeilen und Formen. Er kringelt Wichtiges ein. Was er sagt, steht in seiner Sprechblase.
+- **Selbst lösen und prüfen lassen:** Lass dir eine Aufgabe geben („Gib mir eine Aufgabe zu Brüchen“), schreib deine Lösung mit der Kreide an die Tafel und tippe auf den **Haken** unten links. Blob schaut sich das Tafelbild an und sagt dir, ob es stimmt.
+- **Reden:** Das Mikrofon nimmt einen Satz auf. Der Wellen-Knopf schaltet das **Gespräch** ein: Blob hört dann nach jeder Antwort wieder zu. Blob antippen unterbricht ihn.
+- **Kreide:** Weiß, gelb und grün zum Schreiben, der Schwamm radiert, der Mülleimer wischt die ganze Tafel. Mit zwei Fingern scrollst du, während die Kreide aktiv ist. Ist keine Kreide ausgewählt, scrollst du ganz normal.
+- **Ton:** Der Lautsprecher oben schaltet Blobs Stimme aus und an.
+- **Technik:** Blob antwortet an der Tafel mit kurzen Zeilen-Befehlen (`sag:`, `text:`, `formel:`, `kreis: 3/4`, `zahlenstrahl: 0 2 | 3/4`, `skizze: …`, `markiere: …`, `richtig:`/`falsch:`, `wisch`). Die App zeichnet jede Zeile, sobald sie ankommt. Beim Prüfen schickt die App ein Bild der Tafel mit, dann antwortet automatisch Blob Vision.
 
 ## Sprache
 - **Diktieren:** Das Mikrofon im Eingabefeld schreibt mit, was du sagst. Du kannst den Text danach noch ändern und dann senden.

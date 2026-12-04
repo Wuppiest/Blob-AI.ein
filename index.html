@@ -750,6 +750,81 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 @keyframes dustPuff{0%{opacity:0;transform:translate(0,0)}30%{opacity:.8}100%{opacity:0;transform:translate(-4px,7px)}}
 .blob[data-state="teaching"] .b-gaze{transform:translate(4px,3px)}
 .blob[data-state="teaching"] .b-move{animation:blobBob 1.2s ease-in-out infinite}
+
+/* ============ Tafel-Bildschirm: Blob schreibt und zeichnet live ============ */
+.tafel{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;gap:10px;background:var(--bg);
+  padding:calc(var(--safe-t) + 8px) 12px calc(var(--safe-b) + 10px);opacity:0;transition:opacity .25s}
+.tafel[hidden]{display:none}
+.app.board-on .tafel{opacity:1}
+.app.board-on .blob{z-index:55}
+.app.board-on .blob-bubble{display:none}
+.tf-top{display:flex;align-items:center;gap:8px;min-height:44px}
+.tf-title{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;margin-right:auto;white-space:nowrap}
+.tf-title svg{color:var(--accent)}
+.tf-tools{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--border)}
+.tf-body{position:relative;flex:1;min-height:0;display:flex;gap:12px}
+.tf-board{position:relative;flex:1;min-width:0;border-radius:18px;overflow:hidden;border:1px solid #2c3a35;
+  background:radial-gradient(120% 90% at 15% 0%,rgba(255,255,255,.05),transparent 60%),radial-gradient(90% 80% at 100% 100%,rgba(0,0,0,.28),transparent 60%),#1b2723;
+  box-shadow:inset 0 0 70px rgba(0,0,0,.35)}
+.tf-scroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.tf-inner{position:relative;min-height:100%}
+.tf-items{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:26px 30px 48vh;color:#f2f0e8}
+.tf-canvas{position:absolute;left:0;top:0;touch-action:none;pointer-events:none}
+.tafel.pen-on .tf-canvas{pointer-events:auto;cursor:crosshair}
+.tf-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px 30px 120px;color:rgba(242,240,232,.3);font:600 27px/1.35 "BlobChalk",var(--font);pointer-events:none;transition:opacity .3s}
+.tf-side{width:220px;flex:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;padding-bottom:4px}
+.blob-slot-board{width:160px;height:160px;flex:none}
+.tf-bubble{position:relative;max-width:100%;max-height:45vh;overflow:auto;background:var(--surface-2);border:1px solid var(--border-2);border-radius:16px;
+  padding:10px 14px;font-size:14.5px;line-height:1.45;color:var(--text);opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
+.tf-bubble.show{opacity:1;transform:none}
+.tf-bubble.hint{color:var(--text-2)}
+.tf-bubble.err{color:var(--danger)}
+.tf-bar{display:flex;align-items:center;gap:4px;width:100%;max-width:920px;margin:0 auto;padding:5px 5px 5px 6px;border-radius:999px;background:var(--surface);border:1px solid var(--border-2)}
+.tf-bar input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:16px;padding:8px 6px}
+.tf-bar input::placeholder{color:var(--text-3)}
+.tf-bar .icon-btn.on{color:var(--accent);background:var(--accent-soft)}
+.tf-bar .icon-btn.rec{box-shadow:0 0 0 calc(var(--lvl,0) * 10px) rgba(242,102,92,.25)}
+.tf-bar .send-btn{width:38px;height:38px}
+
+/* Was Blob an die Tafel schreibt */
+.tf-item{position:relative;max-width:100%;font:600 27px/1.3 "BlobChalk",var(--font);color:inherit;overflow-wrap:anywhere}
+.tf-item .katex{color:inherit;font-size:.92em}
+.tf-h{font-size:38px;line-height:1.15;padding-bottom:6px}
+.tf-h svg{position:absolute;left:0;bottom:-2px;width:100%;height:10px;overflow:visible}
+.tf-formel{align-self:center;font-size:30px;padding:4px 0}
+.tf-formel .katex{font-size:1.3em}
+.tf-aufgabe{border:2px dashed currentColor;border-radius:16px 13px 17px 12px;padding:10px 18px 12px}
+.tf-aufgabe b{display:block;font-size:19px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin-bottom:2px}
+.tf-fig{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.tf-fig svg{display:block;overflow:visible;height:auto}
+.tf-lbl{font-size:32px}
+.tf-lbl .katex{font-size:1.2em}
+.tf-sk{width:min(580px,100%)}
+.tf-sk svg{display:block;width:100%;height:auto;overflow:visible}
+.tf-res{display:flex;align-items:center;gap:12px}
+.tf-res svg{width:44px;height:44px;flex:none;overflow:visible}
+.tf-mark{position:absolute;pointer-events:none;overflow:visible}
+.tf-write{animation:tfWrite var(--d,900ms) linear both}
+@keyframes tfWrite{from{clip-path:inset(-15% 100% -25% -3%)}to{clip-path:inset(-15% -3% -25% -3%)}}
+.tf-draw{stroke-dasharray:1 1;stroke-dashoffset:1;animation:tfDraw var(--d,600ms) ease-in-out var(--w,0ms) forwards}
+@keyframes tfDraw{to{stroke-dashoffset:0}}
+.tf-fade{opacity:0;animation:tfFade .35s ease var(--w,0ms) forwards}
+@keyframes tfFade{to{opacity:1}}
+.tf-items.wipe > *{animation:tfWipe .45s ease forwards}
+@keyframes tfWipe{to{opacity:0;filter:blur(6px);transform:translateX(-14px)}}
+
+@media (max-width:760px),(max-aspect-ratio:1/1){
+  .tf-side{position:absolute;left:10px;right:10px;bottom:10px;width:auto;flex-direction:row;align-items:flex-end;justify-content:flex-end;gap:8px;padding:0;pointer-events:none}
+  .blob-slot-board{width:80px;height:80px}
+  .tf-bubble{pointer-events:auto;max-height:26vh;font-size:14px;margin-bottom:8px}
+  .tf-items{padding:20px 18px 48vh;gap:14px}
+  .tf-item{font-size:24px}
+  .tf-h{font-size:31px}
+  .tf-formel{font-size:26px}
+  .tf-lbl{font-size:28px}
+  .tf-empty{font-size:23px}
+  .tf-top .tf-title span{display:none}
+}
 </style>
 </head>
 <body>
@@ -783,6 +858,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
     <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M9 20h11M4.6 15.4l9.9-9.9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11.6 18.4a2 2 0 0 1-1.4.6H7.4a2 2 0 0 1-1.4-.6l-1.4-1.4a2 2 0 0 1 0-2.8zM9 11l5 5"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
     <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 2 2"/></symbol>
     <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20.5 11.5-8.3 8.3a5 5 0 0 1-7-7l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
@@ -934,6 +1010,39 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <div class="thread" id="thread" hidden></div>
     </section>
 
+    <!-- Tafel: eigener Bildschirm, Blob schreibt und zeichnet live -->
+    <div class="tafel" id="tafel" hidden>
+      <div class="tf-top">
+        <div class="tf-title"><svg class="i"><use href="#i-board"/></svg><span>Tafel</span></div>
+        <div class="tf-tools" role="toolbar" aria-label="Kreide">
+          <button type="button" class="bv-pen" data-tpen="white" title="Weiße Kreide" aria-label="Weiße Kreide" style="color:#f2f0e8"><i style="background:#f2f0e8"></i></button>
+          <button type="button" class="bv-pen" data-tpen="yellow" title="Gelbe Kreide" aria-label="Gelbe Kreide" style="color:#f3d77a"><i style="background:#f3d77a"></i></button>
+          <button type="button" class="bv-pen" data-tpen="teal" title="Grüne Kreide" aria-label="Grüne Kreide" style="color:#3ccfb0"><i style="background:#3ccfb0"></i></button>
+          <button type="button" class="bv-pen" data-tpen="erase" title="Schwamm" aria-label="Schwamm"><svg class="i"><use href="#i-eraser"/></svg></button>
+          <button type="button" class="bv-pen" id="tfWipe" title="Tafel wischen" aria-label="Tafel wischen"><svg class="i"><use href="#i-trash"/></svg></button>
+        </div>
+        <button type="button" class="icon-btn" id="tfSound" title="Blob spricht" aria-label="Ton aus"><svg class="i"><use href="#i-speaker"/></svg></button>
+        <button type="button" class="icon-btn" id="tfClose" title="Tafel schließen" aria-label="Tafel schließen"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="tf-body">
+        <div class="tf-board">
+          <div class="tf-scroll" id="tfScroll"><div class="tf-inner" id="tfInner"><div class="tf-items" id="tfItems"></div><canvas class="tf-canvas" id="tfCanvas"></canvas></div></div>
+          <div class="tf-empty" id="tfEmpty">Sag Blob, was er an die Tafel schreiben soll –<br>oder schreib selbst mit der Kreide.</div>
+        </div>
+        <div class="tf-side">
+          <div class="tf-bubble" id="tfBubble" aria-live="polite"></div>
+          <div class="blob-slot-board" id="blobSlotBoard"></div>
+        </div>
+      </div>
+      <form class="tf-bar" id="tfForm" autocomplete="off">
+        <button type="button" class="icon-btn" id="tfCheck" title="Blob prüfen lassen, was du geschrieben hast" aria-label="Meine Lösung prüfen"><svg class="i"><use href="#i-check"/></svg></button>
+        <input id="tfInput" type="text" enterkeyhint="send" placeholder="z. B. „Schreib mir einen Bruch“" aria-label="Was soll Blob an die Tafel schreiben?">
+        <button type="button" class="icon-btn" id="tfMic" title="Sprechen" aria-label="Sprechen"><svg class="i"><use href="#i-mic"/></svg></button>
+        <button type="button" class="icon-btn" id="tfTalk" title="Gespräch: Blob hört nach jeder Antwort wieder zu" aria-label="Gespräch an" aria-pressed="false"><svg class="i"><use href="#i-wave"/></svg></button>
+        <button type="submit" class="send-btn" id="tfSend" aria-label="Senden"><svg class="i"><use href="#i-up"/></svg></button>
+      </form>
+    </div>
+
     <div class="voice" id="voice" hidden>
       <div class="voice-top">
         <span class="vt-title"><svg class="i"><use href="#i-wave"/></svg>Sprachchat<span class="vt-model" id="voiceModel"></span></span>
@@ -961,8 +1070,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
           <button type="button" class="icon-btn" id="attachBtn" title="Bilder hinzufügen" aria-label="Bild hinzufügen"><svg class="i"><use href="#i-plus"/></svg></button>
           <button type="button" class="chip" id="imgChip" title="Bild erstellen" aria-pressed="false"><svg class="i"><use href="#i-image"/></svg><span class="chip-label">Bild</span></button>
           <button type="button" class="chip aspect-chip" id="aspectChip" title="Bildformat ändern" hidden></button>
-          <button type="button" class="chip" id="boardChip" title="Tafel: Blob erklärt Schritt für Schritt" aria-pressed="false"><svg class="i"><use href="#i-board"/></svg><span class="chip-label">Tafel</span></button>
-          <button type="button" class="icon-btn" id="drawBtn" title="Selbst an die Tafel schreiben" aria-label="Selbst an die Tafel schreiben" hidden><svg class="i"><use href="#i-pencil"/></svg></button>
+          <button type="button" class="chip" id="boardChip" title="Tafel öffnen: Blob schreibt, zeichnet und erklärt live"><svg class="i"><use href="#i-board"/></svg><span class="chip-label">Tafel</span></button>
           <button type="button" class="chip" id="learnChip" title="Lernmodus (bald)"><svg class="i"><use href="#i-book"/></svg><span class="chip-label">Lernen</span></button>
           <div class="spacer"></div>
           <button type="button" class="icon-btn" id="micBtn" title="Diktieren" aria-label="Diktieren"><svg class="i"><use href="#i-mic"/></svg></button>
@@ -1078,7 +1186,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.6.0',
+  version: '0.7.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -1137,15 +1245,8 @@ function contextPrompt() {
       tools.map(t => '- ' + t).join('\n') +
       (models.image ? '\nSag nie, dass du keine Bilder malen oder bearbeiten kannst. Schreib zu einem Bild höchstens einen kurzen Satz und beschreibe es nicht vorab ausführlich.' : ''));
   }
-  lines.push(BOARD_PROMPT + (state.boardMode
-    ? '\nDer Nutzer hat die TAFEL eingeschaltet: Antworte jetzt immer mit genau einer Tafel – auch bei kurzen Fragen (dann mit wenigen Schritten). Vor der Tafel höchstens ein kurzer Satz, danach nichts mehr.'
-    : '\nBenutze die Tafel von selbst, wenn ein Rechenweg oder eine Schritt-für-Schritt-Erklärung hilft (z. B. Mathe, Physik, Chemie, Grammatikregeln, Abläufe) – nicht bei kurzen Antworten, Smalltalk oder Texten.'));
   return lines.length ? '\n\n' + lines.join('\n\n') : '';
 }
-const BOARD_PROMPT = 'Tafel: Du kannst wie ein guter Lehrer an eine Tafel schreiben. Sie wird schön als Kreidetafel angezeigt, Schritt für Schritt. Format (genau so):\n' +
-  '[[tafel: kurzer Titel]]\n## Überschrift von Schritt 1\nInhalt\n## Überschrift von Schritt 2\nInhalt\n!! Ergebnis in einer Zeile\n[[/tafel]]\n' +
-  'Regeln: 2–7 Schritte. Pro Schritt eine kurze Überschrift (2–5 Wörter) und höchstens 3–4 kurze Zeilen – knapp wie an einer echten Tafel, Stichpunkte statt langer Sätze. ' +
-  'Rechnungen und Formeln immer in LaTeX ($…$ oder $$…$$), Umformungen Zeile für Zeile. Das Endergebnis mit !! markieren (nur wenn es eins gibt). Keine Tabellen und keine Code-Blöcke an der Tafel.';
 
 // Befehle in Antworten: [[bild: …]], [[bild-ändern: …]], [[merken: …]], [[vergessen: …]]
 const TAG_RE = /\[\[\s*(bild-ändern|bild-aendern|bild-bearbeiten|bild|merken|vergessen)(?:\s+(\d{1,2}:\d{1,2}))?\s*:\s*([\s\S]*?)\]\]/gi;
@@ -1339,7 +1440,7 @@ function loadKatex() {
   document.head.appendChild(css);
   const js = document.createElement('script');
   js.src = KATEX_URL + 'katex.min.js';
-  js.onload = () => { katexState = 'ready'; mathCache.clear(); rerenderMessages(); };
+  js.onload = () => { katexState = 'ready'; mathCache.clear(); rerenderMessages(); window.dispatchEvent(new Event('katex-ready')); };
   js.onerror = () => { katexState = 'failed'; };
   document.head.appendChild(js);
 }
@@ -1527,7 +1628,6 @@ const state = {
   effort: getEffort(stored.effort).id,
   hyper: !!stored.hyper,
   imageMode: false,
-  boardMode: false, // Tafel: Blob erklärt immer Schritt für Schritt an der Tafel
   voice: false, // Sprachchat aktiv
   memory: Array.isArray(stored.memory) ? stored.memory : [],
   aspect: stored.aspect || '1:1',
@@ -1646,8 +1746,8 @@ $('#history').addEventListener('keydown', (e) => {
 $('#searchInput').addEventListener('input', (e) => { state.query = e.target.value; renderHistory(); });
 
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
-  if (b.dataset.tool === 'chat') { newChat(); setImageMode(false); setBoardMode(false); return; }
-  if (b.dataset.tool === 'board') { newChat(); setBoardMode(true); return; }
+  if (b.dataset.tool === 'chat') { newChat(); setImageMode(false); return; }
+  if (b.dataset.tool === 'board') { Tafel.open(); return; }
   if (b.dataset.tool === 'images') { newChat(); setImageMode(true); return; }
   if (b.dataset.tool === 'voice') { if (isMobile()) app.classList.remove('sb-open'); Voice.open(); return; }
   soon(b.textContent.replace('Bald', '').trim());
@@ -1851,7 +1951,7 @@ const Blob = (() => {
     const free = (main.clientWidth - 780) / 2;
     app.classList.toggle('blob-compact', free < 110);
     app.classList.toggle('blob-in-chat', inChat);
-    const slot = app.classList.contains('voice-on') ? $('#blobSlotVoice') : !inChat ? $('#blobSlotCenter')
+    const slot = app.classList.contains('board-on') ? $('#blobSlotBoard') : app.classList.contains('voice-on') ? $('#blobSlotVoice') : !inChat ? $('#blobSlotCenter')
       : app.classList.contains('blob-compact') ? $('#blobSlotTop') : $('#blobSlotCorner');
     if (slot.id === 'blobSlotTop') fitTopSlot(slot);
     const mr = main.getBoundingClientRect(), r = slot.getBoundingClientRect();
@@ -1886,7 +1986,7 @@ const Blob = (() => {
     () => 'Ich kann auch malen! Tipp auf „Bild“ und beschreib, was du sehen willst – oder schreib einfach „Mal mir ein Bild von …“.',
     () => 'Ich merke mir, was du mir über dich erzählst – z. B. deine Klasse oder Fächer. Was ich weiß, siehst du in den Einstellungen.',
     () => 'Ich kann Bilder auch bearbeiten: Schick mir ein Foto oder sag nach einem Bild einfach „mach den Himmel rot“.',
-    () => 'Rechenwege erkläre ich dir an der Tafel – Schritt für Schritt. Tipp unten auf „Tafel“, oder schreib selbst eine Aufgabe an.',
+    () => 'Tipp unten auf „Tafel“: Dann schreibe und zeichne ich live und erkläre dir alles – und du kannst selbst Aufgaben an die Tafel schreiben.',
     () => 'Hihi, das kitzelt!',
   ];
   function positionBubble() {
@@ -1922,6 +2022,7 @@ const Blob = (() => {
   }
   function tap() {
     poke();
+    if (Tafel.active()) return Tafel.tapBlob();
     if (state.voice) return Voice.tapBlob();
     const st = el.dataset.state;
     if (st === 'speaking') { Speaker.stop(); return; }
@@ -2168,7 +2269,6 @@ function send(text) {
   const makeImage = !!text && (state.imageMode || (!images.length && wantsImage(text)));
   const userMsg = { role: 'user', content: text, ts: Date.now() };
   if (makeImage) userMsg.gen = true;
-  else if (state.boardMode) userMsg.board = true;
   if (images.length) {
     userMsg.images = images.map(a => ({ id: a.id, thumb: a.thumb, w: a.w, h: a.h }));
     images.forEach(a => imageStore.set(a.id, a.full));
@@ -2294,12 +2394,6 @@ function wantsImage(text) {
 
 function setImageMode(on) {
   state.imageMode = !!on;
-  if (state.imageMode) state.boardMode = false;
-  syncModes();
-}
-function setBoardMode(on) {
-  state.boardMode = !!on;
-  if (state.boardMode) state.imageMode = false;
   syncModes();
 }
 function syncModes() {
@@ -2307,14 +2401,9 @@ function syncModes() {
   chip.classList.toggle('on', state.imageMode);
   chip.setAttribute('aria-pressed', String(state.imageMode));
   $('#aspectChip').hidden = !state.imageMode;
-  const bc = $('#boardChip');
-  bc.classList.toggle('on', state.boardMode);
-  bc.setAttribute('aria-pressed', String(state.boardMode));
-  $('#drawBtn').hidden = !state.boardMode;
-  document.querySelectorAll('.tool').forEach(t => t.classList.toggle('active', t.dataset.tool === (state.imageMode ? 'images' : state.boardMode ? 'board' : 'chat')));
+  document.querySelectorAll('.tool').forEach(t => t.classList.toggle('active', t.dataset.tool === (state.imageMode ? 'images' : 'chat')));
   renderAspect();
   input.placeholder = state.imageMode ? 'Beschreibe das Bild, das Blob malen soll …'
-    : state.boardMode ? 'Was soll Blob an der Tafel erklären?'
     : attachments.length ? 'Frag etwas zum Bild …' : 'Frag Blob-AI etwas …';
 }
 function renderAspect() {
@@ -3411,6 +3500,584 @@ const BoardView = (() => {
 })();
 
 /* =========================================================
+   Tafel-Bildschirm: Blob spricht, schreibt und zeichnet live.
+   Das Modell antwortet mit Zeilen-Befehlen („sag: …“, „text: …“, „kreis: 3/4“ …),
+   die schon während des Streamens nacheinander animiert ausgeführt werden.
+   ========================================================= */
+const TAFEL_PROMPT = `Du stehst gerade mit dem Nutzer an einer TAFEL. Erkläre wie ein richtig guter Lehrer: Du sprichst und schreibst bzw. zeichnest gleichzeitig. Antworte AUSSCHLIESSLICH mit Befehlen, jeder in einer eigenen Zeile:
+
+sag: was du laut sagst (kurz, 1–2 Sätze)
+überschrift: Titel
+text: kurze Zeile an der Tafel (Formeln als $LaTeX$)
+formel: LaTeX ohne Dollarzeichen (groß in der Mitte)
+aufgabe: eine Aufgabe für den Nutzer
+kreis: 3/4  (Kreis/Pizza in Teile geteilt, Anteil ausgemalt)
+balken: 2/5  (Rechteck in Teile geteilt, Anteil ausgemalt)
+zahlenstrahl: 0 2 | 3/4 3/2  (von, bis | Zahlen, die markiert werden)
+skizze: Formen mit ; getrennt, auf einer Fläche 100 breit und 60 hoch (0 0 = oben links): linie x1 y1 x2 y2 · pfeil x1 y1 x2 y2 · kreis x y r · rechteck x y breite höhe · dreieck x1 y1 x2 y2 x3 y3 · punkt x y · text x y Beschriftung. Farbe davor möglich, z. B. "gelb kreis 50 30 10"
+markiere: genauer Text, der schon an der Tafel steht (wird eingekringelt)
+richtig: kurzer Kommentar
+falsch: was falsch ist
+farbe: weiß | gelb | grün | blau | rot | orange  (gilt für die folgenden Zeilen)
+wisch  (wischt die ganze Tafel)
+
+Regeln:
+- Immer abwechselnd: zuerst „sag:“, dann sofort die Tafel-Befehle, die genau dazu passen. So entsteht das Tafelbild live, während du sprichst.
+- An die Tafel kommen nur Stichworte, Formeln und Zeichnungen – nicht alles, was du sagst. Tafelzeilen höchstens etwa {N} Zeichen.
+- Zeichne, wo es hilft (Brüche als kreis/balken, Zahlen auf dem zahlenstrahl, Geometrie und Physik als skizze, Pfeile für Zusammenhänge).
+- Höchstens 16 Befehle pro Antwort. Kein Markdown, keine Aufzählungszeichen, keine Zeilen ohne Befehl.
+- Möchte der Nutzer eine Aufgabe: schreib sie mit „aufgabe:“ an, verrate die Lösung nicht und sag, dass er sie mit der Kreide an die Tafel schreiben und dann auf den Haken tippen kann.
+- Hat der Nutzer selbst etwas an die Tafel geschrieben (Tafelbild im Anhang, handschriftliche Kreide), schau genau hin und sag, ob es stimmt: „richtig:“ oder „falsch:“, dann zeig den richtigen Weg.
+- Beginnt ein ganz neues Thema und steht schon einiges an der Tafel, fang mit „wisch“ an.`;
+
+const Tafel = (() => {
+  const root = $('#tafel'), items = $('#tfItems'), inner = $('#tfInner'), scroller = $('#tfScroll'), canvas = $('#tfCanvas'),
+    empty = $('#tfEmpty'), bubble = $('#tfBubble'), form = $('#tfForm'), inp = $('#tfInput'),
+    micB = $('#tfMic'), talkB = $('#tfTalk'), soundB = $('#tfSound');
+  const g = canvas.getContext('2d');
+  const CHALK = { 'weiß': '#f2f0e8', weiss: '#f2f0e8', white: '#f2f0e8', gelb: '#f3d77a', yellow: '#f3d77a', 'grün': '#8fe3c0', gruen: '#8fe3c0', green: '#8fe3c0',
+    blau: '#8cc8ff', blue: '#8cc8ff', rot: '#ff8f85', red: '#ff8f85', orange: '#ffb870' };
+  const WHITE = CHALK.weiss, YELLOW = CHALK.gelb;
+  const PEN = { white: '#f2f0e8', yellow: '#f3d77a', teal: '#3ccfb0' };
+  const CMDS = { sag: 'sag', sage: 'sag', sprich: 'sag', 'überschrift': 'h', ueberschrift: 'h', titel: 'h', text: 'text', schreib: 'text', schreibe: 'text', formel: 'formel', mathe: 'formel',
+    aufgabe: 'aufgabe', kreis: 'kreis', pizza: 'kreis', balken: 'balken', zahlenstrahl: 'zahlenstrahl', skizze: 'skizze', zeichne: 'skizze', zeichnung: 'skizze',
+    markiere: 'markiere', markier: 'markiere', richtig: 'richtig', haken: 'richtig', falsch: 'falsch', kreuz: 'falsch', farbe: 'farbe', wisch: 'wisch', wische: 'wisch', wischen: 'wisch' };
+
+  let isOpen = false, hist = [], color = WHITE, sound = true, talk = false;
+  let ctrl = null, run = 0, queue = [], pumpRun = -1, streamDone = true, waiting = false, speech = Promise.resolve();
+  let drawingNow = 0, speakingNow = false, hearH = null;
+  let pen = 'white', strokes = false, dirty = false, drawing = null, dpr = 1, box = null, panY = null;
+  const pointers = new Map();
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const num = (s) => { const m = String(s).trim().replace(',', '.').match(/^(-?\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/); return m ? (m[2] ? +m[1] / +m[2] : +m[1]) : NaN; };
+  const frac = (s) => { const m = String(s).match(/(\d+)\s*\/\s*(\d+)/); return m ? { n: +m[1], d: +m[2] } : null; };
+  const escAttr = (s) => esc(String(s));
+
+  /* ---------- Blob & Sprechblase ---------- */
+  function mood() {
+    if (!isOpen) return;
+    Blob.setState(hearH ? 'listening' : drawingNow > 0 ? 'teaching' : speakingNow ? 'speaking' : waiting ? 'thinking' : 'idle', true);
+  }
+  function talkText(text, cls = '') {
+    bubble.textContent = text;
+    bubble.className = 'tf-bubble show' + (cls ? ' ' + cls : '');
+    bubble.scrollTop = 0;
+  }
+
+  /* ---------- Sprechen (synchron zum Zeichnen) ---------- */
+  async function utter(text, t) {
+    talkText(text);
+    speakingNow = true; mood();
+    if (sound && Speaker.ok) await new Promise(res => { const safety = setTimeout(res, 4000 + text.length * 120); Speaker.say(toSpeech(text), { onEnd: () => { clearTimeout(safety); res(); } }); });
+    else await sleep(Math.min(6000, 600 + text.length * 42));
+    if (t === run) { speakingNow = false; mood(); }
+  }
+
+  /* ---------- Befehle lesen ---------- */
+  function parseLine(raw) {
+    let l = String(raw).trim().replace(/^[-*•]\s+/, '').replace(/^\*\*([^*]+)\*\*\s*/, '$1');
+    if (!l || /^```/.test(l)) return null;
+    const m = l.match(/^([A-Za-zÄÖÜäöüß-]+)\s*(?::\s*([\s\S]*))?$/);
+    if (m) {
+      const k = CMDS[m[1].toLowerCase()];
+      if (k && (m[2] != null || k === 'wisch')) return { cmd: k, word: m[1].toLowerCase(), arg: (m[2] || '').trim() };
+    }
+    const m2 = l.match(/^([A-Za-zÄÖÜäöüß-]+)\s*:\s*([\s\S]*)$/);
+    if (m2 && !CMDS[m2[1].toLowerCase()]) return { cmd: 'sag', arg: m2[2].replace(/[*_#`]/g, '') }; // unbekannter Befehl → sagen
+    return { cmd: 'sag', arg: l.replace(/[*_#`]/g, '') };
+  }
+  function addLine(line, t) {
+    const c = parseLine(line);
+    if (!c || (!c.arg && c.cmd !== 'wisch')) return;
+    if (waiting) { waiting = false; mood(); }
+    queue.push(c);
+    pump(t);
+  }
+  async function pump(t) {
+    if (pumpRun === t) return;
+    pumpRun = t;
+    while (t === run && queue.length) {
+      const c = queue.shift();
+      try { await exec(c, t); } catch (e) { console.warn('Tafel', e); }
+    }
+    if (pumpRun === t) pumpRun = -1;
+    if (t === run && streamDone && !queue.length) finish(t);
+  }
+  async function finish(t) {
+    await speech;
+    if (t !== run || waiting || queue.length || !streamDone) return;
+    mood();
+    if (talk && isOpen) setTimeout(() => { if (t === run && talk && isOpen && !hearH && !waiting) hear(); }, isSafari ? 350 : 150);
+  }
+
+  /* ---------- An die Tafel schreiben ---------- */
+  function newItem(cls, html, c) {
+    empty.style.opacity = 0;
+    const el = document.createElement('div');
+    el.className = 'tf-item ' + cls;
+    el.style.color = color;
+    el.dataset.kind = c.word || c.cmd; el.dataset.src = c.arg;
+    el.innerHTML = html;
+    items.appendChild(el);
+    requestAnimationFrame(() => {
+      sizeCanvas();
+      const bottom = el.offsetTop + el.offsetHeight + 40;
+      if (bottom > scroller.scrollTop + scroller.clientHeight) scroller.scrollTo({ top: bottom - scroller.clientHeight, behavior: 'smooth' });
+      else if (el.offsetTop < scroller.scrollTop) scroller.scrollTo({ top: Math.max(0, el.offsetTop - 20), behavior: 'smooth' });
+    });
+    return el;
+  }
+  const writeMs = (s) => clamp(350 + String(s).length * 38, 500, 2600);
+  function write(el, ms) { el.style.setProperty('--d', ms + 'ms'); el.classList.add('tf-write'); }
+  // Gezeichnete Linie (wird per Strich-Animation „gemalt“)
+  const P = (d, col, w, wait, dur, extra = '') => '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="tf-draw" style="--w:' + Math.round(wait) + 'ms;--d:' + Math.round(dur) + 'ms"' + extra + '/>';
+  const F = (d, col, wait, op = .5) => '<path d="' + d + '" fill="' + col + '" fill-opacity="' + op + '" stroke="none" class="tf-fade" style="--w:' + Math.round(wait) + 'ms"/>';
+  const T = (x, y, s, col, size, wait, anchor = 'middle') => '<text x="' + x + '" y="' + y + '" fill="' + col + '" font-size="' + size + '" font-family="BlobChalk, Segoe Print, Bradley Hand, cursive" font-weight="600" text-anchor="' + anchor + '" class="tf-fade" style="--w:' + Math.round(wait) + 'ms">' + escAttr(s) + '</text>';
+  const circleD = (x, y, r) => 'M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0';
+  const pt = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)].map(v => +v.toFixed(2));
+  const arrowHead = (x1, y1, x2, y2, s) => {
+    const a = Math.atan2(y2 - y1, x2 - x1), l = [x2 - s * Math.cos(a - .45), y2 - s * Math.sin(a - .45)], r = [x2 - s * Math.cos(a + .45), y2 - s * Math.sin(a + .45)];
+    return 'M' + l.map(v => v.toFixed(1)).join(' ') + 'L' + x2 + ' ' + y2 + 'L' + r.map(v => v.toFixed(1)).join(' ');
+  };
+  const fillOf = (col) => col === WHITE ? YELLOW : col;
+
+  // Kreis / Pizza: n/d
+  function pieSVG(f, col) {
+    const wholes = clamp(Math.ceil(f.n / f.d) || 1, 1, 3), R = 44, W = wholes * 104;
+    let s = '', t = 0;
+    for (let k = 0; k < wholes; k++) {
+      const cx = 52 + k * 104, cy = 52;
+      s += P(circleD(cx, cy, R), col, 2.6, t, 650); t += 550;
+      if (f.d > 1) for (let i = 0; i < f.d; i++) { const [x, y] = pt(cx, cy, R, -Math.PI / 2 + i * 2 * Math.PI / f.d); s += P('M' + cx + ' ' + cy + 'L' + x + ' ' + y, col, 2, t, 140); t += 110; }
+    }
+    for (let k = 0; k < wholes; k++) {
+      const cx = 52 + k * 104, cy = 52, parts = clamp(f.n - k * f.d, 0, f.d);
+      for (let i = 0; i < parts; i++) {
+        if (f.d === 1) { s += F(circleD(cx, cy, R - 1.5), fillOf(col), t); t += 200; continue; }
+        const a1 = -Math.PI / 2 + i * 2 * Math.PI / f.d, a2 = a1 + 2 * Math.PI / f.d;
+        const [x1, y1] = pt(cx, cy, R - 1.5, a1), [x2, y2] = pt(cx, cy, R - 1.5, a2);
+        s += F('M' + cx + ' ' + cy + 'L' + x1 + ' ' + y1 + 'A' + (R - 1.5) + ' ' + (R - 1.5) + ' 0 ' + (a2 - a1 > Math.PI ? 1 : 0) + ' 1 ' + x2 + ' ' + y2 + 'Z', fillOf(col), t);
+        t += 170;
+      }
+    }
+    return { svg: '<svg viewBox="-2 -2 ' + (W + 4) + ' 108" style="width:' + Math.min(W * 1.45, 470) + 'px">' + s + '</svg>', ms: t + 350 };
+  }
+  // Balken: n/d
+  function barSVG(f, col) {
+    const wholes = clamp(Math.ceil(f.n / f.d) || 1, 1, 3), BW = 220, H = 46;
+    let s = '', t = 0;
+    for (let k = 0; k < wholes; k++) {
+      const y = 4 + k * (H + 14);
+      s += P('M4 ' + y + 'h' + BW + 'v' + H + 'h' + -BW + 'Z', col, 2.6, t, 650); t += 550;
+      for (let i = 1; i < f.d; i++) { const x = 4 + BW * i / f.d; s += P('M' + x.toFixed(1) + ' ' + y + 'v' + H, col, 2, t, 140); t += 100; }
+    }
+    for (let k = 0; k < wholes; k++) {
+      const y = 4 + k * (H + 14), parts = clamp(f.n - k * f.d, 0, f.d);
+      for (let i = 0; i < parts; i++) { s += F('M' + (5.5 + BW * i / f.d).toFixed(1) + ' ' + (y + 1.5) + 'h' + (BW / f.d - 3).toFixed(1) + 'v' + (H - 3) + 'h' + -(BW / f.d - 3).toFixed(1) + 'Z', fillOf(col), t); t += 160; }
+    }
+    const VH = wholes * (H + 14);
+    return { svg: '<svg viewBox="0 0 228 ' + VH + '" style="width:min(340px,70vw)">' + s + '</svg>', ms: t + 350 };
+  }
+  // Zahlenstrahl: "0 2 | 3/4 3/2"
+  function lineSVG(arg, col) {
+    const [rng, mk = ''] = arg.split('|');
+    const nums = (rng.match(/-?\d+(?:[.,]\d+)?(?:\/\d+)?/g) || []).map(num).filter(v => !isNaN(v));
+    let a = nums.length ? nums[0] : 0, b = nums.length > 1 ? nums[1] : a + 1;
+    if (b <= a) b = a + 1;
+    if (b - a > 20) b = a + 20;
+    const marks = (mk.match(/-?\d+(?:[.,]\d+)?(?:\/\d+)?/g) || []).map(s => ({ s, v: num(s) })).filter(m => !isNaN(m.v)).slice(0, 8);
+    let den = 1;
+    marks.forEach(m => { const f = frac(m.s); if (f && f.d <= 12) den = den * f.d / gcd(den, f.d); });
+    if (den > 12 || (b - a) * den > 48) den = 1;
+    const X = (v) => +(18 + (v - a) / (b - a) * 264).toFixed(1);
+    let s = P('M8 40H292', col, 2.4, 0, 700) + P(arrowHead(8, 40, 292, 40, 9), col, 2.4, 650, 200), t = 800;
+    for (let i = 0; i <= (b - a) * den; i++) {
+      const v = a + i / den, x = X(v), major = Math.abs(v - Math.round(v)) < 1e-9;
+      s += P('M' + x + ' ' + (major ? 31 : 35) + 'V' + (major ? 49 : 45), col, major ? 2.2 : 1.6, t, 90); t += 45;
+      if (major) s += T(x, 66, String(Math.round(v)), col, 13, t);
+    }
+    marks.forEach(m => {
+      const x = X(clamp(m.v, a, b));
+      s += F(circleD(x, 40, 4.2), fillOf(col), t, .95) + T(x, 22, m.s.replace('.', ','), fillOf(col), 14, t + 80);
+      t += 260;
+    });
+    return { svg: '<svg viewBox="0 0 300 74" style="width:min(560px,100%)">' + s + '</svg>', ms: t + 300 };
+  }
+  // Freie Skizze auf 100 × 60
+  function sketchSVG(arg, col) {
+    let s = '', t = 0;
+    for (const part of arg.split(/;|\n/).slice(0, 30)) {
+      const words = part.trim().split(/\s+/).filter(Boolean);
+      if (!words.length) continue;
+      let c = col;
+      if (CHALK[words[0].toLowerCase()]) c = CHALK[words.shift().toLowerCase()];
+      const kind = (words.shift() || '').toLowerCase();
+      const n = words.map(w => parseFloat(w.replace(',', '.')));
+      const ok = (k) => n.slice(0, k).every(v => !isNaN(v));
+      if (/^(linie|strich|gerade)$/.test(kind) && ok(4)) { s += P('M' + n[0] + ' ' + n[1] + 'L' + n[2] + ' ' + n[3], c, .9, t, 380); t += 360; }
+      else if (/^pfeil$/.test(kind) && ok(4)) { s += P('M' + n[0] + ' ' + n[1] + 'L' + n[2] + ' ' + n[3], c, .9, t, 380) + P(arrowHead(n[0], n[1], n[2], n[3], 3.2), c, .9, t + 360, 150); t += 500; }
+      else if (/^kreis$/.test(kind) && ok(3)) { s += P(circleD(n[0], n[1], Math.abs(n[2])), c, .9, t, 600); t += 560; }
+      else if (/^(rechteck|quadrat)$/.test(kind) && ok(3)) { const h = isNaN(n[3]) ? n[2] : n[3]; s += P('M' + n[0] + ' ' + n[1] + 'h' + n[2] + 'v' + h + 'h' + -n[2] + 'Z', c, .9, t, 650); t += 600; }
+      else if (/^dreieck$/.test(kind) && ok(6)) { s += P('M' + n[0] + ' ' + n[1] + 'L' + n[2] + ' ' + n[3] + 'L' + n[4] + ' ' + n[5] + 'Z', c, .9, t, 650); t += 600; }
+      else if (/^punkt$/.test(kind) && ok(2)) { s += F(circleD(n[0], n[1], 1.2), c, t, 1); t += 150; }
+      else if (/^(text|beschriftung|label)$/.test(kind) && ok(2)) { s += T(n[0], n[1], words.slice(2).join(' '), c, 4.6, t); t += 260; }
+    }
+    return { svg: '<svg viewBox="0 0 100 60">' + s + '</svg>', ms: t + 250 };
+  }
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+
+  async function exec(c, t) {
+    if (c.cmd === 'sag') { await speech; if (t !== run) return; speech = utter(c.arg, t); return; }
+    if (c.cmd === 'farbe') { color = CHALK[c.arg.toLowerCase().split(/\s/)[0]] || color; return; }
+    if (c.cmd === 'fehler') { talkText(c.arg, 'err'); return; }
+    drawingNow++; mood();
+    try {
+      const ms = await drawCmd(c, t);
+      if (ms) await sleep(ms);
+    } finally { if (t === run) { drawingNow = Math.max(0, drawingNow - 1); mood(); } }
+  }
+  async function drawCmd(c, t) {
+    const a = c.arg;
+    switch (c.cmd) {
+      case 'h': {
+        const el = newItem('tf-h', mdInline(a) + '<svg viewBox="0 0 100 10" preserveAspectRatio="none">' + P('M1 6 Q 50 2 99 5', YELLOW, 2.2, writeMs(a) - 200, 450, ' vector-effect="non-scaling-stroke"') + '</svg>', c);
+        write(el, writeMs(a)); return writeMs(a) + 300;
+      }
+      case 'text': { const el = newItem('tf-t', mdInline(a), c); write(el, writeMs(a)); return writeMs(a); }
+      case 'formel': {
+        const tex = a.replace(/^\$+|\$+$/g, '').replace(/^\\\[|\\\]$/g, '');
+        const el = newItem('tf-formel', mathHTML(tex, true), c); el._tex = tex;
+        const ms = clamp(500 + tex.length * 30, 800, 2400); write(el, ms); return ms;
+      }
+      case 'aufgabe': { const el = newItem('tf-aufgabe', '<b>Aufgabe</b>' + mdInline(a), c); write(el, writeMs(a) + 300); return writeMs(a) + 300; }
+      case 'kreis': case 'balken': {
+        const f = frac(a) || { n: 1, d: 2 };
+        f.d = clamp(f.d, 1, 24); f.n = clamp(f.n, 0, f.d * 3);
+        const fig = c.cmd === 'kreis' ? pieSVG(f, color) : barSVG(f, color);
+        const lbl = '<span class="tf-lbl tf-fade" style="--w:' + fig.ms + 'ms">' + mathHTML('\\frac{' + f.n + '}{' + f.d + '}', false) + '</span>';
+        newItem('tf-fig', fig.svg + lbl, c);
+        return fig.ms + 300;
+      }
+      case 'zahlenstrahl': { const fig = lineSVG(a, color); newItem('tf-fig tf-sk', fig.svg, c); return fig.ms; }
+      case 'skizze': { const fig = sketchSVG(a, color); newItem('tf-sk', fig.svg, c); return fig.ms; }
+      case 'richtig': case 'falsch': {
+        const ok = c.cmd === 'richtig', col = ok ? CHALK.gruen : CHALK.rot;
+        const mark = ok ? P('M6 23 L17 34 L38 7', col, 4, 0, 450) : P('M8 8 L36 36', col, 4, 0, 260) + P('M36 8 L8 36', col, 4, 280, 260);
+        const el = newItem('tf-res', '<svg viewBox="0 0 44 44">' + mark + '</svg><span class="tf-write" style="--d:' + writeMs(a) + 'ms;animation-delay:450ms">' + mdInline(a) + '</span>', c);
+        el.style.color = col;
+        return writeMs(a) + 500;
+      }
+      case 'markiere': return markItem(a);
+      case 'wisch': return wipe(true);
+    }
+    return 0;
+  }
+  const norm = (s) => String(s || '').toLowerCase().replace(/[\s$\\{}]/g, '');
+  function markItem(q) {
+    const key = norm(q);
+    if (!key) return 0;
+    const el = [...items.querySelectorAll('.tf-item')].reverse().find(e => norm(e.dataset.src).includes(key) || norm(e.textContent).includes(key));
+    if (!el) return 0;
+    const w = el.offsetWidth + 24, h = el.offsetHeight + 16;
+    const svg = document.createElement('div');
+    svg.className = 'tf-mark';
+    Object.assign(svg.style, { left: el.offsetLeft - 12 + 'px', top: el.offsetTop - 8 + 'px', width: w + 'px', height: h + 'px' });
+    const rx = w / 2 - 2, ry = h / 2 - 2;
+    svg.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" style="overflow:visible">' +
+      P('M' + (w / 2 + rx * .2) + ' ' + (h / 2 - ry) + ' A' + rx + ' ' + ry + ' 0 1 0 ' + (w / 2 + rx * .95) + ' ' + (h / 2 - ry * .35) + ' L' + (w / 2 + rx * 1.03) + ' ' + (h / 2 - ry * .55), YELLOW, 3, 0, 750) + '</svg>';
+    svg.dataset.kind = 'markiert'; svg.dataset.src = q;
+    items.appendChild(svg);
+    return 800;
+  }
+  function wipe(animated) {
+    if (!items.children.length && !strokes) return 0;
+    if (animated) items.classList.add('wipe');
+    const done = () => { items.classList.remove('wipe'); items.innerHTML = ''; clearCanvas(); color = WHITE; empty.style.opacity = 1; scroller.scrollTop = 0; };
+    if (animated) { setTimeout(done, 460); return 500; }
+    done(); return 0;
+  }
+
+  /* ---------- Fragen an Blob ---------- */
+  function systemPrompt(withImage) {
+    const name = state.settings.name.trim();
+    const chars = clamp(Math.round(scroller.clientWidth / 15), 16, 60);
+    const list = [...items.children].map((el, i) => (i + 1) + '. ' + el.dataset.kind + ': ' + el.dataset.src).slice(-30);
+    return (state.hyper ? HYPER_PROMPT + '\n\n' : '') + BLOB_CONFIG.systemPrompt + (name ? '\n\nDer Nutzer heißt ' + name + '.' : '') +
+      '\n\n' + TAFEL_PROMPT.replace('{N}', chars) +
+      '\n\nGerade steht an der Tafel (von dir):' + (list.length ? '\n' + list.join('\n') : ' nichts – die Tafel ist leer.') +
+      (strokes ? '\nDer Nutzer hat außerdem selbst mit Kreide an die Tafel geschrieben' + (withImage ? ' – das aktuelle Tafelbild ist angehängt.' : '.') : '');
+  }
+  function abort() {
+    run++;
+    queue = []; streamDone = true; waiting = false; speech = Promise.resolve();
+    if (ctrl) { try { ctrl.abort(); } catch (_) {} ctrl = null; }
+    Speaker.stop();
+    speakingNow = false; drawingNow = 0;
+    mood();
+  }
+  async function ask(text, opts = {}) {
+    text = String(text || '').trim();
+    if (!text) return;
+    stopHearing();
+    abort();
+    const t = run;
+    if (models.status === 'loading') { talkText('Einen Moment, ich verbinde mich noch …', 'hint'); await modelsReady; if (t !== run) return; }
+    if (!serverBase() || models.status !== 'ready') { talkText('Die Tafel braucht die Verbindung zum Server.', 'err'); return; }
+    let img = null;
+    if (strokes && (dirty || opts.check)) { try { img = await snapshot(); } catch (e) { console.warn('Tafelbild', e); } }
+    if (t !== run) return;
+    dirty = false;
+    hist.push({ role: 'user', content: img ? [{ type: 'text', text }, { type: 'image_url', image_url: { url: img } }] : text });
+    if (hist.length > 16) hist = hist.slice(-16);
+    const messages = [{ role: 'system', content: systemPrompt(!!img) },
+      ...hist.map((m, i) => (i < hist.length - 1 && Array.isArray(m.content)) ? { role: m.role, content: textOfContent(m.content) + ' [Tafelbild]' } : m)];
+    waiting = true; streamDone = false; mood();
+    talkText(img ? 'Ich schaue mir die Tafel an …' : '…', 'hint');
+    ctrl = new AbortController();
+    let acc = '', done = 0;
+    try {
+      for await (const chunk of Providers.server({ model: getModel(state.model), messages, signal: ctrl.signal, hyper: state.hyper })) {
+        if (t !== run) return;
+        acc += chunk;
+        const clean = stripThink(acc);
+        let nl;
+        while ((nl = clean.indexOf('\n', done)) >= 0) { addLine(clean.slice(done, nl), t); done = nl + 1; }
+      }
+      if (t !== run) return;
+      const clean = stripThink(acc);
+      if (done < clean.length) addLine(clean.slice(done), t);
+      hist.push({ role: 'assistant', content: clean.trim() || 'sag: …' });
+    } catch (e) {
+      if (t !== run || e.name === 'AbortError') return;
+      hist.pop();
+      queue.push({ cmd: 'fehler', arg: e.message || 'Da ist etwas schiefgelaufen.' });
+    } finally {
+      if (t === run) { streamDone = true; waiting = false; ctrl = null; mood(); pump(t); }
+    }
+  }
+
+  /* ---------- Tafelbild als Foto (für „Prüfen“) ---------- */
+  async function snapshot() {
+    const ir = inner.getBoundingClientRect();
+    let bottom = 0;
+    [...items.children].forEach(el => { bottom = Math.max(bottom, el.offsetTop + el.offsetHeight); });
+    if (box) bottom = Math.max(bottom, box.y1 / dpr);
+    const W = inner.clientWidth, H = Math.max(240, Math.min(bottom + 40, inner.scrollHeight));
+    const s = Math.min(2, 1600 / Math.max(W, H));
+    const out = document.createElement('canvas');
+    out.width = Math.round(W * s); out.height = Math.round(H * s);
+    const o = out.getContext('2d');
+    o.scale(s, s);
+    o.fillStyle = '#1b2723'; o.fillRect(0, 0, W, H);
+    o.textBaseline = 'top';
+    const drawSvg = async (svg, r) => {
+      const cl = svg.cloneNode(true);
+      cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      cl.setAttribute('width', r.width); cl.setAttribute('height', r.height);
+      cl.querySelectorAll('[class]').forEach(n => n.removeAttribute('class'));
+      cl.querySelectorAll('[style]').forEach(n => n.removeAttribute('style'));
+      const im = new Image();
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl));
+      try { await im.decode(); o.drawImage(im, r.left - ir.left, r.top - ir.top, r.width, r.height); } catch (_) {}
+    };
+    for (const el of items.children) {
+      const r = el.getBoundingClientRect();
+      const kind = el.dataset.kind || '';
+      if (!/^(kreis|pizza|balken|zahlenstrahl|skizze|zeichne|zeichnung|markiert)$/.test(kind)) {
+        o.fillStyle = el.style.color || WHITE;
+        const size = el.classList.contains('tf-h') ? 30 : 22;
+        o.font = '600 ' + size + 'px "BlobChalk", "Segoe Print", cursive';
+        const label = (kind === 'aufgabe' ? 'Aufgabe: ' : kind === 'richtig' ? '✓ ' : kind === 'falsch' ? '✗ ' : '') + el.dataset.src;
+        let y = r.top - ir.top, line = '';
+        for (const w of label.split(/\s+/)) {
+          const test = line ? line + ' ' + w : w;
+          if (o.measureText(test).width > W - (r.left - ir.left) - 16 && line) { o.fillText(line, r.left - ir.left, y); y += size * 1.3; line = w; } else line = test;
+        }
+        if (line) o.fillText(line, r.left - ir.left, y);
+      }
+      for (const svg of el.querySelectorAll('svg')) if (!el.classList.contains('tf-h') && !el.classList.contains('tf-res')) await drawSvg(svg, svg.getBoundingClientRect());
+    }
+    o.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, canvas.width / dpr, canvas.height / dpr);
+    return out.toDataURL('image/jpeg', 0.82);
+  }
+
+  /* ---------- Selbst mit Kreide schreiben ---------- */
+  function sizeCanvas() {
+    const w = inner.clientWidth, h = Math.max(scroller.clientHeight, inner.scrollHeight);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (canvas.width === W && canvas.height >= H) return;
+    let old = null;
+    if (strokes && canvas.width && canvas.height) { old = document.createElement('canvas'); old.width = canvas.width; old.height = canvas.height; old.getContext('2d').drawImage(canvas, 0, 0); }
+    const keepH = canvas.width === W ? canvas.height : 0;
+    canvas.width = W; canvas.height = Math.max(H, keepH);
+    canvas.style.width = w + 'px'; canvas.style.height = canvas.height / dpr + 'px';
+    if (old) g.drawImage(old, 0, 0);
+  }
+  function clearCanvas() { g.clearRect(0, 0, canvas.width, canvas.height); strokes = false; dirty = false; box = null; }
+  function setPen(p) {
+    pen = p;
+    root.classList.toggle('pen-on', !!pen);
+    root.querySelectorAll('[data-tpen]').forEach(b => b.classList.toggle('on', b.dataset.tpen === pen));
+  }
+  const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr }; };
+  function strokeTo(p) {
+    g.save();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    if (pen === 'erase') { g.globalCompositeOperation = 'destination-out'; g.lineWidth = 30 * dpr; }
+    else { g.strokeStyle = PEN[pen] || PEN.white; g.lineWidth = 3.8 * dpr; }
+    g.beginPath(); g.moveTo(drawing.x, drawing.y);
+    g.quadraticCurveTo(drawing.x, drawing.y, (drawing.x + p.x) / 2, (drawing.y + p.y) / 2); g.lineTo(p.x, p.y);
+    g.stroke(); g.restore();
+    if (pen !== 'erase') {
+      strokes = true; empty.style.opacity = 0;
+      box = box ? { x0: Math.min(box.x0, p.x), y0: Math.min(box.y0, p.y), x1: Math.max(box.x1, p.x), y1: Math.max(box.y1, p.y) } : { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
+    }
+    dirty = true;
+    drawing = p;
+  }
+  const avgY = () => { let s = 0; pointers.forEach(p => { s += p.y; }); return s / pointers.size; };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!pen) return;
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    pointers.set(e.pointerId, { y: e.clientY });
+    if (pointers.size > 1) { drawing = null; panY = avgY(); return; } // zwei Finger = scrollen
+    drawing = at(e);
+    strokeTo({ x: drawing.x + .1, y: drawing.y + .1 });
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { y: e.clientY });
+    if (pointers.size > 1 && panY != null) { const y = avgY(); scroller.scrollTop -= y - panY; panY = y; return; }
+    if (!drawing) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    (evs.length ? evs : [e]).forEach(ev => strokeTo(at(ev)));
+  });
+  const up = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) panY = null; if (!pointers.size) drawing = null; };
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+
+  /* ---------- Sprechen mit Blob ---------- */
+  function stopHearing() { if (hearH) { const h = hearH; hearH = null; try { h.abort(); } catch (_) {} micB.classList.remove('rec'); micB.style.removeProperty('--lvl'); mood(); } }
+  function heard(text) {
+    micB.classList.remove('rec'); micB.style.removeProperty('--lvl');
+    if (!isOpen) return;
+    if (text) { inp.value = ''; ask(text); }
+    else { talkText(talk ? 'Ich habe nichts gehört. Tippe aufs Mikrofon, wenn du weiterreden willst.' : 'Ich habe nichts gehört.', 'hint'); if (talk) setTalk(false); mood(); }
+  }
+  function hear() {
+    if (hearH || !isOpen) return;
+    abort();
+    micB.classList.add('rec');
+    talkText('Ich höre zu …', 'hint');
+    if (useServerSpeech()) {
+      Mic.prime();
+      const h = Mic.record({
+        silenceMs: 1000, noSpeechMs: 9000, maxMs: 30000,
+        onLevel: (v) => { if (hearH === h) micB.style.setProperty('--lvl', v.toFixed(2)); },
+        onDone: async (wav) => {
+          if (hearH !== h) return;
+          if (!wav) { hearH = null; return heard(''); }
+          talkText('Ich verstehe …', 'hint');
+          try { const text = await transcribe(wav); if (hearH !== h) return; hearH = null; heard(text); }
+          catch (e) { if (hearH !== h) return; hearH = null; micB.classList.remove('rec'); talkText(e.message, 'err'); mood(); }
+        },
+        onError: (err) => { if (hearH !== h) return; hearH = null; micB.classList.remove('rec'); talkText(micError(err) || 'Das Mikrofon ging nicht an.', 'err'); if (talk) setTalk(false); mood(); },
+      });
+      hearH = h;
+    } else if (SR) {
+      let got = '';
+      const h = listen({
+        silenceMs: 1500, noSpeechMs: 9000,
+        onText: (all) => { got = all; if (hearH === h) inp.value = all; },
+        onError: (err) => { const m = micError(err); if (m && hearH === h) { talkText(m, 'err'); if (talk) setTalk(false); } },
+        onEnd: (fin) => { if (hearH !== h) return; hearH = null; heard((fin || got).trim()); },
+      });
+      hearH = h;
+    } else { micB.classList.remove('rec'); talkText('Sprechen geht in diesem Browser nicht – schreib einfach unten.', 'err'); }
+    mood();
+  }
+  function setTalk(on) {
+    talk = !!on;
+    talkB.classList.toggle('on', talk);
+    talkB.setAttribute('aria-pressed', String(talk));
+    talkB.setAttribute('aria-label', talk ? 'Gespräch aus' : 'Gespräch an');
+  }
+
+  /* ---------- Öffnen / Schließen ---------- */
+  function open(first) {
+    if (state.voice) Voice.close();
+    if (!isOpen) {
+      isOpen = true;
+      if (state.generating) stopGeneration();
+      Dictation.stop();
+      Speaker.stop(); Speaker.unlock(); Mic.prime();
+      root.hidden = false;
+      app.classList.add('board-on');
+      if (isMobile()) app.classList.remove('sb-open');
+      Blob.lock(true);
+      Blob.place(true);
+      loadKatex();
+      try { document.fonts && document.fonts.load('600 24px "BlobChalk"').catch(() => {}); } catch (_) {}
+      requestAnimationFrame(sizeCanvas);
+      setPen(pen);
+      if (!items.children.length && !first) talkText('Was soll ich an die Tafel schreiben? Du kannst auch einfach mit mir reden.', 'hint');
+      mood();
+    }
+    if (first) ask(first);
+    else if (!isTouch) inp.focus();
+  }
+  function close() {
+    if (!isOpen) return;
+    abort(); stopHearing(); setTalk(false);
+    isOpen = false;
+    app.classList.remove('board-on');
+    Blob.lock(false);
+    Blob.setState('idle');
+    Blob.place(true);
+    setTimeout(() => { if (!isOpen) { root.hidden = true; Blob.place(false); } }, 300);
+  }
+  function tapBlob() {
+    if (waiting || drawingNow || speakingNow || queue.length) { abort(); talkText('Okay, ich höre auf.', 'hint'); }
+    else if (hearH) hearH.stop();
+    else hear();
+  }
+
+  form.addEventListener('submit', (e) => { e.preventDefault(); const v = inp.value; inp.value = ''; if (isTouch) inp.blur(); ask(v); });
+  $('#tfCheck').onclick = () => {
+    if (!strokes) { talkText('Schreib zuerst deine Lösung mit der Kreide an die Tafel, dann schaue ich sie mir an.', 'hint'); setPen(pen || 'white'); return; }
+    ask(inp.value.trim() || 'Ich habe meine Lösung an die Tafel geschrieben. Ist das richtig?', { check: true });
+    inp.value = '';
+  };
+  micB.onclick = () => { if (hearH) { try { hearH.stop(); } catch (_) {} } else hear(); };
+  talkB.onclick = () => { setTalk(!talk); if (talk) { Speaker.unlock(); Mic.prime(); if (!hearH && !waiting && !drawingNow && !speakingNow) hear(); } else stopHearing(); };
+  soundB.onclick = () => {
+    sound = !sound;
+    soundB.querySelector('use').setAttribute('href', sound ? '#i-speaker' : '#i-mute');
+    soundB.setAttribute('aria-label', sound ? 'Ton aus' : 'Ton an');
+    soundB.title = sound ? 'Blob spricht' : 'Blob ist stumm';
+    if (!sound) Speaker.stop(); else Speaker.unlock();
+  };
+  root.querySelectorAll('[data-tpen]').forEach(b => b.addEventListener('click', () => setPen(pen === b.dataset.tpen ? null : b.dataset.tpen)));
+  $('#tfWipe').onclick = () => { abort(); wipe(true); talkText('Tafel ist sauber.', 'hint'); };
+  $('#tfClose').onclick = close;
+  document.addEventListener('keydown', (e) => { if (isOpen && e.key === 'Escape' && !e.target.closest('input, textarea')) { e.preventDefault(); close(); } });
+  window.addEventListener('resize', () => { if (isOpen) requestAnimationFrame(sizeCanvas); });
+  // KaTeX ist da → Formeln an der Tafel neu setzen
+  window.addEventListener('katex-ready', () => {
+    items.querySelectorAll('.tf-item').forEach(el => {
+      if (el._tex) { el.innerHTML = mathHTML(el._tex, true); return; }
+      const k = el.dataset.kind;
+      if (/^(text|schreib|schreibe)$/.test(k)) el.innerHTML = mdInline(el.dataset.src);
+      else if (k === 'aufgabe') el.innerHTML = '<b>Aufgabe</b>' + mdInline(el.dataset.src);
+      else el.querySelectorAll('.tf-lbl').forEach(l => { const f = frac(el.dataset.src) || { n: 1, d: 2 }; l.innerHTML = mathHTML('\\frac{' + f.n + '}{' + f.d + '}', false); });
+    });
+  });
+  return { open, close, tapBlob, active: () => isOpen };
+})();
+
+/* =========================================================
    Bilder anhängen (Auswahl, Kamera, Einfügen, Drag & Drop)
    ========================================================= */
 const MAX_IMAGES = 4;
@@ -3523,8 +4190,8 @@ function openLightbox(src) {
 function closeLightbox() { lightbox.classList.remove('open'); lightbox.setAttribute('aria-hidden', 'true'); }
 lightbox.onclick = closeLightbox;
 $('#imgChip').onclick = () => { setImageMode(!state.imageMode); if (!isTouch) input.focus(); };
-$('#boardChip').onclick = () => { setBoardMode(!state.boardMode); if (!isTouch) input.focus(); };
-$('#drawBtn').onclick = () => BoardView.openBlank();
+// Tafel öffnet den eigenen Tafel-Bildschirm (ein schon getippter Text geht direkt an die Tafel)
+$('#boardChip').onclick = () => { const v = input.value.trim(); if (v) { input.value = ''; autosize(); updateSendBtn(); } Tafel.open(v); };
 $('#aspectChip').onclick = () => {
   const list = ASPECT_LIST;
   state.aspect = list[(list.indexOf(state.aspect) + 1) % list.length];
