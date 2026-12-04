@@ -1301,7 +1301,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.19.0',
+  version: '0.20.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -4157,8 +4157,8 @@ mindmap: Thema | Unterpunkt | Unterpunkt | Unterpunkt   (Thema in der Mitte, Äs
 ablauf: Schritt -> Schritt -> Schritt   (Kästchen mit Pfeilen: Vorgänge, Ursache → Wirkung, Rezept, Anleitung)
 kreislauf: Verdunstung -> Wolken -> Regen -> Versickern   (im Kreis: Wasserkreislauf, Jahreszeiten, Lebenszyklus, Stoffkreislauf)
 liste: Punkt | Punkt | Punkt   (Stichpunkte untereinander)
-kreis: 3/4   (NUR für Brüche: Pizza mit ausgemaltem Anteil)
-balken: 2/5   (NUR für Brüche: Rechteck mit ausgemaltem Anteil)
+pizza: 3/4   (NUR wenn es um Brüche geht: Kreis mit ausgemaltem Anteil – ein normaler Kreis ist "form: kreis 3")
+balken: 2/5   (NUR wenn es um Brüche geht: Rechteck mit ausgemaltem Anteil)
 zahlenstrahl: 0 2 | 3/4 3/2   (von bis | markierte Zahlen)
 graph: x^2 - 1 | -3 3   (Funktionsgraph: Funktion von x | von bis)
 skizze: pfeil 10 30 90 30; text 50 20 Kraft   (nur wenn nichts anderes passt; Fläche 100 × 60, Formen mit ; getrennt: linie, pfeil, kreis x y r, rechteck x y b h, dreieck, kurve, punkt, text x y Wort)
@@ -4166,7 +4166,7 @@ aufgabe: eine Aufgabe für den Nutzer
 ändere: 3 | form: rechtwinkliges dreieck 6 8   (ändert Element Nr. 3 an seiner Stelle, statt etwas Neues zu zeichnen; auch "ändere: 3 | farbe: rot")
 größe: 3 | 150%   (macht Element Nr. 3 größer oder kleiner; 100% = normal)
 lösche: 3   (entfernt Element Nr. 3 – nur wenn der Nutzer das will)
-bewege: 3 | neben 1   (schiebt Element Nr. 3 sichtbar an eine neue Stelle: neben 1 (rechts daneben, oben bündig), links neben 1, unter 1, über 1, auf 1 (genau darauf), neben 1 mittig, zu 400 0 (linke obere Ecke an diese Stelle im Tafelplan), rechts 200, links 100, hoch 100, runter 100, zurück)
+bewege: 3 | neben 1   (schiebt Element Nr. 3 sichtbar an eine neue Stelle: neben 1 (rechts daneben, oben bündig), links neben 1, unter 1, über 1, auf 1 (genau darauf), neben 1 mittig, unter 1 berührend (ohne Abstand, die Linien berühren sich), zu 400 0 (linke obere Ecke an diese Stelle im Tafelplan), rechts 200, links 100, hoch 100, runter 100, zurück)
 drehe: 3 | 90   (dreht Element Nr. 3 im Uhrzeigersinn; -90 = gegen den Uhrzeigersinn, 180 = auf den Kopf, zurück = wieder gerade)
 kopiere: 3 | neben 3   (macht eine Kopie von Nr. 3 und schiebt sie dorthin; die Kopie bekommt die nächste freie Nummer)
 zeige: c   (zeigt beim Sprechen auf etwas, das schon an der Tafel steht, und lässt es aufleuchten: Seite c, Ecke A, rechter Winkel, a², h, r – oder ein Teil einer Formel wie c² oder ein Wort; mehrere mit Komma: "zeige: a, b")
@@ -4175,7 +4175,7 @@ richtig: kurzer Kommentar   (NUR wenn du die Lösung des Nutzers prüfst)
 falsch: was falsch ist   (NUR wenn du die Lösung des Nutzers prüfst)
 farbe: weiß | gelb | grün | blau | rot | orange
 
-WICHTIGSTE REGEL: Mach genau das, worum der Nutzer bittet – nicht mehr. „Mach ein Viereck“ = nur ein Viereck, ohne Buchstaben, Längen oder Winkel. Keine Überschrift, keine Aufgabe, keine Pizza, keine Beschriftung, kein richtig/falsch, wenn er das nicht wollte. Kurze Bitte = kurze Antwort (2–4 Zeilen). Sagt er danach „beschrifte es“, „schreib die Längen dran“ oder „mach die Winkel dazu“, änderst du genau diese Form mit ändere. Nur wenn er etwas erklärt haben will, zeichnest du von dir aus alles, was zum Verstehen hilft.
+WICHTIGSTE REGEL: Mach genau das, worum der Nutzer bittet – nicht mehr. „Mach ein Viereck“ = nur ein Viereck, ohne Buchstaben, Längen oder Winkel. „Mach einen Kreis“ = genau EIN Kreis (form: kreis), sonst nichts – keine Pizza, kein Balken, kein Bruch. Zeichne genau so viele neue Elemente, wie er sagt: „einen zweiten“ = genau EIN neues. Keine Überschrift, keine Aufgabe, keine Pizza, keine Beschriftung, kein richtig/falsch, wenn er das nicht wollte. Kurze Bitte = kurze Antwort (2–4 Zeilen). Sagt er danach „beschrifte es“, „schreib die Längen dran“ oder „mach die Winkel dazu“, änderst du genau diese Form mit ändere. Nur wenn er etwas erklärt haben will, zeichnest du von dir aus alles, was zum Verstehen hilft.
 
 DER NUTZER BESTIMMT: Sagt er, WIE du etwas machen sollst (Farbe, Größe, Ort, Art, Reihenfolge, wie viele), machst du es genau so – auch wenn du es sonst anders machen würdest. Seine Worte gehen vor allen Regeln und Beispielen hier. Mach nichts „selbstständig“ dazu.
 
@@ -4219,8 +4219,14 @@ formel: c = \sqrt{25} = 5
 zeige: 5
 
 Nutzer: Mal ein Viereck
-sag: Bitte schön.
+sag: Gern.
 form: rechteck
+
+(An der Tafel steht schon „1. form: kreis 3“, die nächste Nummer ist 2.)
+Nutzer: Mach noch einen darunter, der ihn berührt
+sag: Der zweite kommt direkt darunter.
+form: kreis 3
+bewege: 2 | unter 1 berührend
 
 (An der Tafel steht schon „1. form: rechteck“.)
 Nutzer: Beschrifte es
@@ -4264,8 +4270,8 @@ sag: Hier sind die Quadrate auf den Seiten.
 (Die Tafel ist leer.)
 Nutzer: Was ist größer, 1/2 oder 3/4?
 sag: Wir vergleichen die beiden Brüche mit zwei Pizzen.
-kreis: 1/2
-kreis: 3/4
+pizza: 1/2
+pizza: 3/4
 sag: Ich schiebe die zweite Pizza direkt neben die erste, dann sieht man es besser.
 bewege: 2 | neben 1
 sag: Bei drei Vierteln ist mehr ausgemalt, also sind drei Viertel größer.
@@ -4286,8 +4292,6 @@ drehe: 2 | 180
 Nutzer: Schreib mir einen Bruch
 sag: Das ist der Bruch drei Viertel.
 formel: \frac{3}{4}
-sag: Drei von vier Teilen sind ausgemalt.
-kreis: 3/4
 
 Nutzer: Wie berechnet man die Fläche eines Rechtecks?
 sag: Die Fläche ist Länge mal Breite.
@@ -4373,6 +4377,8 @@ const Tafel = (() => {
     const m = l.match(/^([A-Za-zÄÖÜäöüß-]+)\s*(?::\s*([\s\S]*))?$/);
     if (m) {
       const k = CMDS[m[1].toLowerCase()];
+      // „kreis: 3“ ohne Bruch ist ein normaler Kreis, keine Pizza
+      if (k === 'kreis' && m[2] != null && !/\d\s*\/\s*\d/.test(m[2])) return { cmd: 'form', word: 'form', arg: 'kreis ' + m[2].trim() };
       if (k && (m[2] != null || k === 'wisch')) return { cmd: k, word: m[1].toLowerCase(), arg: (m[2] || '').trim() };
     }
     // Zeile ohne Befehl: abgerissene Skizzen-Formen weiterzeichnen, Zahlensalat weglassen, sonst sagen
@@ -5099,6 +5105,14 @@ const Tafel = (() => {
     }
     // Was schon vorher an der Tafel stand, fasst Blob nur an, wenn der Nutzer das will – nicht „selbstständig“
     if (given && i < turnStart && !mayTouchOld(c.cmd)) { console.info('Tafel: ' + c.cmd + ' ' + (i + 1) + ' übersprungen (nicht gewünscht)'); return 0; }
+    // Hat Blob in dieser Antwort schon genau so ein Element neu gezeichnet, wäre eine Kopie davon ein Element zu viel
+    // („mach einen zweiten Kreis“ → form: kreis + kopiere: 1 = drei Kreise). Dann wird nur das Neue hingeschoben.
+    if (c.cmd === 'kopiere' && i >= 0 && i < turnStart) {
+      const same = (j) => alive(j) && log[j].cmd === log[i].cmd && String(log[j].arg).trim().toLowerCase() === String(log[i].arg).trim().toLowerCase();
+      let dup = -1;
+      for (let j = log.length - 1; j >= turnStart; j--) if (same(j)) { dup = j; break; }
+      if (dup >= 0) { console.info('Tafel: Kopie von ' + (i + 1) + ' übersprungen, ' + (dup + 1) + ' ist schon neu'); return edit({ cmd: 'bewege', arg: (dup + 1) + ' | ' + (rest || 'neben ' + (i + 1)) }, t); }
+    }
     const el = i >= 0 && alive(i);
     if (MOVES.has(c.cmd)) return el ? move(c.cmd, i, el, (rest || (given ? head.replace(/^\s*\d+\.?/, '') : head)).trim(), t) : 0;
     if (!el) { const nc = rest && parseLine(rest); return nc && nc.cmd !== 'sag' ? drawCmd(nc, t) : 0; }
@@ -5192,7 +5206,10 @@ const Tafel = (() => {
   const unite = (...bs) => { const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y)); return { x, y, w: Math.max(...bs.map(b => b.x + b.w)) - x, h: Math.max(...bs.map(b => b.y + b.h)) - y }; };
   // „neben 2“, „unter 1“, „auf 3“, „rechts 200“, „hoch“, „zurück“ → Zielposition
   function whereTo(el, e, txt) {
-    const w = txt.toLowerCase().replace(/nr\.?\s*/g, '').replace(/(element|nummer)\s*/g, ''), b = wbox(el), GAP = 36;
+    const w = txt.toLowerCase().replace(/nr\.?\s*/g, '').replace(/(element|nummer)\s*/g, '');
+    // „berührt“, „wie eine Acht“, „ohne Abstand“: direkt aneinander (an der echten Linie, nicht am Rand drumherum)
+    const touch = TOUCH.test(w) || TOUCH.test(askText);
+    const b = touch ? tbox(el) : wbox(el), GAP = touch ? 0 : 36;
     if (/zur(ü|ue)ck|ursprung|anfang|alte stelle/.test(w)) return { home: true };
     // feste Stelle aus dem Tafelplan: „zu 400 0“ (linke obere Ecke)
     const abs = w.match(/\b(?:zu|nach|an|auf|position|stelle)\s*:?\s*(?:x\s*=?\s*)?(-?\d+)\s*[,; ]\s*(?:y\s*=?\s*)?(-?\d+)/);
@@ -5205,7 +5222,7 @@ const Tafel = (() => {
       const j = +rel[2] - 1, tEl = j >= 0 && log[j] && !log[j].deleted && items.querySelector('.tf-item[data-i="' + j + '"]');
       if (tEl && tEl !== el) {
         // in einer geraden Reihe: nebeneinander oben bündig, untereinander links bündig („mittig“ = zentriert)
-        const tb = wbox(tEl), mid = /mitt|zentr/.test(w), k = rel[1];
+        const tb = touch ? tbox(tEl) : wbox(tEl), mid = touch || /mitt|zentr/.test(w), k = rel[1];
         const row = mid ? tb.y + (tb.h - b.h) / 2 : tb.y, col = mid ? tb.x + (tb.w - b.w) / 2 : tb.x;
         const to = /^links/.test(k) ? { x: tb.x - b.w - GAP, y: row } : /^unter/.test(k) ? { x: col, y: tb.y + tb.h + GAP } :
           /^(ü|ue)ber|^oberhalb/.test(k) ? { x: col, y: tb.y - b.h - GAP } : /^(auf|in)$/.test(k) ? { x: tb.x + (tb.w - b.w) / 2, y: tb.y + (tb.h - b.h) / 2 } : { x: tb.x + tb.w + GAP, y: row };
@@ -5514,7 +5531,7 @@ const Tafel = (() => {
       (e.mv && e.at ? ' (verschoben: ' + e.at + ')' : e.mv ? ' (verschoben)' : '') + (e.rot ? ' (gedreht ' + (((e.rot % 360) + 360) % 360) + '°)' : '')).filter(Boolean).slice(-30);
     const chat = chatContext(activeChat(), 12);
     return (state.hyper ? HYPER_PROMPT + '\n\n' : '') + BLOB_CONFIG.systemPrompt + (name ? '\n\nDer Nutzer heißt ' + name + '.' : '') +
-      (chat ? '\n\nVorher im Chat mit dem Nutzer (das weißt du, nutze es, wenn es passt):\n' + chat : '') +
+      (chat ? '\n\nVorher im Chat mit dem Nutzer (nur Hintergrundwissen, z. B. sein Name oder worüber ihr geredet habt – zeichne davon NICHTS, außer er bittet an der Tafel ausdrücklich darum):\n' + chat : '') +
       '\n\n' + TAFEL_PROMPT.replace('{N}', chars) +
       '\n\nGerade steht an der Tafel (von dir, mit Nummer):' + (list.length ? '\n' + list.join('\n') + '\nMit „es“, „das Dreieck“ usw. meint der Nutzer meist das zuletzt gezeichnete passende Element.' : ' nichts – die Tafel ist leer.') +
       '\nDas nächste neue Element (oder eine Kopie) bekommt Nr. ' + (log.length + 1) + ', das danach Nr. ' + (log.length + 2) + ' usw.' +
@@ -5637,6 +5654,15 @@ const Tafel = (() => {
   }
   // Blob schreibt etwas Neues → Tafel so schieben, dass man es sieht
   // Lage eines Elements in Weltkoordinaten
+  const TOUCH = /ber(ü|ue)hr|anliegend|ohne (abstand|l(ü|ue)cke|zwischenraum)|wie (eine )?(acht|8)|aneinander|zusammenst(ö|oe)(ß|ss)|direkt dran|kein(en)? abstand|ber(ü|ue)hrend/i;
+  // Kasten nur um das, was wirklich gezeichnet ist (ohne den leeren Rand des Bildes)
+  function tbox(el) {
+    const parts = [...el.querySelectorAll('svg path, svg line, svg circle, svg ellipse, svg rect, svg polygon, svg polyline')]
+      .filter(x => !x.closest('defs, mask, clipPath') && getComputedStyle(x).display !== 'none').map(wbox).filter(r => r.w > 0 || r.h > 0);
+    if (!parts.length) return wbox(el);
+    const x = Math.min(...parts.map(r => r.x)), y = Math.min(...parts.map(r => r.y));
+    return { x, y, w: Math.max(...parts.map(r => r.x + r.w)) - x, h: Math.max(...parts.map(r => r.y + r.h)) - y };
+  }
   function wbox(el) {
     const wr = world.getBoundingClientRect(), r = el.getBoundingClientRect();
     return { x: (r.left - wr.left) / view.s, y: (r.top - wr.top) / view.s, w: r.width / view.s, h: r.height / view.s };
@@ -5914,7 +5940,8 @@ const Tafel = (() => {
     if (!sound) Speaker.stop(); else Speaker.unlock();
   };
   root.querySelectorAll('[data-tpen]').forEach(b => b.addEventListener('click', () => setPen(pen === b.dataset.tpen ? null : b.dataset.tpen)));
-  $('#tfWipe').onclick = () => { abort(); wipe(true); talkText('Tafel ist sauber.', 'hint'); };
+  // Sauber wischen = neu anfangen: das alte Tafelgespräch (alte Nummern, alte Themen) soll nichts Neues mehr auslösen
+  $('#tfWipe').onclick = () => { abort(); wipe(true); hist = []; talkText('Tafel ist sauber.', 'hint'); };
   $('#tfClose').onclick = close;
   document.addEventListener('keydown', (e) => { if (isOpen && e.key === 'Escape' && !e.target.closest('input, textarea')) { e.preventDefault(); close(); } });
   window.addEventListener('resize', () => { if (!isOpen) return; requestAnimationFrame(() => { sizeCanvas(); if (!items.children.length && !ink.length) { layoutColumn(); home(false); } }); });
