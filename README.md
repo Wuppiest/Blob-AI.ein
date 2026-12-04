@@ -99,10 +99,12 @@ Die Tafel ist ein eigener Bildschirm: Tippe im Eingabefeld auf **Tafel** oder li
 - **Blob erklärt live:** Sag oder schreib z. B. „Schreib mir einen Bruch“. Blob spricht und schreibt bzw. zeichnet gleichzeitig: Überschriften, Text, Formeln, Brüche als Pizza oder Balken, Zahlenstrahl, Skizzen mit Linien, Pfeilen und Formen. Er kringelt Wichtiges ein. Was er sagt, steht in seiner Sprechblase.
 - **Selbst lösen und prüfen lassen:** Lass dir eine Aufgabe geben („Gib mir eine Aufgabe zu Brüchen“), schreib deine Lösung mit der Kreide an die Tafel und tippe auf den **Haken** unten links. Blob schaut sich das Tafelbild an und sagt dir, ob es stimmt.
 - **Reden:** Das Mikrofon nimmt einen Satz auf. Der Wellen-Knopf schaltet das **Gespräch** ein: Blob hört dann nach jeder Antwort wieder zu. Blob antippen unterbricht ihn.
+- **Handschrift:** Blob schreibt alles selbst mit Kreide, Buchstabe für Buchstabe und Strich für Strich, jedes Mal ein bisschen anders. Brüche stehen in Formeln übereinander mit Bruchstrich, Wurzeln bekommen einen Haken. Auch Zahlen und Beschriftungen in Zeichnungen sind handgeschrieben. Die Strich-Schrift ist „EMS Readability Italic“ (SIL Open Font License; Sheldon B. Michaels nach Source Sans Pro von Adobe).
+- **Zeichnen:** Neben Pizza, Balken, Zahlenstrahl und Skizzen kann Blob Funktionsgraphen mit Achsen (`graph: x^2 - 1 | -3 3`) und freie Kurven zeichnen.
 - **Die Tafel bleibt stehen:** Blob wischt nie selbst, neue Sachen schreibt er darunter. Alles wird auf dem Gerät gespeichert und ist auch nach dem Schließen oder Neuladen noch da. Nur der Mülleimer wischt die Tafel.
 - **Kreide:** Weiß, gelb und grün zum Schreiben, der Schwamm radiert, der Mülleimer wischt die ganze Tafel. Mit zwei Fingern verschiebst und zoomst du, während die Kreide aktiv ist. Mit dem Apple Pencil schreibt nur der Stift, der Finger bewegt dann immer die Tafel.
 - **Ton:** Der Lautsprecher oben schaltet Blobs Stimme aus und an.
-- **Technik:** Blob antwortet an der Tafel mit kurzen Zeilen-Befehlen (`sag:`, `text:`, `formel:`, `kreis: 3/4`, `zahlenstrahl: 0 2 | 3/4`, `skizze: …`, `markiere: …`, `richtig:`/`falsch:`, `wisch`). Die App zeichnet jede Zeile, sobald sie ankommt. Beim Prüfen schickt die App ein Bild der Tafel mit, dann antwortet automatisch Blob Vision.
+- **Technik:** Blob antwortet an der Tafel mit kurzen Zeilen-Befehlen (`sag:`, `text:`, `formel:`, `kreis: 3/4`, `zahlenstrahl: 0 2 | 3/4`, `graph: …`, `skizze: …`, `markiere: …`, `richtig:`/`falsch:`). Die App zeichnet jede Zeile, sobald sie ankommt. Beim Prüfen schickt die App ein Bild der Tafel mit, dann antwortet automatisch Blob Vision.
 
 ## Sprache
 - **Diktieren:** Das Mikrofon im Eingabefeld schreibt mit, was du sagst. Du kannst den Text danach noch ändern und dann senden.
