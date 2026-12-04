@@ -809,12 +809,16 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tf-graph{width:min(470px,100%)}
 .tf-form{width:min(440px,100%)}
 .tf-bild{width:100%}
+.tf-gone{transition:opacity .4s,filter .4s;opacity:0;filter:blur(5px)}
 .tf-hl{pointer-events:none;animation:tfHl .35s ease both,tfPulse 1.3s ease-in-out .35s infinite alternate}
 .tf-hl-line{fill:none;stroke:#f3d77a;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(243,215,122,.9))}
 .tf-hl-area{fill:rgba(243,215,122,.2);stroke:#f3d77a;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(243,215,122,.7))}
 .tf-hl-point{fill:rgba(243,215,122,.5);stroke:#f3d77a;stroke-width:3}
 @keyframes tfHl{from{opacity:0}to{opacity:.95}}
 @keyframes tfPulse{from{opacity:.95}to{opacity:.55}}
+.tf-hl.alt.tf-hl-line{stroke:#3ccfb0;filter:drop-shadow(0 0 6px rgba(60,207,176,.9))}
+.tf-hl.alt.tf-hl-area,.tf-hl.alt.tf-hl-point{stroke:#3ccfb0;fill:rgba(60,207,176,.2);filter:drop-shadow(0 0 6px rgba(60,207,176,.7))}
+.tf-glow-alt{stroke:#3ccfb0!important;filter:drop-shadow(0 0 5px rgba(60,207,176,.95))}
 .tf-glow{stroke:#f3d77a!important;filter:drop-shadow(0 0 5px rgba(243,215,122,.95));transition:stroke .25s}
 .tf-pointer{position:absolute;left:0;top:0;width:40px;height:40px;pointer-events:none;opacity:0;z-index:3;color:#3ccfb0;filter:drop-shadow(0 0 6px rgba(60,207,176,.6));transition:left .45s cubic-bezier(.3,.7,.3,1),top .45s cubic-bezier(.3,.7,.3,1),opacity .3s}
 .tf-pointer.on{opacity:1}
@@ -1224,7 +1228,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.10.0',
+  version: '0.11.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -3795,6 +3799,9 @@ zahlenstrahl: 0 2 | 3/4 3/2   (von bis | markierte Zahlen)
 graph: x^2 - 1 | -3 3   (Funktionsgraph: Funktion von x | von bis)
 skizze: pfeil 10 30 90 30; text 50 20 Kraft   (nur wenn nichts anderes passt; Fläche 100 × 60, Formen mit ; getrennt: linie, pfeil, kreis x y r, rechteck x y b h, dreieck, kurve, punkt, text x y Wort)
 aufgabe: eine Aufgabe für den Nutzer
+ändere: 3 | form: rechtwinkliges dreieck 6 8   (ändert Element Nr. 3 an seiner Stelle, statt etwas Neues zu zeichnen; auch "ändere: 3 | farbe: rot")
+größe: 3 | 150%   (macht Element Nr. 3 größer oder kleiner; 100% = normal)
+lösche: 3   (entfernt Element Nr. 3 – nur wenn der Nutzer das will)
 zeige: c   (zeigt beim Sprechen auf etwas, das schon an der Tafel steht, und lässt es aufleuchten: Seite c, Ecke A, rechter Winkel, a², h, r – oder ein Teil einer Formel wie c² oder ein Wort; mehrere mit Komma: "zeige: a, b")
 markiere: Text, der schon an der Tafel steht (dauerhaft einkringeln)
 richtig: kurzer Kommentar   (NUR wenn du die Lösung des Nutzers prüfst)
@@ -3843,6 +3850,17 @@ Nutzer: Mal ein Viereck
 sag: Hier ist ein Viereck.
 form: rechteck 6 4
 
+(An der Tafel steht schon „1. form: dreieck“.)
+Nutzer: Mach es größer
+sag: Klar, jetzt ist das Dreieck größer.
+größe: 1 | 150%
+
+(An der Tafel steht schon „1. form: rechtwinkliges dreieck 3 4“.)
+Nutzer: Zeig mir die Quadrate dazu und mach es gelb
+sag: Hier sind die Quadrate auf den Seiten.
+ändere: 1 | form: rechtwinkliges dreieck 3 4 mit quadraten
+ändere: 1 | farbe: gelb
+
 Nutzer: Schreib mir einen Bruch
 sag: Das ist der Bruch drei Viertel.
 formel: \frac{3}{4}
@@ -3864,6 +3882,7 @@ Weitere Regeln:
 - LaTeX NUR in „formel:“. Sonst normal schreiben: 3/4, ·, :, ², √. Keine Dollarzeichen, keine Emojis, kein Markdown, keine Zeilen ohne Befehl.
 - Bei einer Aufgabe die Lösung nicht verraten.
 - Hat der Nutzer selbst etwas an die Tafel geschrieben (Tafelbild im Anhang), prüfe es genau: „richtig:“ oder „falsch:“, dann zeig den richtigen Weg.
+- Bezieht sich der Nutzer auf etwas, das schon an der Tafel steht („mach es größer“, „färbe es rot“, „füge die Höhe hinzu“, „mach das Dreieck spitzer“), änderst du genau dieses Element mit ändere/größe – nicht neu zeichnen. Die Nummern stehen unten in der Liste.
 - Du wischst die Tafel nie. Neues kommt einfach darunter.`;
 
 const Tafel = (() => {
@@ -3877,14 +3896,15 @@ const Tafel = (() => {
   const PEN = { white: '#f2f0e8', yellow: '#f3d77a', teal: '#3ccfb0' };
   const CMDS = { sag: 'sag', sage: 'sag', sprich: 'sag', 'überschrift': 'h', ueberschrift: 'h', titel: 'h', text: 'text', schreib: 'text', schreibe: 'text', formel: 'formel', mathe: 'formel',
     aufgabe: 'aufgabe', kreis: 'kreis', pizza: 'kreis', balken: 'balken', zahlenstrahl: 'zahlenstrahl', bild: 'bild', bilder: 'bild', male: 'bild', icon: 'bild', symbol: 'bild', form: 'form', figur: 'form', graph: 'graph', graf: 'graph', funktion: 'graph', schaubild: 'graph', skizze: 'skizze', zeichne: 'skizze', zeichnung: 'skizze',
-    markiere: 'markiere', markier: 'markiere', zeige: 'zeige', zeig: 'zeige', zeigen: 'zeige', deute: 'zeige', hinweis: 'zeige', richtig: 'richtig', haken: 'richtig', falsch: 'falsch', kreuz: 'falsch', farbe: 'farbe', wisch: 'wisch', wische: 'wisch', wischen: 'wisch' };
+    markiere: 'markiere', markier: 'markiere', 'ändere': 'ändere', aendere: 'ändere', 'ändern': 'ändere', ersetze: 'ändere', 'größe': 'größe', groesse: 'größe', skaliere: 'größe', 'lösche': 'lösche', loesche: 'lösche', entferne: 'lösche', zeige: 'zeige', zeig: 'zeige', zeigen: 'zeige', deute: 'zeige', hinweis: 'zeige', richtig: 'richtig', haken: 'richtig', falsch: 'falsch', kreuz: 'falsch', farbe: 'farbe', wisch: 'wisch', wische: 'wisch', wischen: 'wisch' };
   const STORE = 'blob-tafel';
 
   let isOpen = false, hist = [], color = WHITE, sound = true, talk = false;
   let ctrl = null, run = 0, queue = [], pumpRun = -1, streamDone = true, waiting = false, speech = Promise.resolve();
   let drawingNow = 0, speakingNow = false, hearH = null;
   let pen = 'hand', ink = [], dirty = false, cur = null, dpr = 1, penSeen = false, gesture = null, pinch = null, colW = 0, tween = 0;
-  let log = [], replaying = false, restored = false, saveT = 0, checking = false;   // log: alles, was Blob an die Tafel geschrieben hat (zum Speichern)
+  let log = [], replaying = false, restored = false, saveT = 0, checking = false;
+  let curIdx = null, editIdx = null, insertRef = null, quick = false;   // quick: ohne Malanimation (nur umfärben)   // Nummer des Elements im Log; beim Ändern: welches, und wo einsetzen   // log: alles, was Blob an die Tafel geschrieben hat (zum Speichern)
   const view = { x: 0, y: 0, s: 1 }, pointers = new Map();
   const MIN_S = .25, MAX_S = 3;
   const hasInk = () => ink.some(st => !st.erase);
@@ -3974,9 +3994,13 @@ const Tafel = (() => {
     el.dataset.kind = c.word || c.cmd; el.dataset.src = c.arg;
     el.setAttribute('aria-label', plain(c.arg));
     el.innerHTML = html;
-    items.appendChild(el);
-    if (replaying) el.classList.add('tf-now');
-    else requestAnimationFrame(() => followItem(el));
+    if (curIdx != null) el.dataset.i = curIdx;
+    if (insertRef && insertRef.parentNode === items) { items.insertBefore(el, insertRef); insertRef.remove(); insertRef = null; }
+    else items.appendChild(el);
+    const sc = curIdx != null && log[curIdx] && log[curIdx].scale;
+    if (sc && sc !== 1) sizeFix(el, sc);
+    if (replaying || quick) el.classList.add('tf-now');
+    if (!replaying) requestAnimationFrame(() => followItem(el));
     return el;
   }
   // Gezeichnete Linie (wird per Strich-Animation „gemalt“)
@@ -4309,13 +4333,18 @@ const Tafel = (() => {
     if (c.cmd === 'fehler') { talkText(c.arg, 'err'); return; }
     drawingNow++; mood();
     try {
-      const ms = await drawCmd(c, t);
+      const ms = EDITS.has(c.cmd) ? await edit(c, t) : await drawCmd(c, t);
       if (ms) await sleep(ms);
     } finally { if (t === run) { drawingNow = Math.max(0, drawingNow - 1); mood(); } }
   }
   async function drawCmd(c, t) {
     const a = c.arg;
-    if (!replaying) { log.push({ cmd: c.cmd, word: c.word, arg: a, col: color }); saveSoon(); }
+    if (!replaying) {
+      const e = { cmd: c.cmd, word: c.word, arg: a, col: color };
+      if (editIdx != null) { if (log[editIdx] && log[editIdx].scale) e.scale = log[editIdx].scale; log[editIdx] = e; curIdx = editIdx; }
+      else { log.push(e); curIdx = log.length - 1; }
+      saveSoon();
+    }
     switch (c.cmd) {
       case 'h': {
         const hw = HAND.text(plain(a), { size: 38, maxW: colW, maxMs: 3000 });
@@ -4381,6 +4410,61 @@ const Tafel = (() => {
     return 0;
   }
   const norm = (s) => String(s || '').toLowerCase().replace(/[\s$\\{}]/g, '');
+  /* ---------- Vorhandene Elemente ändern: „mach es größer“, „färbe es rot“, „füge die Quadrate hinzu“ ---------- */
+  const EDITS = new Set(['ändere', 'größe', 'lösche']);
+  // Größe ändern: natürliche Breite festhalten, damit das Element nicht an der Spaltenbreite hängen bleibt
+  function sizeFix(el, f) {
+    el.style.zoom = ''; el.style.width = ''; el.style.maxWidth = '';
+    if (f === 1) return;
+    el.style.width = el.getBoundingClientRect().width / view.s + 'px';
+    el.style.maxWidth = 'none';
+    el.style.zoom = f;
+  }
+  function setScale(el, f, animated) {
+    const prev = parseFloat(el.style.zoom) || 1;
+    sizeFix(el, f);
+    if (animated && el.animate) el.animate([{ transform: 'scale(' + (prev / f) + ')', transformOrigin: '0 0' }, { transform: 'scale(1)', transformOrigin: '0 0' }], { duration: 500, easing: 'cubic-bezier(.3,.7,.3,1)' });
+  }
+  async function edit(c, t) {
+    const bar = c.arg.indexOf('|'), head = bar >= 0 ? c.arg.slice(0, bar) : c.arg, rest = bar >= 0 ? c.arg.slice(bar + 1).trim() : '';
+    let i = parseInt(head, 10) - 1;
+    const alive = (j) => log[j] && !log[j].deleted && log[j].cmd !== 'markiere' && items.querySelector('.tf-item[data-i="' + j + '"]');
+    if (!alive(i)) {                                    // ungültige Nummer → das zuletzt gezeichnete Element
+      i = -1;
+      for (let j = log.length - 1; j >= 0; j--) if (alive(j)) { i = j; break; }
+    }
+    const el = i >= 0 && alive(i);
+    if (!el) { const nc = rest && parseLine(rest); return nc && nc.cmd !== 'sag' ? drawCmd(nc, t) : 0; }
+    const e = log[i];
+    if (c.cmd === 'lösche') {
+      e.deleted = true; saveSoon();
+      items.querySelectorAll('[data-i="' + i + '"]').forEach(x => { x.classList.add('tf-gone'); setTimeout(() => x.remove(), 420); });
+      return 450;
+    }
+    if (c.cmd === 'größe') {
+      const txt = (rest || head.replace(/^\s*\d+/, '')).toLowerCase();
+      let f = /doppelt/.test(txt) ? 2 : /halb/.test(txt) ? .5 : parseFloat(txt.replace(',', '.'));
+      if (!isFinite(f) || f <= 0) f = /klein/.test(txt) ? (e.scale || 1) / 1.4 : (e.scale || 1) * 1.4;
+      else if (/%/.test(txt) || f > 8) f /= 100;
+      f = clamp(+f.toFixed(2), .3, 4);
+      e.scale = f; saveSoon();
+      setScale(el, f, true);
+      setTimeout(() => followItem(el), 520);
+      return 600;
+    }
+    // ändere: neu zeichnen an derselben Stelle (auch nur neue Farbe)
+    let nc = rest ? parseLine(rest) : null;
+    const prevColor = color;
+    let recolor = false;
+    if (nc && nc.cmd === 'farbe') { color = CHALK[nc.arg.toLowerCase().split(/\s/)[0]] || e.col || WHITE; nc = { cmd: e.cmd, word: e.word, arg: e.arg }; recolor = true; }
+    else if (nc && nc.cmd === 'sag' && /^(weiß|weiss|gelb|grün|gruen|blau|rot|orange)$/i.test(rest)) { color = CHALK[rest.toLowerCase()]; nc = { cmd: e.cmd, word: e.word, arg: e.arg }; recolor = true; }
+    else color = e.col || WHITE;
+    if (!nc || nc.cmd === 'sag' || EDITS.has(nc.cmd) || nc.cmd === 'markiere' || nc.cmd === 'zeige') { color = prevColor; return 0; }
+    editIdx = i; insertRef = el; quick = recolor;
+    try { const ms = await drawCmd(nc, t); return recolor ? 350 : ms; }
+    finally { editIdx = null; insertRef = null; quick = false; color = prevColor; }
+  }
+
   /* ---------- Zeigen: Blob deutet beim Erklären auf Seiten, Ecken, Formel-Teile … ---------- */
   let shown = [], pointer = null, showT = 0;
   function clearShow() {
@@ -4417,6 +4501,8 @@ const Tafel = (() => {
     followItem(first.el);
     return 500;
   }
+  // gelbe Zeichnung → Hervorhebung in Türkis, sonst sieht man sie nicht
+  const yellowish = (el) => /243,\s*215,\s*122|f3d77a|255,\s*184,\s*112/i.test(el.style.color + (el.querySelector('[stroke]') || { getAttribute: () => '' }).getAttribute('stroke'));
   function findTarget(keys, els) {
     // 1. benannte Teile von Formen (Seite c, Ecke A, rechter Winkel, a² …)
     for (const el of els) {
@@ -4427,7 +4513,7 @@ const Tafel = (() => {
       const svg = el.querySelector('svg'), tg = T[k];
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', tg.d);
-      path.setAttribute('class', 'tf-hl tf-hl-' + tg.type);
+      path.setAttribute('class', 'tf-hl tf-hl-' + tg.type + (yellowish(el) ? ' alt' : ''));
       svg.appendChild(path);
       return { el, rects: [path.getBoundingClientRect()], undo: () => path.remove() };
     }
@@ -4447,8 +4533,9 @@ const Tafel = (() => {
         const whole = (arr) => arr.find(j => !(alnum(want[0]) && alnum(str[j - 1])) && !(alnum(want[L - 1]) && alnum(str[j + L])));
         const i = whole(exact) ?? whole(hits) ?? exact[0] ?? hits[0];
         const hit = glyphs.slice(i, i + L);
-        hit.forEach(g => g.classList.add('tf-glow'));
-        return { el, glyph: true, rects: hit.map(g => g.getBoundingClientRect()), undo: () => hit.forEach(g => g.classList.remove('tf-glow')) };
+        const cls = yellowish(el) ? 'tf-glow-alt' : 'tf-glow';
+        hit.forEach(g => g.classList.add(cls));
+        return { el, glyph: true, rects: hit.map(g => g.getBoundingClientRect()), undo: () => hit.forEach(g => g.classList.remove(cls)) };
       }
     }
     return null;
@@ -4478,10 +4565,12 @@ const Tafel = (() => {
     if (!key) return 0;
     const el = [...items.querySelectorAll('.tf-item')].reverse().find(e => norm(e.dataset.src).includes(key) || norm(e.textContent).includes(key));
     if (!el) return 0;
-    const w = el.offsetWidth + 24, h = el.offsetHeight + 16;
+    const ir = items.getBoundingClientRect(), er = el.getBoundingClientRect();
+    const w = er.width / view.s + 24, h = er.height / view.s + 16;
     const svg = document.createElement('div');
     svg.className = 'tf-mark';
-    Object.assign(svg.style, { left: el.offsetLeft - 12 + 'px', top: el.offsetTop - 8 + 'px', width: w + 'px', height: h + 'px' });
+    if (curIdx != null) svg.dataset.i = curIdx;
+    Object.assign(svg.style, { left: (er.left - ir.left) / view.s - 12 + 'px', top: (er.top - ir.top) / view.s - 8 + 'px', width: w + 'px', height: h + 'px' });
     const rx = w / 2 - 2, ry = h / 2 - 2;
     svg.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" style="overflow:visible">' +
       P('M' + (w / 2 + rx * .2) + ' ' + (h / 2 - ry) + ' A' + rx + ' ' + ry + ' 0 1 0 ' + (w / 2 + rx * .95) + ' ' + (h / 2 - ry * .35) + ' L' + (w / 2 + rx * 1.03) + ' ' + (h / 2 - ry * .55), YELLOW, 3, 0, 750) + '</svg>';
@@ -4493,7 +4582,7 @@ const Tafel = (() => {
   function wipe(animated) {
     if (!items.children.length && !ink.length) return 0;
     if (animated) items.classList.add('wipe');
-    const done = () => { items.classList.remove('wipe'); items.innerHTML = ''; ink = []; log = []; dirty = false; redraw(); color = WHITE; empty.style.opacity = 1; home(true); saveSoon(); };
+    const done = () => { items.classList.remove('wipe'); items.innerHTML = ''; ink = []; log = []; curIdx = null; dirty = false; redraw(); color = WHITE; empty.style.opacity = 1; home(true); saveSoon(); };
     if (animated) { setTimeout(done, 460); return 500; }
     done(); return 0;
   }
@@ -4521,11 +4610,13 @@ const Tafel = (() => {
     replaying = true;
     try {
       for (const e of d.log || []) {
-        if (!e || !e.cmd || e.cmd === 'wisch') continue;
-        color = e.col || WHITE;
-        try { drawCmd({ cmd: e.cmd, word: e.word, arg: String(e.arg || '') }, run); log.push(e); } catch (err) { console.warn('Tafel', err); }
+        const i = log.length;
+        log.push(e);
+        if (!e || !e.cmd || e.cmd === 'wisch' || e.deleted) continue;
+        color = e.col || WHITE; curIdx = i;
+        try { drawCmd({ cmd: e.cmd, word: e.word, arg: String(e.arg || '') }, run); } catch (err) { console.warn('Tafel', err); }
       }
-    } finally { replaying = false; color = WHITE; }
+    } finally { replaying = false; color = WHITE; curIdx = null; }
     ink = Array.isArray(d.ink) ? d.ink.filter(st => st && Array.isArray(st.pts)) : [];
     if (items.children.length || hasInk()) empty.style.opacity = 0;
     if (d.view && isFinite(d.view.x) && isFinite(d.view.y) && d.view.s > 0) { Object.assign(view, d.view); apply(); }
@@ -4537,10 +4628,12 @@ const Tafel = (() => {
   function systemPrompt(withImage) {
     const name = state.settings.name.trim();
     const chars = clamp(Math.round((colW || board.clientWidth) / 15), 16, 60);
-    const list = [...items.children].map((el, i) => (i + 1) + '. ' + el.dataset.kind + ': ' + el.dataset.src).slice(-30);
+    const colName = (c) => ['weiß', 'gelb', 'grün', 'blau', 'rot', 'orange'].find(k => CHALK[k] === c) || '';
+    const list = log.map((e, i) => !e || e.deleted ? null : (i + 1) + '. ' + (e.word || e.cmd) + ': ' + e.arg +
+      (e.scale && e.scale !== 1 ? ' (Größe ' + Math.round(e.scale * 100) + ' %)' : '') + (e.col && e.col !== WHITE ? ' (Farbe ' + colName(e.col) + ')' : '')).filter(Boolean).slice(-30);
     return (state.hyper ? HYPER_PROMPT + '\n\n' : '') + BLOB_CONFIG.systemPrompt + (name ? '\n\nDer Nutzer heißt ' + name + '.' : '') +
       '\n\n' + TAFEL_PROMPT.replace('{N}', chars) +
-      '\n\nGerade steht an der Tafel (von dir):' + (list.length ? '\n' + list.join('\n') : ' nichts – die Tafel ist leer.') +
+      '\n\nGerade steht an der Tafel (von dir, mit Nummer):' + (list.length ? '\n' + list.join('\n') + '\nMit „es“, „das Dreieck“ usw. meint der Nutzer meist das zuletzt gezeichnete passende Element.' : ' nichts – die Tafel ist leer.') +
       (hasInk() ? '\nDer Nutzer hat außerdem selbst mit Kreide an die Tafel geschrieben' + (withImage ? ' – das aktuelle Tafelbild ist angehängt.' : '.') : '');
   }
   function abort() {
@@ -4640,7 +4733,7 @@ const Tafel = (() => {
   function contentBox() {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     const grow = (x, y, w, h) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); };
-    for (const el of items.children) grow(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight);
+    for (const el of items.children) { const b = wbox(el); grow(b.x, b.y, b.w, b.h); }
     ink.forEach(st => { if (!st.erase) st.pts.forEach(p => grow(p[0] - st.w, p[1] - st.w, st.w * 2, st.w * 2)); });
     return isFinite(x0) ? { x0, y0, x1, y1 } : null;
   }
@@ -4653,11 +4746,15 @@ const Tafel = (() => {
     animateTo(16 + (vw - side - 16 - w * s) / 2 - (b.x0 - 20) * s, top + (vh - top - bottomSpace() - h * s) / 2 - (b.y0 - 20) * s, s);
   }
   // Blob schreibt etwas Neues → Tafel so schieben, dass man es sieht
+  // Lage eines Elements in Weltkoordinaten
+  function wbox(el) {
+    const wr = world.getBoundingClientRect(), r = el.getBoundingClientRect();
+    return { x: (r.left - wr.left) / view.s, y: (r.top - wr.top) / view.s, w: r.width / view.s, h: r.height / view.s };
+  }
   function followItem(el) {
-    if (gesture) return; // der Nutzer bewegt gerade selbst die Tafel
-    const vw = board.clientWidth, vh = board.clientHeight;
-    const top = view.y + el.offsetTop * view.s, bottom = view.y + (el.offsetTop + el.offsetHeight) * view.s;
-    const left = view.x + el.offsetLeft * view.s, right = view.x + (el.offsetLeft + el.offsetWidth) * view.s;
+    if (gesture || !el.isConnected) return; // der Nutzer bewegt gerade selbst die Tafel
+    const vw = board.clientWidth, vh = board.clientHeight, br = board.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const top = r.top - br.top, bottom = r.bottom - br.top, left = r.left - br.left, right = r.right - br.left;
     let x = view.x, y = view.y;
     const maxBottom = vh - bottomSpace();
     if (bottom > maxBottom) y -= Math.min(bottom - maxBottom, top - 76);
