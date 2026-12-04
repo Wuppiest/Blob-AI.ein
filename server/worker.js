@@ -106,7 +106,7 @@ export default {
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '86400',
-      'Access-Control-Expose-Headers': 'X-Blob-Model, X-Blob-Prompt, X-Blob-Mode',
+      'Access-Control-Expose-Headers': 'X-Blob-Model, X-Blob-Prompt, X-Blob-Mode, X-Blob-Edit',
     };
     if (allowed) cors['Access-Control-Allow-Origin'] = '*';
 
@@ -384,6 +384,34 @@ async function improvePrompt(env, { text, previous, context, hasImage, mode }) {
 }
 
 // Größe für Bearbeitungen: Seitenverhältnis des Ausgangsbilds, ca. 1 Megapixel, Vielfache von 16
+// Echte Bildbearbeitung (auch für Fotos des Nutzers): FLUX.2 über Workers AI.
+// Das Ausgangsbild muss kleiner als 512 × 512 sein – die App schickt dafür eine kleine Fassung mit.
+const EDIT_MODELS = ['@cf/black-forest-labs/flux-2-klein-9b', '@cf/black-forest-labs/flux-2-klein-4b', '@cf/black-forest-labs/flux-2-dev'];
+async function editWithWorkersAI(env, prompt, ref, width, height, notes) {
+  if (!env.AI || !ref) return null;
+  const m = ref.match(/^data:(image\/[a-z+]+);base64,([\s\S]*)$/);
+  if (!m) return null;
+  const bytes = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+  for (const model of EDIT_MODELS) {
+    try {
+      const form = new FormData();
+      form.append('prompt', prompt);
+      form.append('input_image_0', new Blob([bytes], { type: m[1] }), 'input.' + (m[1].split('/')[1] || 'png'));
+      form.append('width', String(width));
+      form.append('height', String(height));
+      const fr = new Response(form);
+      const out = await env.AI.run(model, { multipart: { body: fr.body, contentType: fr.headers.get('content-type') } });
+      const b64 = out?.image || out?.result?.image;
+      if (typeof b64 === 'string' && b64.length > 100) return { image: b64, model };
+      notes.push(model.split('/').pop() + ': kein Bild');
+    } catch (e) {
+      console.log('Workers-AI-Bearbeitung', model, e && e.message);
+      notes.push(model.split('/').pop() + ': ' + String(e && e.message || e).slice(0, 120));
+    }
+  }
+  return null;
+}
+
 function sizeFor(w, h) {
   const r = Math.min(3, Math.max(1 / 3, (w > 0 && h > 0) ? w / h : 1));
   let width = Math.sqrt(1048576 * r), height = width / r;
@@ -450,12 +478,21 @@ async function handleImage(request, env, cors) {
   const context = typeof body.context === 'string' ? body.context.slice(-3000) : '';
   const image = typeof body.image === 'string' && body.image.length <= LIMITS.maxImageChars && RE_IMAGE.test(body.image) ? body.image : null;
   const mode = ['new', 'edit', 'auto'].includes(body.mode) ? body.mode : 'auto';
+  const ref = typeof body.ref === 'string' && body.ref.length <= LIMITS.maxImageChars && RE_IMAGE.test(body.ref) ? body.ref : null;
 
   const plan = await improvePrompt(env, { text, previous, context, hasImage: !!image, mode });
   let prompt = plan.prompt.slice(0, 2000);
   let outMode = plan.mode;
   let [width, height] = ASPECTS[body.aspect] || ASPECTS['1:1'];
   if (outMode === 'edit') [width, height] = sizeFor(Number(body.size?.w), Number(body.size?.h));
+  // Bearbeiten: zuerst FLUX.2 (kann wirklich auf dem Ausgangsbild arbeiten)
+  const notes = [];
+  if (outMode === 'edit' && image) {
+    const done = await editWithWorkersAI(env, prompt, ref || (image.length < 350000 ? image : null), width, height, notes);
+    if (done) {
+      return json({ image: done.image }, 200, { ...cors, 'X-Blob-Model': encodeURIComponent(IMAGE_MODEL.name), 'X-Blob-Prompt': encodeURIComponent(prompt.slice(0, 1500)), 'X-Blob-Mode': 'edit', 'X-Blob-Edit': encodeURIComponent(done.model) });
+    }
+  }
   let res;
   try {
     res = await generateImage(env, prompt, width, height, 60000, outMode === 'edit' ? image : null);
@@ -463,7 +500,7 @@ async function handleImage(request, env, cors) {
     if (outMode === 'edit' && !res.ok && res.status !== 202 && res.status !== 429 && res.status !== 401 && res.status !== 403) {
       console.log('Bearbeiten fehlgeschlagen', res.status, (await res.text().catch(() => '')).slice(0, 300));
       // Ein Foto des Nutzers nie durch ein ganz neues Bild ersetzen
-      if (body.photo === true) return json({ error: 'Dinge in dein Foto hineinmalen oder herausnehmen kann ich leider noch nicht – ich würde sonst ein ganz neues Bild malen. Direkt auf deinem Bild geht aber: Flächen einfärben („mal das Wasser rot an“), beschriften, markieren, einkreisen und ausfüllen.', photo: true }, 422, cors);
+      if (body.photo === true) return json({ error: 'Ich konnte dein Bild gerade nicht bearbeiten. Versuch es gleich nochmal.', photo: true }, 422, { ...cors, 'X-Blob-Edit': encodeURIComponent(notes.join(' | ').slice(0, 600)) });
       const redo = await improvePrompt(env, { text: text + (previous ? '\n(Based on the existing image: ' + previous + ')' : ''), previous: '', context, hasImage: false, mode: 'new' });
       prompt = redo.prompt.slice(0, 2000);
       res = await generateImage(env, prompt, width, height);

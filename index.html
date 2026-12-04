@@ -2871,11 +2871,13 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto') {
     if (!models.image) throw new Error(models.status === 'ready' ? 'Bilder erstellen ist auf dem Server noch nicht eingerichtet.' : 'Bilder erstellen geht nur, wenn der Server verbunden ist.');
     msg.modelName = models.image.name;
     // Ausgangsbild für Bearbeitungen verkleinern (max. 1024 px)
-    let image = null, size = null;
+    let image = null, size = null, small = null;
     if (ref) {
       try {
-        const r = encode(await dataUrlToImage(ref.url), 1024, 900000, 0.9);
+        const src = await dataUrlToImage(ref.url);
+        const r = encode(src, 1024, 900000, 0.9);
         image = r.url; size = { w: r.w, h: r.h };
+        small = encode(src, 496, 300000, 0.92).url;   // kleine Fassung für die Bearbeitung (unter 512 px)
       } catch (_) {}
     }
     let res;
@@ -2883,7 +2885,7 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto') {
       res = await fetch(serverBase() + '/image', {
         method: 'POST', signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, aspect, mode: image ? mode : 'new', image, size, photo: !!(image && ref.photo), previous: ref ? ref.desc : '', context }),
+        body: JSON.stringify({ prompt, aspect, mode: image ? mode : 'new', image, ref: small, size, photo: !!(image && ref.photo), previous: ref ? ref.desc : '', context }),
       });
     } catch (err) {
       if (err.name === 'AbortError') throw err;
