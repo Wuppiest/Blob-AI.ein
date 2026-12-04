@@ -139,6 +139,7 @@ export default {
     }
 
     if (path === '/image/job') return handleJob(request, env, cors, url);
+    if (path === '/image/probe' && request.method === 'POST') return handleProbe(request, env, cors);
 
     if (path === '/chat' && request.method === 'POST') {
       return handleChat(request, env, cors);
@@ -568,6 +569,80 @@ async function runImage(env, body) {
   const b64 = a?.base64 || a?.b64_json || a?.image || j?.image;
   if (!b64 || typeof b64 !== 'string') return fail(502, 'Der Bild-Anbieter hat kein Bild geliefert.');
   return { status: 200, data: { image: b64 }, meta: { ...meta(), edit: res.usedSteps ? res.usedSteps + ' Schritte' : (res.rejected || '') } };
+}
+
+/* ---------------- NVIDIA-Bildmodelle aufrufen (mit Nachfragen bei 202) ---------------- */
+const NV_GENAI = 'https://ai.api.nvidia.com/v1/genai/';
+async function callNv(env, path, body, extraHeaders = {}, timeout = 90000) {
+  const key = env.NVIDIA_API_KEY, deadline = Date.now() + timeout;
+  let res = await fetch(NV_GENAI + path, {
+    method: 'POST', signal: AbortSignal.timeout(timeout),
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': 'Bearer ' + key, ...extraHeaders },
+    body: JSON.stringify(body),
+  });
+  while (res.status === 202 && Date.now() < deadline) {
+    const reqId = res.headers.get('NVCF-REQID');
+    if (!reqId) break;
+    await new Promise(r => setTimeout(r, 1000));
+    res = await fetch('https://api.nvcf.nvidia.com/v2/nvcf/pexec/status/' + reqId, {
+      signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now())),
+      headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + key },
+    });
+  }
+  return res;
+}
+// Große Bilder gehen bei NVIDIA als „Asset“: erst hochladen, dann per ID verweisen
+async function nvAsset(env, dataUrl) {
+  const m = dataUrl.match(/^data:(image\/[a-z+]+);base64,([\s\S]*)$/);
+  if (!m) throw new Error('kein Bild');
+  const r = await fetch('https://api.nvcf.nvidia.com/v2/nvcf/assets', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': 'Bearer ' + env.NVIDIA_API_KEY },
+    body: JSON.stringify({ contentType: m[1], description: 'blob-ai' }),
+  });
+  if (!r.ok) throw new Error('Asset ' + r.status + ' ' + (await r.text()).slice(0, 200));
+  const { uploadUrl, assetId } = await r.json();
+  const bytes = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+  const up = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': m[1], 'x-amz-meta-nvcf-asset-description': 'blob-ai' }, body: bytes });
+  if (!up.ok) throw new Error('Upload ' + up.status + ' ' + (await up.text()).slice(0, 200));
+  return { id: assetId, ref: 'data:' + m[1] + ';asset_id,' + assetId };
+}
+
+// Vorübergehend: verschiedene NVIDIA-Bearbeitungsmodelle ausprobieren
+async function handleProbe(request, env, cors) {
+  const body = await request.json().catch(() => ({}));
+  const img = typeof body.ref === 'string' ? body.ref : '', prompt = body.prompt || 'Make the ocean red.';
+  const only = Array.isArray(body.only) ? body.only : null;
+  const cands = [
+    ['klein image', 'black-forest-labs/flux-3-image-klein', { prompt, image: img }],
+    ['klein image[]', 'black-forest-labs/flux-3-image-klein', { prompt, image: [img] }],
+    ['klein images', 'black-forest-labs/flux-3-image-klein', { prompt, images: [img] }],
+    ['klein input_image', 'black-forest-labs/flux-3-image-klein', { prompt, input_image: img }],
+    ['klein reference_images', 'black-forest-labs/flux-3-image-klein', { prompt, reference_images: [img] }],
+    ['kontext', 'black-forest-labs/flux.1-kontext-dev', { prompt, image: img, aspect_ratio: 'match_input_image', steps: 30, cfg_scale: 3.5 }],
+    ['kontext asset', 'black-forest-labs/flux.1-kontext-dev', 'ASSET'],
+    ['qwen-image-edit', 'qwen/qwen-image-edit', { prompt, image: img }],
+    ['qwen-image-edit-2509', 'qwen/qwen-image-edit-2509', { prompt, image: img }],
+    ['flux.2-klein-4b', 'black-forest-labs/flux.2-klein-4b', { prompt, image: img }],
+    ['flux.2-klein-9b', 'black-forest-labs/flux.2-klein-9b', { prompt, image: img }],
+    ['flux.2-dev', 'black-forest-labs/flux.2-dev', { prompt, image: img }],
+  ].filter(c => !only || only.includes(c[0]));
+  const out = [];
+  for (const [name, path, b] of cands) {
+    const t0 = Date.now();
+    try {
+      let res;
+      if (b === 'ASSET') {
+        const a = await nvAsset(env, img);
+        res = await callNv(env, path, { prompt, image: a.ref, aspect_ratio: 'match_input_image', steps: 30, cfg_scale: 3.5 }, { 'NVCF-INPUT-ASSET-REFERENCES': a.id });
+      } else res = await callNv(env, path, b);
+      const text = await res.text();
+      let image = null;
+      try { const j = JSON.parse(text); const a = j?.artifacts?.[0] || j?.data?.[0] || j; image = a?.base64 || a?.b64_json || a?.image || null; } catch (_) {}
+      out.push({ name, status: res.status, ms: Date.now() - t0, info: image ? 'BILD ' + image.length : text.slice(0, 400), image: body.images ? image : undefined });
+    } catch (e) { out.push({ name, status: 0, ms: Date.now() - t0, info: String(e && e.message).slice(0, 300) }); }
+  }
+  return json(out, 200, cors);
 }
 
 /* ---------------- Bild-Aufträge im Hintergrund ----------------
