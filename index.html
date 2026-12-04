@@ -1301,7 +1301,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.14.0',
+  version: '0.15.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -1351,6 +1351,11 @@ function contextPrompt() {
     tools.push('[[bild: genaue Beschreibung]] – malt ein neues Bild. Nutze das, wenn der Nutzer ein Bild, Foto, eine Zeichnung, ein Logo, Poster, Schaubild o. Ä. möchte – auch wenn er sich auf vorher Besprochenes bezieht („mal das mal“). Die Beschreibung muss für sich allein verständlich sein (Inhalt aus dem Gespräch einsetzen). Optional mit Format: [[bild 16:9: …]] (1:1, 3:4, 4:3, 9:16 oder 16:9).');
     tools.push('[[bild-ändern: was geändert werden soll]] – bearbeitet direkt das letzte Bild im Chat (auch ein vom Nutzer hochgeladenes Foto): z. B. andere Farbe, anderer Hintergrund, etwas hinzufügen oder entfernen, anderer Stil („als Comic“).');
   }
+  const ac = activeChat();
+  if (ac && annotSource(ac)) tools.push('[[bild-beschriften:\ntext 120 340 | Antwort\n…\n]] – schreibt und zeichnet in Handschrift DIREKT auf das letzte Bild im Chat (Arbeitsblatt ausfüllen, Lösungen eintragen, Lücken füllen, ankreuzen, Fehler anstreichen, Dinge beschriften, einkreisen, unterstreichen, verbinden). Eine Anweisung pro Zeile, Positionen im Raster 0–1000 (x von links nach rechts, y von oben nach unten – auf dem Bild mit Raster siehst du die Linien):\n' +
+    '  text x y | Antwort   (Schrift beginnt bei x, Zeile mittig auf y; Schrifthöhe optional als 3. Zahl, Standard 26: "text x y 18 | …")\n' +
+    '  kreuz x y (Kästchen ankreuzen) · haken x y · falsch x y (rotes X) · kreis x y r (einkreisen) · linie x1 y1 x2 y2 (unterstreichen, verbinden) · pfeil x1 y1 x2 y2 · markiere x1 y1 x2 y2 (gelb hervorheben) · rahmen x1 y1 x2 y2 · farbe: blau | rot | grün | schwarz | bleistift\n' +
+    '  Schreib Antworten genau in die Lücke/auf die Linie/ins Feld, wo sie hingehören, nicht über gedruckten Text. Fülle ALLE Aufgaben aus, die der Nutzer will. Zum Korrigieren: rot. Gibt der Nutzer danach Änderungen an, schreibst du wieder ALLE Einträge (die App zeichnet immer aufs Original). Schreib vorher kurz die Lösungen als Text in den Chat. Für Schrift, Lösungen und Markierungen auf Fotos/Arbeitsblättern immer bild-beschriften, nie bild-ändern.');
   if (!state.voice) tools.push('[[tafel-öffnen: Frage oder Thema]] – öffnet die Tafel: Dort sprichst du, zeichnest und schreibst live (Formen, Graphen, Rechenwege, Tabellen, Zeitstrahl, Mindmap, beschriftete Bilder). Nutze das, wenn der Nutzer etwas an der Tafel sehen will, etwas gezeichnet oder vorgerechnet haben möchte, oder wenn eine Erklärung mit Zeichnung viel besser zu verstehen ist. Nicht bei einfachen Fragen. Schreib davor höchstens einen kurzen Satz.');
   if (state.settings.memoryOn) {
     tools.push('[[merken: kurze Notiz]] – merkt sich dauerhaft etwas über den Nutzer (Name, Klasse, Schule, Fächer, Lehrer, anstehende Tests, Vorlieben, Ziele) oder etwas, worum er dich bittet. Nur bei wirklich dauerhaften, nützlichen Infos, nicht bei Kleinkram; nichts doppelt merken.');
@@ -1365,7 +1370,7 @@ function contextPrompt() {
 }
 
 // Befehle in Antworten: [[bild: …]], [[bild-ändern: …]], [[merken: …]], [[vergessen: …]]
-const TAG_RE = /\[\[\s*(tafel-öffnen|tafel-oeffnen|tafel-offnen|bild-ändern|bild-aendern|bild-bearbeiten|bild|merken|vergessen)(?:\s+(\d{1,2}:\d{1,2}))?\s*:\s*([\s\S]*?)\]\]/gi;
+const TAG_RE = /\[\[\s*(tafel-öffnen|tafel-oeffnen|tafel-offnen|bild-beschriften|bild-ausfüllen|bild-ausfuellen|beschriften|ausfüllen|bild-ändern|bild-aendern|bild-bearbeiten|bild|merken|vergessen)(?:\s+(\d{1,2}:\d{1,2}))?\s*:\s*([\s\S]*?)\]\]/gi;
 const stripTags = (t) => String(t || '').replace(TAG_RE, '').replace(/\[\[[^\]]*\]?$/, '').replace(/\n{3,}/g, '\n\n').trim();
 
 function takeActions(msg) {
@@ -1373,7 +1378,7 @@ function takeActions(msg) {
   const raw = msg.content;
   raw.replace(TAG_RE, (_, kind, aspect, text) => {
     kind = kind.toLowerCase(); text = text.trim();
-    if (text) actions.push({ kind: kind.startsWith('tafel') ? 'board' : kind === 'bild' ? 'image' : kind.startsWith('bild') ? 'edit' : kind === 'merken' ? 'remember' : 'forget', aspect: ASPECT_LIST.includes(aspect) ? aspect : '', text });
+    if (text) actions.push({ kind: kind.startsWith('tafel') ? 'board' : /beschrift|ausf/.test(kind) ? 'annotate' : kind === 'bild' ? 'image' : kind.startsWith('bild') ? 'edit' : kind === 'merken' ? 'remember' : 'forget', aspect: ASPECT_LIST.includes(aspect) ? aspect : '', text });
     return '';
   });
   msg.content = stripTags(raw);
@@ -1394,7 +1399,7 @@ function takeActions(msg) {
       }
     }
   }
-  return actions.filter(a => a.kind === 'image' || a.kind === 'edit' || a.kind === 'board').slice(0, 2);
+  return actions.filter(a => a.kind === 'image' || a.kind === 'edit' || a.kind === 'board' || a.kind === 'annotate').slice(0, 2);
 }
 
 const DEMO_MODEL = { id: 'demo', name: 'Blob Demo', badge: 'Demo', description: 'Testmodus ohne KI – zeigt nur das Interface', provider: 'demo' };
@@ -2341,7 +2346,7 @@ thread.addEventListener('click', async (e) => {
     btn.querySelector('use').setAttribute('href', '#i-check');
     setTimeout(() => btn.querySelector('use')?.setAttribute('href', '#i-copy'), 1500);
   }
-  if (btn.dataset.act === 'regen' && !state.generating) {
+  if (btn.dataset.act === 'regen' && !state.generating && !(c.messages[idx] && c.messages[idx].annot)) {
     const old = c.messages[idx];
     if (old.role === 'assistant') c.messages.splice(idx, 1);
     thread.lastElementChild?.remove();
@@ -2401,7 +2406,7 @@ function send(text) {
   if ((!text && !images.length) || state.generating) return;
   if (fromInput && attachments.some(a => !a.full)) { toast('Bild wird noch vorbereitet …', 'i-image'); return; }
   // Modus automatisch wechseln: „erklär das an der Tafel“ → Tafel, „mach ein Bild von …“ → Bilder, Frage im Bilder-Modus → Chat
-  if (fromInput && text && !images.length && !state.voice) {
+  if (fromInput && text && !images.length && !state.voice && !(wantsAnnotate(text) && activeChat() && annotSource(activeChat()))) {
     if (wantsBoard(text)) { input.value = ''; autosize(); updateSendBtn(); Tafel.open(text); return; }
     if (!state.imageMode && wantsImage(text)) { setImageMode(true); toast('Bilder-Modus an', 'i-image'); }
     else if (state.imageMode && wantsChat(text)) { setImageMode(false); toast('Zurück im Chat', 'i-chat'); }
@@ -2413,7 +2418,9 @@ function send(text) {
     state.activeId = c.id;
   }
   // Bild-Modus (oder „Mal mir ein Bild …“): malen – mit angehängtem Foto wird es bearbeitet
-  const makeImage = !!text && (state.imageMode || (!images.length && wantsImage(text)));
+  const annotate = !!text && wantsAnnotate(text) && (images.length > 0 || !!(activeChat() && annotSource(activeChat())));
+  if (annotate && state.imageMode) { setImageMode(false); toast('Ich schreibe direkt aufs Bild', 'i-pencil'); }
+  const makeImage = !!text && !annotate && (state.imageMode || (!images.length && wantsImage(text)));
   const userMsg = { role: 'user', content: text, ts: Date.now() };
   if (makeImage) userMsg.gen = true;
   if (images.length) {
@@ -2444,6 +2451,19 @@ async function generate(c) {
   const msg = { role: 'assistant', content: '', model: model.id, modelName: model.name, effort, hyper, ts: Date.now(), pending: true };
   let actions = [];
   const history = c.messages.filter(m => (m.content || (m.images && m.images.length)) && !m.error).map(apiMessage).filter(Boolean);
+  // Soll Blob auf ein Bild schreiben? Dann bekommt er es zusätzlich mit Raster (für genaue Positionen)
+  const lastU = [...c.messages].reverse().find(m => m.role === 'user'), hl = history[history.length - 1];
+  if (lastU && hl && hl.role === 'user' && wantsAnnotate(lastU.content || '')) {
+    const src = annotSource(c);
+    if (src) {
+      try {
+        const grid = await gridImage(src.url);
+        const txt = typeof hl.content === 'string' ? hl.content : ((hl.content.find(p => p.type === 'text') || {}).text || '');
+        hl.content = [{ type: 'text', text: txt + '\n\n(Bild 1: das Bild. Bild 2: dasselbe Bild mit Raster 0–1000 – nutze es für die Positionen in [[bild-beschriften: …]].)' },
+          { type: 'image_url', image_url: { url: src.url } }, { type: 'image_url', image_url: { url: grid } }];
+      } catch (e) { console.warn('Raster', e); }
+    }
+  }
   const withImages = history.some(m => Array.isArray(m.content));
   // Bilder im Chat → das Bild-Modell übernimmt (der Server leitet sowieso dorthin um)
   if (withImages && !model.vision) { const v = models.list.find(m => m.vision); if (v) { model = v; msg.model = v.id; msg.modelName = v.name; } }
@@ -2521,6 +2541,7 @@ async function generate(c) {
     for (const a of actions) {
       if (state.activeId !== c.id || state.generating) break;
       if (a.kind === 'board') { if (!state.voice) Tafel.open(a.text); break; }
+      if (a.kind === 'annotate') { await annotateImage(c, a.text); continue; }
       if (!state.imageMode && !state.voice) { setImageMode(true); toast('Bilder-Modus an', 'i-image'); }
       await createImage(c, a.text, a.aspect || state.aspect, a.kind === 'edit' ? 'edit' : 'new');
     }
@@ -2621,6 +2642,152 @@ function chatContext(c) {
     const t = (m.content || '') + (m.images && m.images.length ? ' [Foto hochgeladen]' : '');
     return (m.role === 'user' ? 'Nutzer: ' : 'Blob: ') + t.slice(0, 500);
   }).join('\n');
+}
+
+/* =========================================================
+   Auf Bilder schreiben: Arbeitsblatt ausfüllen, Fehler markieren, beschriften …
+   Blob sieht das Bild mit einem Raster (0–1000) und antwortet mit
+   [[bild-beschriften: text 120 340 | 42 …]] – die App schreibt das in Handschrift aufs Original.
+   ========================================================= */
+const clampA = (v, a, b) => Math.max(a, Math.min(b, isFinite(v) ? v : a));
+const ANNOT_RE = /(ausfüll|ausfuell|aus\s*füll|füll\w*\b[^.?!]{0,40}\baus\b|fuell\w*\b[^.?!]{0,40}\baus\b|lös\w*|loes\w*|beantwort|korrigier|kontrollier|verbesser|prüf|beschrift|markier|einkreis|kreis\w*\b[^.?!]{0,40}\bein\b|unterstreich|trag\w*\b[^.?!]{0,40}\bein\b|schreib\w*\b[^.?!]{0,40}\b(rein|drauf|darauf|hinein|dazu|daneben|darunter|ein)\b|ergänz|ergaenz|bearbeit|ankreuz|kreuz\w*\b[^.?!]{0,40}\ban\b|zeichne\w*\b[^.?!]{0,40}\bein\b|verbind|ordne\w*\b[^.?!]{0,40}\bzu\b|nummerier|kommentier|hak\w*\b[^.?!]{0,30}\bab\b|fill|solve|complete|annotate|label|mark)/i;
+function wantsAnnotate(text) { return !!text && text.length < 1500 && ANNOT_RE.test(text); }
+
+// Das Bild, auf das Blob schreiben soll: das letzte im Chat – bei schon beschrifteten Bildern das Original darunter
+function annotSource(c) {
+  for (let i = c.messages.length - 1; i >= 0; i--) {
+    const m = c.messages[i];
+    if (!m.images || !m.images.length || m.error) continue;
+    const img = m.images[m.images.length - 1];
+    if (m.annot && m.annotSrc) {
+      const url = imageStore.get(m.annotSrc.id) || m.annotSrc.thumb;
+      if (url) return { id: m.annotSrc.id, url, thumb: m.annotSrc.thumb, w: m.annotSrc.w, h: m.annotSrc.h };
+    }
+    const url = imageStore.get(img.id) || img.thumb;
+    if (url) return { id: img.id, url, thumb: img.thumb, w: img.w, h: img.h };
+  }
+  return null;
+}
+
+// Gleiches Bild mit Raster 0–1000, damit Blob genaue Stellen angeben kann
+async function gridImage(url) {
+  const img = await dataUrlToImage(url);
+  const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+  const W = Math.round(img.naturalWidth * sc), H = Math.round(img.naturalHeight * sc), M = 34;
+  const cv = document.createElement('canvas');
+  cv.width = W + M; cv.height = H + M;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  g.drawImage(img, M, M, W, H);
+  for (let k = 0; k <= 1000; k += 50) {
+    const major = k % 100 === 0, x = M + k / 1000 * W, y = M + k / 1000 * H;
+    g.strokeStyle = major ? 'rgba(230,0,120,.55)' : 'rgba(230,0,120,.22)'; g.lineWidth = major ? 1.4 : 1;
+    g.beginPath(); g.moveTo(x, M); g.lineTo(x, M + H); g.moveTo(M, y); g.lineTo(M + W, y); g.stroke();
+    if (major) {
+      g.fillStyle = '#c00068'; g.font = '600 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(String(k), Math.min(x, M + W - 14), M / 2);
+      g.save(); g.translate(M / 2, Math.min(y, M + H - 14)); g.fillText(String(k), 0, 0); g.restore();
+    }
+  }
+  return cv.toDataURL('image/jpeg', 0.85);
+}
+
+const PENS = { blau: '#1d4ed8', blue: '#1d4ed8', rot: '#dc2626', red: '#dc2626', 'grün': '#15803d', gruen: '#15803d', green: '#15803d', schwarz: '#111111', black: '#111111', bleistift: '#4b4b4b', grau: '#4b4b4b', orange: '#ea580c', lila: '#7e22ce', gelb: '#eab308' };
+// Anweisungen → SVG über dem Bild (W × H Pixel)
+function annotSVG(cmds, W, H) {
+  const X = (v) => clampA(+v, -50, 1050) / 1000 * W, Y = (v) => clampA(+v, -50, 1050) / 1000 * H;
+  const U = Math.min(W, H) / 1000, sw = Math.max(2, U * 3.2);
+  let pen = PENS.blau, s = '', n = 0;
+  const line = (d, col = pen, w = sw) => { s += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + w.toFixed(2) + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
+  for (let raw of String(cmds).split('\n')) {
+    raw = raw.trim().replace(/^[-*•]\s*/, '');
+    if (!raw) continue;
+    const m = raw.match(/^([A-Za-zÄÖÜäöüß-]+)\s*:?\s*([\s\S]*)$/);
+    if (!m) continue;
+    const k = m[1].toLowerCase(), rest = m[2];
+    if (k === 'farbe' || k === 'stift') { pen = PENS[rest.trim().toLowerCase().split(/\s/)[0]] || pen; continue; }
+    const bar = rest.indexOf('|');
+    const head = bar >= 0 ? rest.slice(0, bar) : rest, tail = bar >= 0 ? rest.slice(bar + 1).trim() : '';
+    const nums = (head.match(/-?\d+(?:[.,]\d+)?/g) || []).map(v => parseFloat(v.replace(',', '.')));
+    try {
+      if (k === 'text' || k === 'schreib' || k === 'schreibe' || k === 'antwort') {
+        let str = tail;
+        if (!str) str = head.replace(/^[\s\d.,=xy-]+/i, '').trim();   // „text 120 340 Antwort“
+        if (nums.length < 2 || !str) continue;
+        const size = clampA(nums[2] || 26, 8, 120) / 1000 * H, sz = Math.max(10, size);
+        const lines = texPlain(str).split(/\\n|\n/).slice(0, 6);
+        lines.forEach((ln, i) => { s += '<g color="' + pen + '">' + HAND.label(ln, X(nums[0]), Y(nums[1]) + sz * .36 + i * sz * 1.2, sz, 0, 'start') + '</g>'; });
+      } else if (k === 'kreuz' || k === 'x' || k === 'ankreuzen') {
+        const r = clampA(nums[2] || 10, 3, 60) * U, x = X(nums[0]), y = Y(nums[1]);
+        line('M' + (x - r) + ' ' + (y - r) + 'L' + (x + r) + ' ' + (y + r) + 'M' + (x + r) + ' ' + (y - r) + 'L' + (x - r) + ' ' + (y + r));
+      } else if (k === 'haken' || k === 'richtig') {
+        const r = clampA(nums[2] || 14, 4, 80) * U, x = X(nums[0]), y = Y(nums[1]);
+        line('M' + (x - r) + ' ' + y + 'L' + (x - r * .3) + ' ' + (y + r * .7) + 'L' + (x + r) + ' ' + (y - r * .9), k === 'richtig' ? PENS.green : pen, sw * 1.2);
+      } else if (k === 'falsch' || k === 'fehler') {
+        const r = clampA(nums[2] || 12, 4, 80) * U, x = X(nums[0]), y = Y(nums[1]);
+        line('M' + (x - r) + ' ' + (y - r) + 'L' + (x + r) + ' ' + (y + r) + 'M' + (x + r) + ' ' + (y - r) + 'L' + (x - r) + ' ' + (y + r), PENS.rot, sw * 1.2);
+      } else if (k === 'kreis' || k === 'einkreisen' || k === 'ellipse') {
+        const x = X(nums[0]), y = Y(nums[1]);
+        const rx = nums.length >= 4 ? Math.abs(X(nums[2]) - X(0)) : clampA(nums[2] || 25, 4, 500) * U, ry = nums.length >= 4 ? Math.abs(Y(nums[3]) - Y(0)) : rx;
+        line('M' + (x - rx) + ' ' + y + 'a' + rx + ' ' + ry + ' 0 1 0 ' + 2 * rx + ' 0a' + rx + ' ' + ry + ' 0 1 0 ' + -2 * rx + ' ' + (ry * .08));
+      } else if (k === 'linie' || k === 'unterstreiche' || k === 'unterstreichen' || k === 'strich' || k === 'verbinde') {
+        if (nums.length < 4) continue;
+        line('M' + X(nums[0]) + ' ' + Y(nums[1]) + 'L' + X(nums[2]) + ' ' + Y(nums[3]));
+      } else if (k === 'pfeil') {
+        if (nums.length < 4) continue;
+        const x1 = X(nums[0]), y1 = Y(nums[1]), x2 = X(nums[2]), y2 = Y(nums[3]);
+        line('M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + arrowTip(x1, y1, x2, y2, Math.max(10, U * 16)));
+      } else if (k === 'markiere' || k === 'markieren' || k === 'hervorheben' || k === 'rahmen') {
+        if (nums.length < 4) continue;
+        const x = Math.min(X(nums[0]), X(nums[2])), y = Math.min(Y(nums[1]), Y(nums[3])), w = Math.abs(X(nums[2]) - X(nums[0])), h = Math.abs(Y(nums[3]) - Y(nums[1]));
+        if (k === 'rahmen') line('M' + x + ' ' + y + 'h' + w + 'v' + h + 'h' + -w + 'Z');
+        else s = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (U * 3) + '" fill="#facc15" fill-opacity=".38"/>' + s;   // unter die Schrift
+      } else continue;
+      n++;
+    } catch (_) {}
+  }
+  return { svg: '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg>', n };
+}
+function arrowTip(x1, y1, x2, y2, L) {
+  const a = Math.atan2(y2 - y1, x2 - x1), p = (t) => (x2 - L * Math.cos(a + t)).toFixed(1) + ' ' + (y2 - L * Math.sin(a + t)).toFixed(1);
+  return 'M' + p(-.45) + 'L' + x2 + ' ' + y2 + 'L' + p(.45);
+}
+
+// Anweisungen aufs Original zeichnen und als neues Bild in den Chat stellen
+async function annotateImage(c, cmds) {
+  const src = annotSource(c);
+  if (!src) return;
+  const msg = { role: 'assistant', kind: 'image', content: '', prompt: cmds.trim(), annot: true, edited: true, model: 'vision', modelName: 'Blob · auf das Bild geschrieben', ts: Date.now() };
+  try {
+    const img = await dataUrlToImage(src.url);
+    const sc = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const W = Math.round(img.naturalWidth * sc), H = Math.round(img.naturalHeight * sc);
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.drawImage(img, 0, 0, W, H);
+    const ov = annotSVG(cmds, W, H);
+    if (!ov.n) return;
+    const layer = await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ov.svg));
+    g.drawImage(layer, 0, 0, W, H);
+    const url = cv.toDataURL('image/jpeg', 0.9), out = await dataUrlToImage(url);
+    const id = uid();
+    imageStore.set(id, url);
+    msg.images = [{ id, thumb: encode(out, 768, 160000, 0.82).url, w: W, h: H }];
+    msg.annotSrc = { id: src.id, thumb: src.thumb || encode(img, 768, 160000, 0.82).url, w: src.w, h: src.h };
+    msg.aspect = W + ':' + H;
+  } catch (err) {
+    msg.error = 'Ich konnte nicht auf das Bild schreiben (' + ((err && err.message) || 'Fehler') + ').';
+  }
+  c.messages.push(msg);
+  c.updatedAt = Date.now();
+  if (state.activeId === c.id) {
+    thread.querySelectorAll('.msg.last').forEach(el => { el.classList.remove('last'); if (el._msg) updateBotMessage(el, false); });
+    thread.appendChild(buildMessage(msg, true));
+    if (stick) scrollToBottom(false);
+  }
+  save(); renderHistory();
 }
 
 async function createImage(c, prompt, aspect = '1:1', mode = 'auto') {
@@ -2730,7 +2897,7 @@ function updateImageMessage(el, isLast) {
   if (!m.pending) {
     x += '<div class="msg-actions">' +
       (src ? '<button class="icon-btn" data-act="save" title="Bild speichern" aria-label="Bild speichern">' + icon('i-download') + '</button>' : '') +
-      (isLast ? '<button class="icon-btn" data-act="regen" title="Neues Bild" aria-label="Neues Bild malen">' + icon('i-refresh') + '</button>' : '') +
+      (isLast && !m.annot ? '<button class="icon-btn" data-act="regen" title="Neues Bild" aria-label="Neues Bild malen">' + icon('i-refresh') + '</button>' : '') +
       '</div>';
   }
   extra.innerHTML = x;
@@ -2758,6 +2925,7 @@ async function saveImage(m) {
 // Chat-Nachricht → Format für die API (Bilder als image_url-Teile)
 const IMAGE_PROMPT = 'Was ist auf diesem Bild zu sehen? Lies den Text darauf und erkläre den Inhalt.';
 function apiMessage(m) {
+  if (m.kind === 'image' && m.annot) return { role: 'assistant', content: '(Ich habe auf das Bild geschrieben:\n' + (m.prompt || '') + ')' };
   if (m.kind === 'image') return { role: 'assistant', content: '(Ich habe ' + (m.edited ? 'das Bild bearbeitet' : 'ein Bild erstellt') + '. Bildbeschreibung: ' + (m.enhanced || m.prompt || '') + ')' };
   if (m.role !== 'user' || !m.images || !m.images.length) return { role: m.role, content: m.content };
   const urls = m.images.map(i => imageStore.get(i.id) || i.thumb).filter(Boolean);
