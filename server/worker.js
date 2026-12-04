@@ -462,6 +462,8 @@ async function handleImage(request, env, cors) {
     // Bearbeiten nicht möglich? Dann das Bild mit der Änderung neu malen.
     if (outMode === 'edit' && !res.ok && res.status !== 202 && res.status !== 429 && res.status !== 401 && res.status !== 403) {
       console.log('Bearbeiten fehlgeschlagen', res.status, (await res.text().catch(() => '')).slice(0, 300));
+      // Ein Foto des Nutzers nie durch ein ganz neues Bild ersetzen
+      if (body.photo === true) return json({ error: 'Dinge in dein Foto hineinmalen oder herausnehmen kann ich leider noch nicht – ich würde sonst ein ganz neues Bild malen. Direkt auf deinem Bild geht aber: Flächen einfärben („mal das Wasser rot an“), beschriften, markieren, einkreisen und ausfüllen.', photo: true }, 422, cors);
       const redo = await improvePrompt(env, { text: text + (previous ? '\n(Based on the existing image: ' + previous + ')' : ''), previous: '', context, hasImage: false, mode: 'new' });
       prompt = redo.prompt.slice(0, 2000);
       res = await generateImage(env, prompt, width, height);

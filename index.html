@@ -1301,13 +1301,14 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.16.0',
+  version: '0.17.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
     'Antworte standardmäßig auf Deutsch, klar strukturiert und leicht verständlich. ' +
     'Erkläre Lernstoff Schritt für Schritt und nutze Markdown (Überschriften, Listen, Tabellen, Code) wo es hilft. ' +
-    'Mathe-Formeln schreibst du in LaTeX: $...$ innerhalb des Textes und $$...$$ für Formeln in einer eigenen Zeile. Wenn du ein Bild bekommst, lies sämtlichen Text darauf genau (auch Handschrift, Tabellen und Formeln) und beziehe dich konkret darauf. Bei Arbeitsblättern oder Aufgaben: gib kurz wieder, was dort steht, und löse bzw. erkläre es Schritt für Schritt. Wenn etwas unscharf oder nicht lesbar ist, sag das ehrlich, statt zu raten.',
+    'Mathe-Formeln schreibst du in LaTeX: $...$ innerhalb des Textes und $$...$$ für Formeln in einer eigenen Zeile. Wenn du ein Bild bekommst, lies sämtlichen Text darauf genau (auch Handschrift, Tabellen und Formeln) und beziehe dich konkret darauf. Bei Arbeitsblättern oder Aufgaben: gib kurz wieder, was dort steht, und löse bzw. erkläre es Schritt für Schritt. Wenn etwas unscharf oder nicht lesbar ist, sag das ehrlich, statt zu raten. ' +
+    'Mach genau das, worum der Nutzer bittet, und so, wie er es sagt – denk selbst mit, statt nach Schema zu antworten, und mach nichts Ungefragtes dazu.',
 };
 
 // Aufwand: steuert, wie ausführlich und gründlich Blob antwortet
@@ -1349,13 +1350,14 @@ function contextPrompt() {
   const tools = [];
   if (models.image) {
     tools.push('[[bild: genaue Beschreibung]] – malt ein neues Bild. Nutze das, wenn der Nutzer ein Bild, Foto, eine Zeichnung, ein Logo, Poster, Schaubild o. Ä. möchte – auch wenn er sich auf vorher Besprochenes bezieht („mal das mal“). Die Beschreibung muss für sich allein verständlich sein (Inhalt aus dem Gespräch einsetzen). Optional mit Format: [[bild 16:9: …]] (1:1, 3:4, 4:3, 9:16 oder 16:9).');
-    tools.push('[[bild-ändern: was geändert werden soll]] – bearbeitet direkt das letzte Bild im Chat (auch ein vom Nutzer hochgeladenes Foto): z. B. andere Farbe, anderer Hintergrund, etwas hinzufügen oder entfernen, anderer Stil („als Comic“).');
+    tools.push('[[bild-ändern: was geändert werden soll]] – malt ein von DIR erstelltes Bild mit einer Änderung neu (etwas hinzufügen oder entfernen, anderer Stil „als Comic“). Nicht für Fotos/Karten/Arbeitsblätter des Nutzers: Farben ändern, ausmalen, beschriften geht dort mit bild-beschriften direkt auf dem Original.');
   }
   const ac = activeChat();
   if (ac && annotSource(ac)) tools.push('[[bild-beschriften:\ntext 120 340 | Antwort\n…\n]] – schreibt und zeichnet in Handschrift DIREKT auf das letzte Bild im Chat (Arbeitsblatt ausfüllen, Lösungen eintragen, Lücken füllen, ankreuzen, Fehler anstreichen, Dinge beschriften, einkreisen, unterstreichen, verbinden). Eine Anweisung pro Zeile, Positionen im Raster 0–1000 (x von links nach rechts, y von oben nach unten – auf dem Bild mit Raster siehst du die Linien):\n' +
     '  text x y | Antwort   (Schrift beginnt bei x, Zeile mittig auf y; Schrifthöhe optional als 3. Zahl, Standard 26: "text x y 18 | …")\n' +
-    '  kreuz x y (Kästchen ankreuzen) · haken x y · falsch x y (rotes X) · kreis x y r (einkreisen) · linie x1 y1 x2 y2 (unterstreichen, verbinden) · pfeil x1 y1 x2 y2 · markiere x1 y1 x2 y2 (gelb hervorheben) · rahmen x1 y1 x2 y2 · farbe: blau | rot | grün | schwarz | bleistift\n' +
-    '  Schreib Antworten genau in die Lücke/auf die Linie/ins Feld, wo sie hingehören, nicht über gedruckten Text. Fülle ALLE Aufgaben aus, die der Nutzer will. Zum Korrigieren: rot. Gibt der Nutzer danach Änderungen an, schreibst du wieder ALLE Einträge (die App zeichnet immer aufs Original). Schreib vorher kurz die Lösungen als Text in den Chat. Für Schrift, Lösungen und Markierungen auf Fotos/Arbeitsblättern immer bild-beschriften, nie bild-ändern.');
+    '  kreuz x y (Kästchen ankreuzen) · haken x y · falsch x y (rotes X) · kreis x y r (einkreisen) · linie x1 y1 x2 y2 (unterstreichen, verbinden) · pfeil x1 y1 x2 y2 · markiere x1 y1 x2 y2 (gelb hervorheben) · rahmen x1 y1 x2 y2 · farbe: blau | rot | grün | gelb | orange | lila | pink | braun | schwarz | weiß | bleistift\n' +
+    '  füllen x y (Farbeimer: malt die zusammenhängende Fläche an dieser Stelle in der aktuellen Farbe aus – ein Land, ein Feld, ein Kästchen) · umfärben x y (färbt im GANZEN Bild alles, was dieselbe Farbe hat wie diese Stelle – z. B. das ganze Wasser auf einer Karte). Optional als 3. Zahl die Toleranz (Standard 45, mehr = auch ähnlichere Farbtöne). Setz den Punkt mitten in die Fläche, nicht auf Schrift oder Linien.\n' +
+    '  Schreib Antworten genau in die Lücke/auf die Linie/ins Feld, wo sie hingehören, nicht über gedruckten Text. Fülle ALLE Aufgaben aus, die der Nutzer will. Zum Korrigieren: rot. Gibt der Nutzer danach Änderungen an, schreibst du wieder ALLE Einträge (die App zeichnet immer aufs Original). Schreib vorher kurz die Lösungen als Text in den Chat. Für Schrift, Lösungen, Markierungen und zum Einfärben/Ausmalen von Flächen auf Fotos, Karten und Arbeitsblättern immer bild-beschriften, nie bild-ändern. Mach genau das, was der Nutzer sagt – nichts dazu erfinden.');
   if (!state.voice) tools.push('[[tafel-öffnen: Frage oder Thema]] – öffnet die Tafel: Dort sprichst du, zeichnest und schreibst live (Formen, Graphen, Rechenwege, Tabellen, Zeitstrahl, Mindmap, beschriftete Bilder). Nutze das, wenn der Nutzer etwas an der Tafel sehen will, etwas gezeichnet oder vorgerechnet haben möchte, oder wenn eine Erklärung mit Zeichnung viel besser zu verstehen ist. Nicht bei einfachen Fragen. Schreib davor höchstens einen kurzen Satz.');
   if (state.settings.memoryOn) {
     tools.push('[[merken: kurze Notiz]] – merkt sich dauerhaft etwas über den Nutzer (Name, Klasse, Schule, Fächer, Lehrer, anstehende Tests, Vorlieben, Ziele) oder etwas, worum er dich bittet. Nur bei wirklich dauerhaften, nützlichen Infos, nicht bei Kleinkram; nichts doppelt merken.');
@@ -2631,7 +2633,7 @@ function latestImage(c) {
     if (!m.images || !m.images.length || m.error) continue;
     const img = m.images[m.images.length - 1];
     const url = imageStore.get(img.id) || img.thumb;
-    if (url) return { url, w: img.w, h: img.h, desc: m.kind === 'image' ? (m.enhanced || m.prompt || '') : '' };
+    if (url) return { url, w: img.w, h: img.h, photo: m.role === 'user' || !!m.annot, desc: m.kind === 'image' ? (m.enhanced || m.prompt || '') : '' };
   }
   return null;
 }
@@ -2650,7 +2652,7 @@ function chatContext(c) {
    [[bild-beschriften: text 120 340 | 42 …]] – die App schreibt das in Handschrift aufs Original.
    ========================================================= */
 const clampA = (v, a, b) => Math.max(a, Math.min(b, isFinite(v) ? v : a));
-const ANNOT_RE = /(ausfüll|ausfuell|aus\s*füll|füll\w*\b[^.?!]{0,40}\baus\b|fuell\w*\b[^.?!]{0,40}\baus\b|lös\w*|loes\w*|beantwort|korrigier|kontrollier|verbesser|prüf|beschrift|markier|einkreis|kreis\w*\b[^.?!]{0,40}\bein\b|unterstreich|trag\w*\b[^.?!]{0,40}\bein\b|schreib\w*\b[^.?!]{0,40}\b(rein|drauf|darauf|hinein|dazu|daneben|darunter|ein)\b|ergänz|ergaenz|bearbeit|ankreuz|kreuz\w*\b[^.?!]{0,40}\ban\b|zeichne\w*\b[^.?!]{0,40}\bein\b|verbind|ordne\w*\b[^.?!]{0,40}\bzu\b|nummerier|kommentier|hak\w*\b[^.?!]{0,30}\bab\b|fill|solve|complete|annotate|label|mark)/i;
+const ANNOT_RE = /(ausfüll|ausfuell|aus\s*füll|füll\w*\b[^.?!]{0,40}\baus\b|fuell\w*\b[^.?!]{0,40}\baus\b|lös\w*|loes\w*|beantwort|korrigier|kontrollier|verbesser|prüf|beschrift|markier|einkreis|kreis\w*\b[^.?!]{0,40}\bein\b|unterstreich|trag\w*\b[^.?!]{0,40}\bein\b|schreib\w*\b[^.?!]{0,40}\b(rein|drauf|darauf|hinein|dazu|daneben|darunter|ein)\b|ergänz|ergaenz|bearbeit|ankreuz|kreuz\w*\b[^.?!]{0,40}\ban\b|zeichne\w*\b[^.?!]{0,40}\bein\b|verbind|ordne\w*\b[^.?!]{0,40}\bzu\b|nummerier|kommentier|hak\w*\b[^.?!]{0,30}\bab\b|färb|faerb|ausmal|anmal|mal\w*\b[^.?!]{0,40}\b(an|aus)\s*[.?!]*\s*$|\b(den|die|das|dem|alle[ns]?)\b[^.?!]{0,50}\b(rot|blau|grün|gruen|gelb|orange|lila|violett|pink|rosa|braun|schwarz|weiß|weiss|grau|türkis)\b(\s+(machen|mach|malen|anmalen|ausmalen|färben|einfärben|haben))?\s*[.?!]*\s*$|fill|solve|complete|annotate|label|mark|colou?r)/i;
 function wantsAnnotate(text) { return !!text && text.length < 1500 && ANNOT_RE.test(text); }
 
 // Das Bild, auf das Blob schreiben soll: das letzte im Chat – bei schon beschrifteten Bildern das Original darunter
@@ -2692,7 +2694,7 @@ async function gridImage(url) {
   return cv.toDataURL('image/jpeg', 0.85);
 }
 
-const PENS = { blau: '#1d4ed8', blue: '#1d4ed8', rot: '#dc2626', red: '#dc2626', 'grün': '#15803d', gruen: '#15803d', green: '#15803d', schwarz: '#111111', black: '#111111', bleistift: '#4b4b4b', grau: '#4b4b4b', orange: '#ea580c', lila: '#7e22ce', gelb: '#eab308' };
+const PENS = { blau: '#1d4ed8', blue: '#1d4ed8', rot: '#dc2626', red: '#dc2626', 'grün': '#15803d', gruen: '#15803d', green: '#15803d', schwarz: '#111111', black: '#111111', bleistift: '#4b4b4b', grau: '#4b4b4b', orange: '#ea580c', lila: '#7e22ce', violett: '#7e22ce', purple: '#7e22ce', gelb: '#eab308', yellow: '#eab308', pink: '#db2777', rosa: '#f472b6', braun: '#92400e', brown: '#92400e', 'weiß': '#ffffff', weiss: '#ffffff', white: '#ffffff', 'türkis': '#0d9488' };
 // Anweisungen → SVG über dem Bild (W × H Pixel)
 function annotSVG(cmds, W, H) {
   const X = (v) => clampA(+v, -50, 1050) / 1000 * W, Y = (v) => clampA(+v, -50, 1050) / 1000 * H;
@@ -2748,6 +2750,58 @@ function annotSVG(cmds, W, H) {
   }
   return { svg: '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg>', n };
 }
+// Flächen einfärben direkt in den Pixeln: „füllen x y“ (Farbeimer, zusammenhängend) und „umfärben x y“ (im ganzen Bild)
+const FILL_RE = /^(füllen|fuellen|fülle|fuelle|ausmalen|male?\s*aus|anmalen|färbe|faerbe|färben|faerben|eimer|umfärben|umfaerben|umfärbe|umfaerbe|ersetze|ersetzen|alle)$/;
+function paintOps(g, cmds, W, H) {
+  let pen = PENS.blau, n = 0, data = null;
+  for (let raw of String(cmds).split('\n')) {
+    raw = raw.trim().replace(/^[-*•]\s*/, '');
+    const m = raw.match(/^([A-Za-zÄÖÜäöüß-]+(?:\s+aus)?)\s*:?\s*([\s\S]*)$/);
+    if (!m) continue;
+    const k = m[1].toLowerCase(), rest = m[2];
+    if (k === 'farbe' || k === 'stift') { pen = PENS[rest.trim().toLowerCase().split(/\s/)[0]] || pen; continue; }
+    if (!FILL_RE.test(k)) continue;
+    const nums = (rest.split('|')[0].match(/-?\d+(?:[.,]\d+)?/g) || []).map(v => parseFloat(v.replace(',', '.')));
+    if (nums.length < 2) continue;
+    // Farbe direkt in der Zeile („füllen 300 400 rot“) geht auch
+    const inl = rest.toLowerCase().match(/[a-zäöüß]+/g); const col = (inl || []).map(w => PENS[w]).find(Boolean) || pen;
+    if (!data) data = g.getImageData(0, 0, W, H);
+    const global = /^(um|ersetze|alle)/.test(k);
+    if (recolor(data, W, H, Math.round(clampA(nums[0], 0, 1000) / 1000 * (W - 1)), Math.round(clampA(nums[1], 0, 1000) / 1000 * (H - 1)), col, clampA(nums[2] || 45, 5, 160), global)) n++;
+  }
+  if (data && n) g.putImageData(data, 0, 0);
+  return n;
+}
+function recolor(data, W, H, x, y, hex, tol, global) {
+  const d = data.data, T = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  // Bezugsfarbe: Mittel aus der Umgebung des Punktes (robust gegen JPEG-Rauschen)
+  let r = 0, gg = 0, b = 0, c = 0;
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+    const xx = clampA(x + i, 0, W - 1), yy = clampA(y + j, 0, H - 1), o = (yy * W + xx) * 4;
+    r += d[o]; gg += d[o + 1]; b += d[o + 2]; c++;
+  }
+  const R0 = r / c, G0 = gg / c, B0 = b / c, t2 = tol * tol;
+  const near = (o) => { const dr = d[o] - R0, dg = d[o + 1] - G0, db = d[o + 2] - B0; return dr * dr + dg * dg + db * db <= t2; };
+  // Schattierung bleibt erhalten: neue Farbe + (Pixel − Bezugsfarbe)
+  const paint = (o) => { d[o] = clampA(T[0] + (d[o] - R0) * .7, 0, 255); d[o + 1] = clampA(T[1] + (d[o + 1] - G0) * .7, 0, 255); d[o + 2] = clampA(T[2] + (d[o + 2] - B0) * .7, 0, 255); };
+  const N = W * H, mark = new Uint8Array(N);
+  let count = 0;
+  if (global) {
+    for (let p = 0; p < N; p++) if (near(p * 4)) mark[p] = 1, count++;
+  } else {
+    const stack = [y * W + x];
+    if (!near(stack[0] * 4)) return 0;
+    mark[stack[0]] = 1;
+    while (stack.length) {
+      const p = stack.pop(); count++;
+      const px = p % W, nb = [px > 0 ? p - 1 : -1, px < W - 1 ? p + 1 : -1, p - W, p + W];
+      for (const q of nb) if (q >= 0 && q < N && !mark[q] && near(q * 4)) { mark[q] = 1; stack.push(q); }
+    }
+  }
+  if (!count) return 0;
+  for (let p = 0; p < N; p++) if (mark[p]) paint(p * 4);
+  return count;
+}
 function arrowTip(x1, y1, x2, y2, L) {
   const a = Math.atan2(y2 - y1, x2 - x1), p = (t) => (x2 - L * Math.cos(a + t)).toFixed(1) + ' ' + (y2 - L * Math.sin(a + t)).toFixed(1);
   return 'M' + p(-.45) + 'L' + x2 + ' ' + y2 + 'L' + p(.45);
@@ -2767,8 +2821,9 @@ async function annotateImage(c, cmds) {
     const g = cv.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     g.drawImage(img, 0, 0, W, H);
+    const filled = paintOps(g, cmds, W, H);
     const ov = annotSVG(cmds, W, H);
-    if (!ov.n) return;
+    if (!ov.n && !filled) return;
     const layer = await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ov.svg));
     g.drawImage(layer, 0, 0, W, H);
     const url = cv.toDataURL('image/jpeg', 0.9), out = await dataUrlToImage(url);
@@ -2790,6 +2845,7 @@ async function annotateImage(c, cmds) {
   save(); renderHistory();
 }
 
+const PHOTO_EDIT_MSG = 'Dinge in dein Foto hineinmalen oder herausnehmen kann ich leider noch nicht – ich würde sonst ein ganz neues Bild malen. Direkt auf deinem Bild geht aber: Flächen einfärben („mal das Wasser rot an“), beschriften, markieren, einkreisen und ausfüllen.';
 async function createImage(c, prompt, aspect = '1:1', mode = 'auto') {
   const msg = { role: 'assistant', kind: 'image', content: '', prompt, aspect, reqMode: mode, model: 'bild', modelName: 'Blob Bild', ts: Date.now(), pending: true };
   const ref = mode === 'new' ? null : latestImage(c);
@@ -2827,7 +2883,7 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto') {
       res = await fetch(serverBase() + '/image', {
         method: 'POST', signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, aspect, mode: image ? mode : 'new', image, size, previous: ref ? ref.desc : '', context }),
+        body: JSON.stringify({ prompt, aspect, mode: image ? mode : 'new', image, size, photo: !!(image && ref.photo), previous: ref ? ref.desc : '', context }),
       });
     } catch (err) {
       if (err.name === 'AbortError') throw err;
@@ -2836,6 +2892,8 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto') {
     let j = null;
     try { j = await res.json(); } catch (_) {}
     if (!res.ok) throw new Error((j && j.error) || 'Server-Fehler (' + res.status + ')');
+    // Ein Foto des Nutzers nie stillschweigend durch ein ganz neues Bild ersetzen
+    if (ref && ref.photo && /fallback/.test(res.headers.get('X-Blob-Mode') || '')) throw new Error(PHOTO_EDIT_MSG);
     const url = pickImage(j);
     const img = await dataUrlToImage(url);
     const thumb = encode(img, 768, 160000, 0.82);
@@ -4096,10 +4154,12 @@ farbe: weiß | gelb | grün | blau | rot | orange
 
 WICHTIGSTE REGEL: Mach genau das, worum der Nutzer bittet – nicht mehr. „Mach ein Viereck“ = nur ein Viereck, ohne Buchstaben, Längen oder Winkel. Keine Überschrift, keine Aufgabe, keine Pizza, keine Beschriftung, kein richtig/falsch, wenn er das nicht wollte. Kurze Bitte = kurze Antwort (2–4 Zeilen). Sagt er danach „beschrifte es“, „schreib die Längen dran“ oder „mach die Winkel dazu“, änderst du genau diese Form mit ändere. Nur wenn er etwas erklärt haben will, zeichnest du von dir aus alles, was zum Verstehen hilft.
 
+DER NUTZER BESTIMMT: Sagt er, WIE du etwas machen sollst (Farbe, Größe, Ort, Art, Reihenfolge, wie viele), machst du es genau so – auch wenn du es sonst anders machen würdest. Seine Worte gehen vor allen Regeln und Beispielen hier. Mach nichts „selbstständig“ dazu.
+
 DENK SELBST: Lies genau, was der Nutzer JETZT sagt, und schau, was schon an der Tafel steht. Antworte darauf – frei und in deinen eigenen Worten, wie ein echter Lehrer, nicht wie eine Vorlage. Zeichne nie etwas, um das er nicht gebeten hat (keine Pflanze, wenn er einen Kreis will). Sag nicht jedes Mal denselben Satz („Hier ist …“), sondern reagier natürlich und abwechslungsreich.
 
 ERKLÄREN wie ein richtig guter Lehrer: Zeichne zuerst, dann erkläre Schritt für Schritt. Immer wenn du über etwas redest, das an der Tafel steht, zeigst du direkt nach dem Satz mit „zeige:“ darauf. So sieht der Nutzer genau, wovon du gerade sprichst.
-Wenn Bewegung etwas klarer macht, bewege die Dinge live: zwei Dinge zum Vergleichen nebeneinander schieben, Teile zusammenschieben, eine Kopie daneben legen, etwas drehen. Sag dabei, was du machst.
+Beim Erklären darfst du Dinge, die du GERADE neu gezeichnet hast, live bewegen (z. B. zwei neue Pizzen zum Vergleichen nebeneinander schieben). Sag dabei, was du machst. Was schon vorher an der Tafel stand, verschiebst, drehst, vergrößerst, kopierst oder löschst du nur, wenn der Nutzer das ausdrücklich sagt.
 
 Du bist Lehrer für ALLE Fächer, nicht nur Mathe: Deutsch, Englisch, Französisch, Latein, Bio, Chemie, Physik, Erdkunde, Geschichte, Politik, Religion/Ethik, Musik, Kunst, Informatik, Alltag. Nutze dafür die passenden Tafelbilder: Tabellen (Vokabeln, Grammatik, Vergleiche), Zeitstrahl (Geschichte), Mindmap (Themen sammeln), Ablauf und Kreislauf (Vorgänge in Bio, Chemie, Erdkunde), beschriftete Bilder (Pflanze, Körper, Tier, Vulkan …), Listen. Beim Erklären darf das Tafelbild ausführlich und detailliert sein – so wie ein guter Lehrer die Tafel vollschreibt.
 
@@ -5014,6 +5074,8 @@ const Tafel = (() => {
       const ref = parseInt((rest.match(/\d+/) || [])[0], 10);
       for (let j = log.length - 1; j >= turnStart; j--) if (alive(j)) { if (!log[j].mv && ref !== j + 1) i = j; break; }
     }
+    // Was schon vorher an der Tafel stand, fasst Blob nur an, wenn der Nutzer das will – nicht „selbstständig“
+    if (given && i < turnStart && !mayTouchOld(c.cmd)) { console.info('Tafel: ' + c.cmd + ' ' + (i + 1) + ' übersprungen (nicht gewünscht)'); return 0; }
     const el = i >= 0 && alive(i);
     if (MOVES.has(c.cmd)) return el ? move(c.cmd, i, el, (rest || (given ? head.replace(/^\s*\d+\.?/, '') : head)).trim(), t) : 0;
     if (!el) { const nc = rest && parseLine(rest); return nc && nc.cmd !== 'sag' ? drawCmd(nc, t) : 0; }
@@ -5167,6 +5229,14 @@ const Tafel = (() => {
     queue.shift();
     return where;
   }
+  const WANT_OLD = {
+    'lösche': /l(ö|oe)sch|weg|entfern|wisch|radier|raus|streich|nicht mehr|ohne|neu anfang|leer/i,
+    'größe': /gr(ö|oe|o)(ß|ss)|klein|zoom|skalier|doppelt|halb|prozent|%|breit|schmal|riesig|winzig/i,
+    bewege: /beweg|schieb|r(ü|ue)ck|stell|setz|leg|tausch|ordne|sortier|reihe|neben|unter|über|ueber|links|rechts|oben|unten|mitte|platz|zusammen|vergleich|auseinander|zur(ü|ue)ck|abstand|l(ü|ue)cke|überlapp|ueberlapp|gerade|aufr(ä|ae)um/i,
+    drehe: /dreh|kopf|spiegel|kipp|zur(ü|ue)ck|gerade|schief|grad|°/i,
+    kopiere: /kopi|noch (so )?ein|nochmal|noch mal|verdoppel|zweite|gleiche|selbe|dasselbe|daneben/i,
+  };
+  const mayTouchOld = (cmd) => checking || !WANT_OLD[cmd] || WANT_OLD[cmd].test(askText);
   const askedMove = () => /beweg|verschieb|schieb|r(ü|ue)ck|tausch|vertausch|dreh|kopi|ordne|sortier/i.test(askText);
   function placeNew(txt) {
     const i = log.length - 1, el = items.querySelector('.tf-item[data-i="' + i + '"]'), e = log[i];
