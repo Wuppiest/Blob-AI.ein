@@ -1301,7 +1301,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.17.0',
+  version: '0.18.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -1350,14 +1350,13 @@ function contextPrompt() {
   const tools = [];
   if (models.image) {
     tools.push('[[bild: genaue Beschreibung]] – malt ein neues Bild. Nutze das, wenn der Nutzer ein Bild, Foto, eine Zeichnung, ein Logo, Poster, Schaubild o. Ä. möchte – auch wenn er sich auf vorher Besprochenes bezieht („mal das mal“). Die Beschreibung muss für sich allein verständlich sein (Inhalt aus dem Gespräch einsetzen). Optional mit Format: [[bild 16:9: …]] (1:1, 3:4, 4:3, 9:16 oder 16:9).');
-    tools.push('[[bild-ändern: was geändert werden soll]] – malt ein von DIR erstelltes Bild mit einer Änderung neu (etwas hinzufügen oder entfernen, anderer Stil „als Comic“). Nicht für Fotos/Karten/Arbeitsblätter des Nutzers: Farben ändern, ausmalen, beschriften geht dort mit bild-beschriften direkt auf dem Original.');
+    tools.push('[[bild-ändern: was geändert werden soll]] – bearbeitet das letzte Bild im Chat, auch ein Foto, eine Karte oder ein Bild des Nutzers: Farben ändern, etwas hinzufügen oder entfernen, Hintergrund, Stil („als Comic“) – alles. Überleg, was der Nutzer wirklich meint, und beschreib genau, WELCHE Teile sich WIE ändern (nach Aussehen und Lage, z. B. „die blauen Meeresflächen links und die Buchten knallrot färben“) und was gleich bleiben soll.');
   }
   const ac = activeChat();
   if (ac && annotSource(ac)) tools.push('[[bild-beschriften:\ntext 120 340 | Antwort\n…\n]] – schreibt und zeichnet in Handschrift DIREKT auf das letzte Bild im Chat (Arbeitsblatt ausfüllen, Lösungen eintragen, Lücken füllen, ankreuzen, Fehler anstreichen, Dinge beschriften, einkreisen, unterstreichen, verbinden). Eine Anweisung pro Zeile, Positionen im Raster 0–1000 (x von links nach rechts, y von oben nach unten – auf dem Bild mit Raster siehst du die Linien):\n' +
     '  text x y | Antwort   (Schrift beginnt bei x, Zeile mittig auf y; Schrifthöhe optional als 3. Zahl, Standard 26: "text x y 18 | …")\n' +
     '  kreuz x y (Kästchen ankreuzen) · haken x y · falsch x y (rotes X) · kreis x y r (einkreisen) · linie x1 y1 x2 y2 (unterstreichen, verbinden) · pfeil x1 y1 x2 y2 · markiere x1 y1 x2 y2 (gelb hervorheben) · rahmen x1 y1 x2 y2 · farbe: blau | rot | grün | gelb | orange | lila | pink | braun | schwarz | weiß | bleistift\n' +
-    '  füllen x y (Farbeimer: malt die zusammenhängende Fläche an dieser Stelle in der aktuellen Farbe aus – ein Land, ein Feld, ein Kästchen) · umfärben x y (färbt im GANZEN Bild alles, was dieselbe Farbe hat wie diese Stelle – z. B. das ganze Wasser auf einer Karte). Optional als 3. Zahl die Toleranz (Standard 45, mehr = auch ähnlichere Farbtöne). Setz den Punkt mitten in die Fläche, nicht auf Schrift oder Linien.\n' +
-    '  Schreib Antworten genau in die Lücke/auf die Linie/ins Feld, wo sie hingehören, nicht über gedruckten Text. Fülle ALLE Aufgaben aus, die der Nutzer will. Zum Korrigieren: rot. Gibt der Nutzer danach Änderungen an, schreibst du wieder ALLE Einträge (die App zeichnet immer aufs Original). Schreib vorher kurz die Lösungen als Text in den Chat. Für Schrift, Lösungen, Markierungen und zum Einfärben/Ausmalen von Flächen auf Fotos, Karten und Arbeitsblättern immer bild-beschriften, nie bild-ändern. Mach genau das, was der Nutzer sagt – nichts dazu erfinden.');
+    '  Schreib Antworten genau in die Lücke/auf die Linie/ins Feld, wo sie hingehören, nicht über gedruckten Text. Fülle ALLE Aufgaben aus, die der Nutzer will. Zum Korrigieren: rot. Gibt der Nutzer danach Änderungen an, schreibst du wieder ALLE Einträge (die App zeichnet immer aufs Original). Schreib vorher kurz die Lösungen als Text in den Chat. Nur für Handschrift, Lösungen und Markierungen; alles andere (Farben, Dinge hinzufügen/entfernen, Stil) ist bild-ändern. Mach genau das, was der Nutzer sagt – nichts dazu erfinden.');
   if (!state.voice) tools.push('[[tafel-öffnen: Frage oder Thema]] – öffnet die Tafel: Dort sprichst du, zeichnest und schreibst live (Formen, Graphen, Rechenwege, Tabellen, Zeitstrahl, Mindmap, beschriftete Bilder). Nutze das, wenn der Nutzer etwas an der Tafel sehen will, etwas gezeichnet oder vorgerechnet haben möchte, oder wenn eine Erklärung mit Zeichnung viel besser zu verstehen ist. Nicht bei einfachen Fragen. Schreib davor höchstens einen kurzen Satz.');
   if (state.settings.memoryOn) {
     tools.push('[[merken: kurze Notiz]] – merkt sich dauerhaft etwas über den Nutzer (Name, Klasse, Schule, Fächer, Lehrer, anstehende Tests, Vorlieben, Ziele) oder etwas, worum er dich bittet. Nur bei wirklich dauerhaften, nützlichen Infos, nicht bei Kleinkram; nichts doppelt merken.');
@@ -2652,7 +2651,7 @@ function chatContext(c) {
    [[bild-beschriften: text 120 340 | 42 …]] – die App schreibt das in Handschrift aufs Original.
    ========================================================= */
 const clampA = (v, a, b) => Math.max(a, Math.min(b, isFinite(v) ? v : a));
-const ANNOT_RE = /(ausfüll|ausfuell|aus\s*füll|füll\w*\b[^.?!]{0,40}\baus\b|fuell\w*\b[^.?!]{0,40}\baus\b|lös\w*|loes\w*|beantwort|korrigier|kontrollier|verbesser|prüf|beschrift|markier|einkreis|kreis\w*\b[^.?!]{0,40}\bein\b|unterstreich|trag\w*\b[^.?!]{0,40}\bein\b|schreib\w*\b[^.?!]{0,40}\b(rein|drauf|darauf|hinein|dazu|daneben|darunter|ein)\b|ergänz|ergaenz|bearbeit|ankreuz|kreuz\w*\b[^.?!]{0,40}\ban\b|zeichne\w*\b[^.?!]{0,40}\bein\b|verbind|ordne\w*\b[^.?!]{0,40}\bzu\b|nummerier|kommentier|hak\w*\b[^.?!]{0,30}\bab\b|färb|faerb|ausmal|anmal|mal\w*\b[^.?!]{0,40}\b(an|aus)\s*[.?!]*\s*$|\b(den|die|das|dem|alle[ns]?)\b[^.?!]{0,50}\b(rot|blau|grün|gruen|gelb|orange|lila|violett|pink|rosa|braun|schwarz|weiß|weiss|grau|türkis)\b(\s+(machen|mach|malen|anmalen|ausmalen|färben|einfärben|haben))?\s*[.?!]*\s*$|fill|solve|complete|annotate|label|mark|colou?r)/i;
+const ANNOT_RE = /(ausfüll|ausfuell|aus\s*füll|füll\w*\b[^.?!]{0,40}\baus\b|fuell\w*\b[^.?!]{0,40}\baus\b|lös\w*|loes\w*|beantwort|korrigier|kontrollier|verbesser|prüf|beschrift|markier|einkreis|kreis\w*\b[^.?!]{0,40}\bein\b|unterstreich|trag\w*\b[^.?!]{0,40}\bein\b|schreib\w*\b[^.?!]{0,40}\b(rein|drauf|darauf|hinein|dazu|daneben|darunter|ein)\b|ergänz|ergaenz|bearbeit|ankreuz|kreuz\w*\b[^.?!]{0,40}\ban\b|zeichne\w*\b[^.?!]{0,40}\bein\b|verbind|ordne\w*\b[^.?!]{0,40}\bzu\b|nummerier|kommentier|hak\w*\b[^.?!]{0,30}\bab\b|fill|solve|complete|annotate|label|mark)/i;
 function wantsAnnotate(text) { return !!text && text.length < 1500 && ANNOT_RE.test(text); }
 
 // Das Bild, auf das Blob schreiben soll: das letzte im Chat – bei schon beschrifteten Bildern das Original darunter
@@ -2750,58 +2749,6 @@ function annotSVG(cmds, W, H) {
   }
   return { svg: '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg>', n };
 }
-// Flächen einfärben direkt in den Pixeln: „füllen x y“ (Farbeimer, zusammenhängend) und „umfärben x y“ (im ganzen Bild)
-const FILL_RE = /^(füllen|fuellen|fülle|fuelle|ausmalen|male?\s*aus|anmalen|färbe|faerbe|färben|faerben|eimer|umfärben|umfaerben|umfärbe|umfaerbe|ersetze|ersetzen|alle)$/;
-function paintOps(g, cmds, W, H) {
-  let pen = PENS.blau, n = 0, data = null;
-  for (let raw of String(cmds).split('\n')) {
-    raw = raw.trim().replace(/^[-*•]\s*/, '');
-    const m = raw.match(/^([A-Za-zÄÖÜäöüß-]+(?:\s+aus)?)\s*:?\s*([\s\S]*)$/);
-    if (!m) continue;
-    const k = m[1].toLowerCase(), rest = m[2];
-    if (k === 'farbe' || k === 'stift') { pen = PENS[rest.trim().toLowerCase().split(/\s/)[0]] || pen; continue; }
-    if (!FILL_RE.test(k)) continue;
-    const nums = (rest.split('|')[0].match(/-?\d+(?:[.,]\d+)?/g) || []).map(v => parseFloat(v.replace(',', '.')));
-    if (nums.length < 2) continue;
-    // Farbe direkt in der Zeile („füllen 300 400 rot“) geht auch
-    const inl = rest.toLowerCase().match(/[a-zäöüß]+/g); const col = (inl || []).map(w => PENS[w]).find(Boolean) || pen;
-    if (!data) data = g.getImageData(0, 0, W, H);
-    const global = /^(um|ersetze|alle)/.test(k);
-    if (recolor(data, W, H, Math.round(clampA(nums[0], 0, 1000) / 1000 * (W - 1)), Math.round(clampA(nums[1], 0, 1000) / 1000 * (H - 1)), col, clampA(nums[2] || 45, 5, 160), global)) n++;
-  }
-  if (data && n) g.putImageData(data, 0, 0);
-  return n;
-}
-function recolor(data, W, H, x, y, hex, tol, global) {
-  const d = data.data, T = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  // Bezugsfarbe: Mittel aus der Umgebung des Punktes (robust gegen JPEG-Rauschen)
-  let r = 0, gg = 0, b = 0, c = 0;
-  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
-    const xx = clampA(x + i, 0, W - 1), yy = clampA(y + j, 0, H - 1), o = (yy * W + xx) * 4;
-    r += d[o]; gg += d[o + 1]; b += d[o + 2]; c++;
-  }
-  const R0 = r / c, G0 = gg / c, B0 = b / c, t2 = tol * tol;
-  const near = (o) => { const dr = d[o] - R0, dg = d[o + 1] - G0, db = d[o + 2] - B0; return dr * dr + dg * dg + db * db <= t2; };
-  // Schattierung bleibt erhalten: neue Farbe + (Pixel − Bezugsfarbe)
-  const paint = (o) => { d[o] = clampA(T[0] + (d[o] - R0) * .7, 0, 255); d[o + 1] = clampA(T[1] + (d[o + 1] - G0) * .7, 0, 255); d[o + 2] = clampA(T[2] + (d[o + 2] - B0) * .7, 0, 255); };
-  const N = W * H, mark = new Uint8Array(N);
-  let count = 0;
-  if (global) {
-    for (let p = 0; p < N; p++) if (near(p * 4)) mark[p] = 1, count++;
-  } else {
-    const stack = [y * W + x];
-    if (!near(stack[0] * 4)) return 0;
-    mark[stack[0]] = 1;
-    while (stack.length) {
-      const p = stack.pop(); count++;
-      const px = p % W, nb = [px > 0 ? p - 1 : -1, px < W - 1 ? p + 1 : -1, p - W, p + W];
-      for (const q of nb) if (q >= 0 && q < N && !mark[q] && near(q * 4)) { mark[q] = 1; stack.push(q); }
-    }
-  }
-  if (!count) return 0;
-  for (let p = 0; p < N; p++) if (mark[p]) paint(p * 4);
-  return count;
-}
 function arrowTip(x1, y1, x2, y2, L) {
   const a = Math.atan2(y2 - y1, x2 - x1), p = (t) => (x2 - L * Math.cos(a + t)).toFixed(1) + ' ' + (y2 - L * Math.sin(a + t)).toFixed(1);
   return 'M' + p(-.45) + 'L' + x2 + ' ' + y2 + 'L' + p(.45);
@@ -2821,9 +2768,8 @@ async function annotateImage(c, cmds) {
     const g = cv.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     g.drawImage(img, 0, 0, W, H);
-    const filled = paintOps(g, cmds, W, H);
     const ov = annotSVG(cmds, W, H);
-    if (!ov.n && !filled) return;
+    if (!ov.n) return;
     const layer = await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ov.svg));
     g.drawImage(layer, 0, 0, W, H);
     const url = cv.toDataURL('image/jpeg', 0.9), out = await dataUrlToImage(url);
@@ -2845,7 +2791,7 @@ async function annotateImage(c, cmds) {
   save(); renderHistory();
 }
 
-const PHOTO_EDIT_MSG = 'Dinge in dein Foto hineinmalen oder herausnehmen kann ich leider noch nicht – ich würde sonst ein ganz neues Bild malen. Direkt auf deinem Bild geht aber: Flächen einfärben („mal das Wasser rot an“), beschriften, markieren, einkreisen und ausfüllen.';
+const PHOTO_EDIT_MSG = 'Ich konnte dein Bild gerade nicht bearbeiten. Versuch es gleich nochmal.';
 async function createImage(c, prompt, aspect = '1:1', mode = 'auto') {
   const msg = { role: 'assistant', kind: 'image', content: '', prompt, aspect, reqMode: mode, model: 'bild', modelName: 'Blob Bild', ts: Date.now(), pending: true };
   const ref = mode === 'new' ? null : latestImage(c);

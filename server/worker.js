@@ -329,9 +329,11 @@ const STYLE_GUIDE =
   '(for school topics: clear labels, few short words, white background), realistic blackboard drawing, map, cross-section, timeline. ' +
   'Describe subject, setting, composition, colors and lighting concretely.';
 
-async function improvePrompt(env, { text, previous, context, hasImage, mode }) {
+async function improvePrompt(env, { text, previous, context, hasImage, mode, see = null }) {
   const fallback = { mode: hasImage && mode !== 'new' ? 'edit' : 'new', prompt: text };
-  const helper = MODELS.find(m => m.id === IMAGE_MODEL.promptHelper);
+  // Gibt es ein Ausgangsbild, schaut sich Blob Vision das Bild selbst an – dann weiß die Anweisung, WAS genau gemeint ist
+  const vis = see && MODELS.find(m => m.vision && PROVIDERS[m.provider] && env[PROVIDERS[m.provider].key]);
+  const helper = vis || MODELS.find(m => m.id === IMAGE_MODEL.promptHelper);
   const provider = helper && PROVIDERS[helper.provider];
   if (!provider || !env[provider.key]) return fallback;
   const decide = hasImage && mode === 'auto';
@@ -341,7 +343,9 @@ async function improvePrompt(env, { text, previous, context, hasImage, mode }) {
     decide ? 'There is an existing image (described below). Decide: "edit" if the request changes, extends, restyles or refers to that image ' +
              '(e.g. "make it red", "add a hat", "as a comic", "remove the background", "make him smile"); "new" if it asks for a different picture.'
            : hasImage && mode !== 'new' ? 'The request is an EDIT of the existing image.' : 'The request is a NEW image.',
-    'For "edit": write a precise edit instruction (what to change, and "keep everything else exactly the same"), do not describe the whole image again.',
+    'For "edit": write a precise edit instruction, do not describe the whole image again. ' +
+      (vis ? 'You can SEE the existing image. Think about what the user really means, then name the exact parts to change by their look and position (e.g. "the blue ocean areas on the left and the bays", not just "the water"), say exactly how they should look afterwards, and name the important things that must stay unchanged (labels, lines, people, layout). '
+           : 'Say what to change and "keep everything else exactly the same". '),
     'For "new": keep everything the user asked for and add helpful visual details. ' + STYLE_GUIDE,
     'Use the conversation for context, e.g. when the user says "draw that" or refers to something discussed.',
     'If the user wants text in the image, keep that text exactly as written, in quotes, and keep it short.',
@@ -356,11 +360,11 @@ async function improvePrompt(env, { text, previous, context, hasImage, mode }) {
   try {
     const res = await fetch(provider.url, {
       method: 'POST',
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(vis ? 25000 : 12000),
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + env[provider.key] },
       body: JSON.stringify({
         model: helper.model, stream: false, max_tokens: 500, temperature: 0.5,
-        messages: [{ role: 'system', content: '/no_think\n' + system }, { role: 'user', content: user }],
+        messages: [{ role: 'system', content: '/no_think\n' + system }, { role: 'user', content: vis ? [{ type: 'text', text: user }, { type: 'image_url', image_url: { url: see } }] : user }],
         chat_template_kwargs: { enable_thinking: false, thinking: false },
       }),
     });
@@ -386,7 +390,7 @@ async function improvePrompt(env, { text, previous, context, hasImage, mode }) {
 // Größe für Bearbeitungen: Seitenverhältnis des Ausgangsbilds, ca. 1 Megapixel, Vielfache von 16
 // Echte Bildbearbeitung (auch für Fotos des Nutzers): FLUX.2 über Workers AI.
 // Das Ausgangsbild muss kleiner als 512 × 512 sein – die App schickt dafür eine kleine Fassung mit.
-const EDIT_FIRST = '@cf/black-forest-labs/flux-2-klein-9b';
+const EDIT_FIRST = '@cf/black-forest-labs/flux-2-dev';   // beste Qualität (ca. 15 s); klein ist schneller, versteht aber weniger
 const EDIT_MODELS = ['@cf/black-forest-labs/flux-2-klein-9b', '@cf/black-forest-labs/flux-2-klein-4b', '@cf/black-forest-labs/flux-2-dev'];
 async function editWithWorkersAI(env, prompt, ref, width, height, notes, first = '') {
   if (!env.AI || !ref) return null;
@@ -482,7 +486,7 @@ async function handleImage(request, env, cors) {
   const mode = ['new', 'edit', 'auto'].includes(body.mode) ? body.mode : 'auto';
   const ref = typeof body.ref === 'string' && body.ref.length <= LIMITS.maxImageChars && RE_IMAGE.test(body.ref) ? body.ref : null;
 
-  const plan = await improvePrompt(env, { text, previous, context, hasImage: !!image, mode });
+  const plan = await improvePrompt(env, { text, previous, context, hasImage: !!image, mode, see: image && mode !== 'new' ? (ref || image) : null });
   let prompt = plan.prompt.slice(0, 2000);
   let outMode = plan.mode;
   let [width, height] = ASPECTS[body.aspect] || ASPECTS['1:1'];
@@ -490,7 +494,7 @@ async function handleImage(request, env, cors) {
   // Bearbeiten: zuerst FLUX.2 (kann wirklich auf dem Ausgangsbild arbeiten)
   const notes = [];
   if (outMode === 'edit' && image) {
-    const done = await editWithWorkersAI(env, prompt, ref || (image.length < 350000 ? image : null), width, height, notes, typeof body.editModel === 'string' ? body.editModel : EDIT_FIRST);
+    const done = await editWithWorkersAI(env, prompt, ref || (image.length < 350000 ? image : null), width, height, notes, EDIT_FIRST);
     if (done) {
       return json({ image: done.image }, 200, { ...cors, 'X-Blob-Model': encodeURIComponent(IMAGE_MODEL.name), 'X-Blob-Prompt': encodeURIComponent(prompt.slice(0, 1500)), 'X-Blob-Mode': 'edit', 'X-Blob-Edit': encodeURIComponent(done.model) });
     }
