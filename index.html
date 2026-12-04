@@ -807,6 +807,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tf-fig svg{display:block;overflow:visible;height:auto}
 .tf-fig .tf-hand{height:auto}
 .tf-graph{width:min(470px,100%)}
+.tf-form{width:min(440px,100%)}
 .tf-lbl{font-size:32px}
 .tf-lbl .katex{font-size:1.2em}
 .tf-sk{width:min(580px,100%)}
@@ -1211,7 +1212,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.8.0',
+  version: '0.8.1',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -3731,33 +3732,53 @@ const HAND = (() => {
    Das Modell antwortet mit Zeilen-Befehlen („sag: …“, „text: …“, „kreis: 3/4“ …),
    die schon während des Streamens nacheinander animiert ausgeführt werden.
    ========================================================= */
-const TAFEL_PROMPT = `Du stehst gerade mit dem Nutzer an einer TAFEL. Erkläre wie ein richtig guter Lehrer: Du sprichst und schreibst bzw. zeichnest gleichzeitig. Antworte AUSSCHLIESSLICH mit Befehlen, jeder in einer eigenen Zeile:
+const TAFEL_PROMPT = `Du stehst mit dem Nutzer an einer TAFEL. Du sprichst und schreibst bzw. zeichnest gleichzeitig mit Kreide. Antworte NUR mit Befehlen, jeder in einer eigenen Zeile:
 
-sag: was du laut sagst (kurz, 1–2 Sätze)
+sag: was du laut sagst (1–2 kurze Sätze)
 überschrift: Titel
 text: kurze Zeile an der Tafel
-formel: eine Rechnung oder Formel in LaTeX ohne Dollarzeichen (groß in der Mitte)
+formel: Rechnung oder Formel in LaTeX ohne Dollarzeichen
+form: rechteck 6 4 | quadrat 4 | dreieck 3 4 5 | rechtwinkliges dreieck 4 3 | kreis 3 | parallelogramm 6 3 | trapez 7 4 3 | raute 4 | quader 6 3 4 | würfel 4 | strecke 5 | winkel 60   (die App zeichnet die Form sauber und beschriftet sie; Einheit dahinter möglich, z. B. "rechteck 6 cm 4 cm")
+kreis: 3/4   (NUR für Brüche: Pizza mit ausgemaltem Anteil)
+balken: 2/5   (NUR für Brüche: Rechteck mit ausgemaltem Anteil)
+zahlenstrahl: 0 2 | 3/4 3/2   (von bis | markierte Zahlen)
+graph: x^2 - 1 | -3 3   (Funktionsgraph: Funktion von x | von bis)
+skizze: pfeil 10 30 90 30; text 50 20 Kraft   (nur wenn nichts anderes passt; Fläche 100 × 60, Formen mit ; getrennt: linie, pfeil, kreis x y r, rechteck x y b h, dreieck, kurve, punkt, text x y Wort)
 aufgabe: eine Aufgabe für den Nutzer
-kreis: 3/4  (Kreis/Pizza in Teile geteilt, Anteil ausgemalt)
-balken: 2/5  (Rechteck in Teile geteilt, Anteil ausgemalt)
-zahlenstrahl: 0 2 | 3/4 3/2  (von, bis | Zahlen, die markiert werden)
-graph: x^2 - 1 | -3 3  (Funktionsgraph mit Achsen: Funktion von x | von bis)
-skizze: Formen mit ; getrennt, auf einer Fläche 100 breit und 60 hoch (0 0 = oben links): linie x1 y1 x2 y2 · pfeil x1 y1 x2 y2 · kreis x y r · rechteck x y breite höhe · dreieck x1 y1 x2 y2 x3 y3 · kurve x1 y1 x2 y2 x3 y3 … (glatte Linie durch die Punkte) · punkt x y · text x y Beschriftung. Farbe davor möglich, z. B. "gelb kreis 50 30 10"
-markiere: genauer Text, der schon an der Tafel steht (wird eingekringelt)
-richtig: kurzer Kommentar
-falsch: was falsch ist
-farbe: weiß | gelb | grün | blau | rot | orange  (gilt für die folgenden Zeilen)
+markiere: Text, der schon an der Tafel steht
+richtig: kurzer Kommentar   (NUR wenn du die Lösung des Nutzers prüfst)
+falsch: was falsch ist   (NUR wenn du die Lösung des Nutzers prüfst)
+farbe: weiß | gelb | grün | blau | rot | orange
 
-Regeln:
-- Immer abwechselnd: zuerst „sag:“, dann sofort die Tafel-Befehle, die genau dazu passen. So entsteht das Tafelbild live, während du sprichst.
-- An die Tafel kommen nur Stichworte, Formeln und Zeichnungen – nicht alles, was du sagst. Tafelzeilen höchstens etwa {N} Zeichen.
-- Du schreibst und zeichnest alles selbst mit Kreide. Zeichne, wo es hilft: Brüche als kreis/balken, Zahlen auf dem zahlenstrahl, Funktionen als graph.
-- „skizze“ NUR für echte Figuren, die zum Thema gehören (z. B. Dreieck mit beschrifteten Seiten, Rechteck mit Maßen, Kraftpfeile an einem Körper). Keine Deko, keine Symbole, keine Fantasie-Formen, keine Gesichter oder Gegenstände. Jede Figur sauber beschriften. Im Zweifel lieber keine Skizze.
-- LaTeX und Backslash-Befehle NUR in „formel:“. In sag, text, überschrift und aufgabe schreibst du normal: Brüche als 3/4, mal als ·, geteilt als :, Hochzahlen als ², ³, Wurzel als √. Keine Dollarzeichen, keine Emojis, kein Markdown.
-- Höchstens 16 Befehle pro Antwort. Kein Markdown, keine Aufzählungszeichen, keine Zeilen ohne Befehl.
-- Möchte der Nutzer eine Aufgabe: schreib sie mit „aufgabe:“ an, verrate die Lösung nicht und sag, dass er sie mit der Kreide an die Tafel schreiben und dann auf den Haken tippen kann.
-- Hat der Nutzer selbst etwas an die Tafel geschrieben (Tafelbild im Anhang, handschriftliche Kreide), schau genau hin und sag, ob es stimmt: „richtig:“ oder „falsch:“, dann zeig den richtigen Weg.
-- Du wischst die Tafel NIE. Alles bleibt stehen, auch was der Nutzer geschrieben hat. Neues schreibst du einfach darunter.`;
+WICHTIGSTE REGEL: Mach genau das, worum der Nutzer bittet – nicht mehr. Keine Überschrift, keine Aufgabe, keine Pizza, kein richtig/falsch, wenn er das nicht wollte. Kurze Bitte = kurze Antwort (2–4 Zeilen).
+
+Beispiele:
+Nutzer: Mal ein Viereck
+sag: Hier ist ein Viereck.
+form: rechteck 6 4
+
+Nutzer: Schreib mir einen Bruch
+sag: Das ist der Bruch drei Viertel.
+formel: \frac{3}{4}
+sag: Drei von vier Teilen sind ausgemalt.
+kreis: 3/4
+
+Nutzer: Wie berechnet man die Fläche eines Rechtecks?
+sag: Die Fläche ist Länge mal Breite.
+form: rechteck 5 cm 3 cm
+formel: A = 5 \cdot 3 = 15\ \text{cm}^2
+
+Nutzer: Gib mir eine Aufgabe zu Brüchen
+sag: Rechne das mal selbst. Schreib deine Lösung mit der Kreide an die Tafel und tipp dann auf den Haken.
+aufgabe: 1/2 + 1/4 = ?
+
+Weitere Regeln:
+- Beim Erklären abwechselnd „sag:“ und die passenden Tafel-Befehle, damit das Tafelbild live entsteht. An die Tafel nur Stichworte, Formeln und Zeichnungen, höchstens etwa {N} Zeichen pro Zeile.
+- Formen IMMER mit „form:“, nie mit skizze nachbauen.
+- LaTeX NUR in „formel:“. Sonst normal schreiben: 3/4, ·, :, ², √. Keine Dollarzeichen, keine Emojis, kein Markdown, keine Zeilen ohne Befehl.
+- Bei einer Aufgabe die Lösung nicht verraten.
+- Hat der Nutzer selbst etwas an die Tafel geschrieben (Tafelbild im Anhang), prüfe es genau: „richtig:“ oder „falsch:“, dann zeig den richtigen Weg.
+- Du wischst die Tafel nie. Neues kommt einfach darunter.`;
 
 const Tafel = (() => {
   const root = $('#tafel'), items = $('#tfItems'), board = $('#tfBoard'), world = $('#tfWorld'), canvas = $('#tfCanvas'), zoomLbl = $('#tfZoomFit'),
@@ -3769,7 +3790,7 @@ const Tafel = (() => {
   const WHITE = CHALK.weiss, YELLOW = CHALK.gelb;
   const PEN = { white: '#f2f0e8', yellow: '#f3d77a', teal: '#3ccfb0' };
   const CMDS = { sag: 'sag', sage: 'sag', sprich: 'sag', 'überschrift': 'h', ueberschrift: 'h', titel: 'h', text: 'text', schreib: 'text', schreibe: 'text', formel: 'formel', mathe: 'formel',
-    aufgabe: 'aufgabe', kreis: 'kreis', pizza: 'kreis', balken: 'balken', zahlenstrahl: 'zahlenstrahl', graph: 'graph', graf: 'graph', funktion: 'graph', schaubild: 'graph', skizze: 'skizze', zeichne: 'skizze', zeichnung: 'skizze',
+    aufgabe: 'aufgabe', kreis: 'kreis', pizza: 'kreis', balken: 'balken', zahlenstrahl: 'zahlenstrahl', form: 'form', figur: 'form', graph: 'graph', graf: 'graph', funktion: 'graph', schaubild: 'graph', skizze: 'skizze', zeichne: 'skizze', zeichnung: 'skizze',
     markiere: 'markiere', markier: 'markiere', richtig: 'richtig', haken: 'richtig', falsch: 'falsch', kreuz: 'falsch', farbe: 'farbe', wisch: 'wisch', wische: 'wisch', wischen: 'wisch' };
   const STORE = 'blob-tafel';
 
@@ -3777,7 +3798,7 @@ const Tafel = (() => {
   let ctrl = null, run = 0, queue = [], pumpRun = -1, streamDone = true, waiting = false, speech = Promise.resolve();
   let drawingNow = 0, speakingNow = false, hearH = null;
   let pen = 'hand', ink = [], dirty = false, cur = null, dpr = 1, penSeen = false, gesture = null, pinch = null, colW = 0, tween = 0;
-  let log = [], replaying = false, restored = false, saveT = 0;   // log: alles, was Blob an die Tafel geschrieben hat (zum Speichern)
+  let log = [], replaying = false, restored = false, saveT = 0, checking = false;   // log: alles, was Blob an die Tafel geschrieben hat (zum Speichern)
   const view = { x: 0, y: 0, s: 1 }, pointers = new Map();
   const MIN_S = .25, MAX_S = 3;
   const hasInk = () => ink.some(st => !st.erase);
@@ -3811,6 +3832,11 @@ const Tafel = (() => {
   const plain = (a) => texPlain(String(a)).replace(/\*\*|`/g, '');
 
   /* ---------- Befehle lesen ---------- */
+  const SHAPES = 'linie|strich|gerade|pfeil|kreis|rechteck|quadrat|dreieck|kurve|bogen|pfad|punkt|text|beschriftung|label';
+  const COLORS = 'weiß|weiss|gelb|grün|gruen|blau|rot|orange';
+  const SHAPE_LINE = new RegExp('^(?:(?:' + COLORS + ')\\s+)?(?:' + SHAPES + ')\\s+-?\\d', 'i');
+  // Kein echter Satz (z. B. „0 0 5 0 · pfeil 0 0 0 4“) → nicht vorlesen
+  const junk = (s) => { const letters = (s.match(/[A-Za-zÄÖÜäöüß]/g) || []).length, digits = (s.match(/\d/g) || []).length; return letters < 3 || digits > letters; };
   function parseLine(raw) {
     let l = String(raw).trim().replace(/^[-*•]\s+/, '').replace(/^\*\*([^*]+)\*\*\s*/, '$1');
     if (!l || /^```/.test(l)) return null;
@@ -3819,13 +3845,18 @@ const Tafel = (() => {
       const k = CMDS[m[1].toLowerCase()];
       if (k && (m[2] != null || k === 'wisch')) return { cmd: k, word: m[1].toLowerCase(), arg: (m[2] || '').trim() };
     }
+    // Zeile ohne Befehl: abgerissene Skizzen-Formen weiterzeichnen, Zahlensalat weglassen, sonst sagen
+    if (SHAPE_LINE.test(l)) return { cmd: 'skizze', word: 'skizze', arg: l };
     const m2 = l.match(/^([A-Za-zÄÖÜäöüß-]+)\s*:\s*([\s\S]*)$/);
-    if (m2 && !CMDS[m2[1].toLowerCase()]) return { cmd: 'sag', arg: m2[2].replace(/[*_#`]/g, '') }; // unbekannter Befehl → sagen
-    return { cmd: 'sag', arg: l.replace(/[*_#`]/g, '') };
+    const say = (m2 && !CMDS[m2[1].toLowerCase()] ? m2[2] : l).replace(/[*_#`]/g, '');
+    return junk(say) ? null : { cmd: 'sag', arg: say };
   }
   function addLine(line, t) {
     const c = parseLine(line);
     if (!c || c.cmd === 'wisch' || !c.arg) return;   // Blob darf die Tafel nicht selbst wischen
+    if (c.cmd !== 'farbe' && !/[A-Za-zÄÖÜäöüß0-9]/.test(c.arg)) return;   // leere Zeilen wie „falsch: -“
+    if (c.cmd === 'sag' && junk(c.arg)) return;
+    if ((c.cmd === 'richtig' || c.cmd === 'falsch') && !checking) return; // richtig/falsch nur beim Prüfen
     if (waiting) { waiting = false; mood(); }
     queue.push(c);
     pump(t);
@@ -3938,6 +3969,7 @@ const Tafel = (() => {
   // Freie Skizze auf 100 × 60
   function sketchSVG(arg, col) {
     let s = '', t = 0;
+    arg = arg.replace(/[·|]/g, ';').replace(new RegExp('\\s(?=(?:(?:' + COLORS + ')\\s+)?(?:' + SHAPES + ')\\s+-?\\d)', 'gi'), ';');
     for (const part of arg.split(/;|\n/).slice(0, 30)) {
       const words = part.trim().split(/\s+/).filter(Boolean);
       if (!words.length) continue;
@@ -3979,6 +4011,110 @@ const Tafel = (() => {
     e = e.replace(/(^|[(+\-*/])-/g, '$1(-1)*').replace(/\^/g, '**')
       .replace(/sqrt|abs|sin|cos|tan|log|ln|pi/g, m => ({ sqrt: 'Math.sqrt', abs: 'Math.abs', sin: 'Math.sin', cos: 'Math.cos', tan: 'Math.tan', log: 'Math.log10', ln: 'Math.log', pi: 'Math.PI' })[m]);
     try { const f = new Function('x', '"use strict";return (' + e + ');'); f(1); return f; } catch (_) { return null; }
+  }
+  // Geometrische Formen ohne Koordinaten: "rechteck 6 4", "dreieck 3 4 5", "quader 6 3 4 cm" …
+  function formSVG(arg, col) {
+    const UNIT = /^(mm|cm|dm|m|km)$/;
+    const toks = String(arg).toLowerCase().replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s*[x×*·]\s*(?=\d)/g, '$1 ')
+      .replace(/(\d)(mm|cm|dm|km|m)\b/g, '$1 $2').replace(/°/g, ' ').split(/[\s;:,=|()]+/).filter(Boolean);
+    const words = toks.filter(t => isNaN(parseFloat(t)) && !UNIT.test(t));
+    const nums = [];
+    toks.forEach((t, i) => { const v = parseFloat(t); if (/^\d/.test(t) && isFinite(v) && v > 0) nums.push({ v, u: UNIT.test(toks[i + 1] || '') ? toks[i + 1] : '' }); });
+    const unit = (nums.find(q => q.u) || {}).u || '';
+    const lab = (k, pre = '') => nums[k] ? pre + String(+nums[k].v.toFixed(2)).replace('.', ',') + (unit ? ' ' + unit : '') : '';
+    const n = (k, d) => nums[k] ? nums[k].v : d;
+    const has = (re) => words.some(w => re.test(w));
+    const kind = has(/^quadrat/) ? 'quadrat' : has(/^(rechteck|viereck)/) ? 'rechteck' : has(/rechtwinklig/) ? 'rdreieck' : has(/^dreieck/) ? (nums.length === 2 ? 'rdreieck' : 'dreieck')
+      : has(/^kreis/) ? 'kreis' : has(/^parallelogramm/) ? 'para' : has(/^trapez/) ? 'trapez' : has(/^raute/) ? 'raute' : has(/^(quader|box)/) ? 'quader'
+      : has(/^(würfel|wuerfel)/) ? 'wuerfel' : has(/^(strecke|linie)/) ? 'strecke' : has(/^winkel/) ? 'winkel' : null;
+    if (!kind) return null;
+    // Geometrie in Mathe-Koordinaten (y nach oben)
+    let poly = null, edges = [], letters = [], lines = [], dashed = [], circle = null, notes = [], arc = null, square = null;
+    const polyOf = (pts, labs, abc = 'ABCD') => { poly = pts; edges = labs; letters = abc ? [...abc].slice(0, pts.length) : []; };
+    if (kind === 'rechteck' || kind === 'quadrat') {
+      const a = n(0, kind === 'quadrat' ? 4 : 6), b = kind === 'quadrat' ? a : n(1, nums.length === 1 ? a * .6 : 4);
+      polyOf([[0, 0], [a, 0], [a, b], [0, b]], [lab(0), kind === 'quadrat' ? lab(0) : lab(1), '', '']);
+    } else if (kind === 'dreieck') {
+      const [s1, s2, s3] = [n(0, 0), n(1, 0), n(2, 0)];
+      if (nums.length >= 3 && s1 + s2 > s3 && s2 + s3 > s1 && s1 + s3 > s2) {
+        const x = (s3 * s3 - s2 * s2 + s1 * s1) / (2 * s1), y = Math.sqrt(Math.max(0, s3 * s3 - x * x));
+        polyOf([[0, 0], [s1, 0], [x, y]], [lab(0), lab(1), lab(2)], 'ABC');
+      } else polyOf([[0, 0], [6, 0], [2.2, 3.8]], ['', '', ''], 'ABC');
+    } else if (kind === 'rdreieck') {
+      const a = n(0, 4), b = n(1, 3);
+      polyOf([[0, 0], [a, 0], [0, b]], [lab(0), lab(2), lab(1)], 'ABC');
+      square = [0, 0];
+    } else if (kind === 'para') {
+      const a = n(0, 6), h = n(1, 3), sh = a * .3;
+      polyOf([[0, 0], [a, 0], [a + sh, h], [sh, h]], [lab(0), '', '', '']);
+      if (nums[1]) { dashed.push([[sh, h], [sh, 0]]); notes.push({ at: [sh, h / 2], text: lab(1, 'h = '), side: 'right' }); }
+    } else if (kind === 'trapez') {
+      const a = n(0, 7), c = Math.min(n(1, 4), a), h = n(2, 3), off = (a - c) / 2;
+      polyOf([[0, 0], [a, 0], [off + c, h], [off, h]], [lab(0), '', lab(1), '']);
+      if (nums[2]) { dashed.push([[off, h], [off, 0]]); notes.push({ at: [off, h / 2], text: lab(2, 'h = '), side: 'right' }); }
+    } else if (kind === 'raute') {
+      const a = n(0, 4);
+      polyOf([[0, 0], [a, 0], [a * 1.5, a * .866], [a * .5, a * .866]], [lab(0), lab(0), '', '']);
+    } else if (kind === 'quader' || kind === 'wuerfel') {
+      const a = n(0, kind === 'wuerfel' ? 4 : 6), b = kind === 'wuerfel' ? a : n(1, 3), c = kind === 'wuerfel' ? a : n(2, 4), dx = b * .38, dy = b * .32;
+      lines.push([[0, 0], [a, 0], [a, c], [0, c], [0, 0]], [[0, c], [dx, c + dy], [a + dx, c + dy], [a, c]], [[a + dx, c + dy], [a + dx, dy], [a, 0]]);
+      dashed.push([[0, 0], [dx, dy], [a + dx, dy]], [[dx, dy], [dx, c + dy]]);
+      notes.push({ at: [a / 2, 0], text: lab(0), side: 'below' }, { at: [a + dx / 2, dy / 2], text: kind === 'wuerfel' ? '' : lab(1), side: 'right' }, { at: [0, c / 2], text: kind === 'wuerfel' ? lab(0) : lab(2), side: 'left' });
+    } else if (kind === 'kreis') {
+      const r = n(0, 3);
+      circle = [0, 0, r]; lines.push([[0, 0], [r, 0]]);
+      notes.push({ at: [r / 2, 0], text: nums[0] ? lab(0, 'r = ') : 'r', side: 'above' }, { at: [0, 0], text: 'M', side: 'leftbelow' });
+    } else if (kind === 'strecke') {
+      const l = n(0, 5);
+      lines.push([[0, 0], [l, 0]]); notes.push({ at: [l / 2, 0], text: lab(0), side: 'below' }, { at: [0, 0], text: 'A', side: 'left' }, { at: [l, 0], text: 'B', side: 'right' });
+    } else if (kind === 'winkel') {
+      const w = clamp(n(0, 60), 1, 359) * Math.PI / 180, L = 5;
+      lines.push([[L, 0], [0, 0], [L * Math.cos(w), L * Math.sin(w)]]);
+      arc = { r: 1.3, w }; notes.push({ at: [1.9 * Math.cos(w / 2), 1.9 * Math.sin(w / 2)], text: String(+(w * 180 / Math.PI).toFixed(1)).replace('.', ',') + '°', side: 'center' });
+    }
+    // Einpassen in die Zeichenfläche (Pixel, y nach unten)
+    const all = [...(poly || []), ...lines.flat(), ...dashed.flat()];
+    if (circle) all.push([circle[0] - circle[2], circle[1] - circle[2]], [circle[0] + circle[2], circle[1] + circle[2]]);
+    const xs = all.map(q => q[0]), ys = all.map(q => q[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const k = Math.min(250 / Math.max(x1 - x0, .01), 170 / Math.max(y1 - y0, .01)), M = 40;
+    const W = (x1 - x0) * k + 2 * M, H = (y1 - y0) * k + 2 * M;
+    const X = (q) => [+(M + (q[0] - x0) * k).toFixed(1), +(M + (y1 - q[1]) * k).toFixed(1)];
+    const pathOf = (pts) => 'M' + pts.map(q => X(q).join(' ')).join('L');
+    let s = '', t = 0;
+    const FS = 15;
+    // Umriss Seite für Seite
+    if (poly) poly.forEach((q, i) => { const r = poly[(i + 1) % poly.length]; const len = Math.hypot(r[0] - q[0], r[1] - q[1]) * k; s += P(pathOf([q, r]), col, 2.6, t, 180 + len * 1.6); t += 160 + len * 1.6; });
+    lines.forEach(pl => { let len = 0; for (let i = 1; i < pl.length; i++) len += Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]) * k; s += P(pathOf(pl), col, 2.6, t, 200 + len * 1.4); t += 180 + len * 1.4; });
+    if (circle) { const [cx, cy] = X([circle[0], circle[1]]); s = P(circleD(cx, cy, circle[2] * k), col, 2.6, 0, 900) + s; t = Math.max(t, 900); s += F(circleD(cx, cy, 2.6), col, 300, 1); }
+    dashed.forEach(pl => { s += '<path d="' + pathOf(pl) + '" fill="none" stroke="' + col + '" stroke-width="1.8" stroke-dasharray="6 5" stroke-linecap="round" class="tf-fade" style="--w:' + Math.round(t) + 'ms"/>'; t += 200; });
+    if (square) { const [sx, sy] = X(square), d = 14; s += P('M' + (sx + d) + ' ' + sy + 'V' + (sy - d) + 'H' + sx, col, 1.6, t, 250); s += F(circleD(sx + d / 2, sy - d / 2, 1.8), col, t + 200, 1); t += 300; }
+    if (arc) { const [cx, cy] = X([0, 0]), r = arc.r * k, ex = cx + r * Math.cos(arc.w), ey = cy - r * Math.sin(arc.w); s += P('M' + (cx + r) + ' ' + cy + 'A' + r + ' ' + r + ' 0 ' + (arc.w > Math.PI ? 1 : 0) + ' 0 ' + ex.toFixed(1) + ' ' + ey.toFixed(1), fillOf(col), 2, t, 400); t += 400; }
+    // Beschriftungen in Handschrift
+    const cen = poly ? poly.reduce((a, q) => [a[0] + q[0] / poly.length, a[1] + q[1] / poly.length], [0, 0]) : [(x0 + x1) / 2, (y0 + y1) / 2];
+    const [cxp, cyp] = X(cen);
+    const put = (px, py, nx, ny, text, size, color) => {
+      const anchor = Math.abs(nx) > .45 ? (nx > 0 ? 'start' : 'end') : 'middle';
+      const dy = ny > .45 ? size * .95 : ny < -.45 ? -size * .2 : size * .35;
+      s += T(+(px + nx * 12).toFixed(1), +(py + ny * 8 + dy).toFixed(1), text, color, size, t, anchor); t += 120 + text.length * 50;
+    };
+    if (poly) {
+      edges.forEach((txt, i) => {
+        if (!txt) return;
+        const [ax, ay] = X(poly[i]), [bx, by] = X(poly[(i + 1) % poly.length]);
+        const mx = (ax + bx) / 2, my = (ay + by) / 2, L = Math.hypot(bx - ax, by - ay) || 1;
+        let nx = (by - ay) / L, ny = -(bx - ax) / L;
+        if (nx * (mx - cxp) + ny * (my - cyp) < 0) { nx = -nx; ny = -ny; }
+        put(mx, my, nx, ny, txt, FS, fillOf(col));
+      });
+      letters.forEach((ch, i) => {
+        const [vx, vy] = X(poly[i]), L = Math.hypot(vx - cxp, vy - cyp) || 1;
+        put(vx, vy, (vx - cxp) / L, (vy - cyp) / L, ch, 13, col);
+      });
+    }
+    const SIDE = { below: [0, 1], above: [0, -1], left: [-1, 0], right: [1, 0], leftbelow: [-.7, .7], center: [0, 0] };
+    notes.forEach(nt => { if (!nt.text) return; const [px, py] = X(nt.at), [nx, ny] = SIDE[nt.side] || [0, 0]; put(px, py, nx, ny, nt.text, FS, /\d/.test(nt.text) ? fillOf(col) : col); });
+    return { svg: '<svg viewBox="0 0 ' + W.toFixed(0) + ' ' + H.toFixed(0) + '" style="max-width:' + Math.round(W * 1.15) + 'px">' + s + '</svg>', ms: t + 300 };
   }
   // Funktionsgraph: "x^2 - 1 | -3 3"
   function graphSVG(arg, col) {
@@ -4050,6 +4186,11 @@ const Tafel = (() => {
       }
       case 'zahlenstrahl': { const fig = lineSVG(a, color); newItem('tf-fig tf-sk', fig.svg, c); return fig.ms; }
       case 'skizze': { const fig = sketchSVG(a, color); newItem('tf-sk', fig.svg, c); return fig.ms; }
+      case 'form': {
+        const fig = formSVG(a, color);
+        if (!fig) return 0;
+        newItem('tf-sk tf-form', fig.svg, c); return fig.ms;
+      }
       case 'graph': {
         const fig = graphSVG(a, color);
         if (!fig) { const hw = HAND.text(plain(a), { size: 27, maxW: colW, maxMs: 3000 }); newItem('tf-t', hw.svg, c); return hw.ms; }
@@ -4155,6 +4296,7 @@ const Tafel = (() => {
     if (models.status === 'loading') { talkText('Einen Moment, ich verbinde mich noch …', 'hint'); await modelsReady; if (t !== run) return; }
     if (!serverBase() || models.status !== 'ready') { talkText('Die Tafel braucht die Verbindung zum Server.', 'err'); return; }
     let img = null;
+    checking = !!opts.check || hasInk();
     if (hasInk() && (dirty || opts.check)) { try { img = await snapshot(); } catch (e) { console.warn('Tafelbild', e); } }
     if (t !== run) return;
     dirty = false;
