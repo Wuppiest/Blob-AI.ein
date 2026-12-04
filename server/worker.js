@@ -386,13 +386,15 @@ async function improvePrompt(env, { text, previous, context, hasImage, mode }) {
 // Größe für Bearbeitungen: Seitenverhältnis des Ausgangsbilds, ca. 1 Megapixel, Vielfache von 16
 // Echte Bildbearbeitung (auch für Fotos des Nutzers): FLUX.2 über Workers AI.
 // Das Ausgangsbild muss kleiner als 512 × 512 sein – die App schickt dafür eine kleine Fassung mit.
+const EDIT_FIRST = '@cf/black-forest-labs/flux-2-klein-9b';
 const EDIT_MODELS = ['@cf/black-forest-labs/flux-2-klein-9b', '@cf/black-forest-labs/flux-2-klein-4b', '@cf/black-forest-labs/flux-2-dev'];
-async function editWithWorkersAI(env, prompt, ref, width, height, notes) {
+async function editWithWorkersAI(env, prompt, ref, width, height, notes, first = '') {
   if (!env.AI || !ref) return null;
+  const order = EDIT_MODELS.includes(first) ? [first, ...EDIT_MODELS.filter(m => m !== first)] : EDIT_MODELS;
   const m = ref.match(/^data:(image\/[a-z+]+);base64,([\s\S]*)$/);
   if (!m) return null;
   const bytes = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
-  for (const model of EDIT_MODELS) {
+  for (const model of order) {
     try {
       const form = new FormData();
       form.append('prompt', prompt);
@@ -488,7 +490,7 @@ async function handleImage(request, env, cors) {
   // Bearbeiten: zuerst FLUX.2 (kann wirklich auf dem Ausgangsbild arbeiten)
   const notes = [];
   if (outMode === 'edit' && image) {
-    const done = await editWithWorkersAI(env, prompt, ref || (image.length < 350000 ? image : null), width, height, notes);
+    const done = await editWithWorkersAI(env, prompt, ref || (image.length < 350000 ? image : null), width, height, notes, typeof body.editModel === 'string' ? body.editModel : EDIT_FIRST);
     if (done) {
       return json({ image: done.image }, 200, { ...cors, 'X-Blob-Model': encodeURIComponent(IMAGE_MODEL.name), 'X-Blob-Prompt': encodeURIComponent(prompt.slice(0, 1500)), 'X-Blob-Mode': 'edit', 'X-Blob-Edit': encodeURIComponent(done.model) });
     }
