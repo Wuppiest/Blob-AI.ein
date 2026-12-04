@@ -549,8 +549,10 @@ async function runImage(env, body) {
   if (body.testQuota === true) notes.quota = true;   // TEST
   if (outMode === 'edit' && image && notes.quota) {
     const redo = await improvePrompt(env, {
-      text: 'Recreate the existing image (you can see it) as faithfully as possible – same composition, subjects, people, colours, style, background and any text in it – but apply exactly this change: ' + text,
-      previous, context, hasImage: true, mode: 'new', see: ref || image, words: 160,
+      text: 'The image model cannot see the existing image, so write a COMPLETE description of it (you can see it) that lets the model paint it again as faithfully as possible: ' +
+        'kind of picture and style, layout from top to bottom and left to right, every subject with position, size, colours and details, background, and any short text in it. ' +
+        'In that description, this change is already done: ' + text,
+      previous, context, hasImage: true, mode: 'new', see: ref || image, words: 190,
     });
     prompt = redo.prompt.slice(0, 2000);
     [width, height] = sizeFor(Number(body.size?.w), Number(body.size?.h), q.area);
