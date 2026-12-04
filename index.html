@@ -751,49 +751,56 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .blob[data-state="teaching"] .b-gaze{transform:translate(4px,3px)}
 .blob[data-state="teaching"] .b-move{animation:blobBob 1.2s ease-in-out infinite}
 
-/* ============ Tafel-Bildschirm: Blob schreibt und zeichnet live ============ */
-.tafel{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;gap:10px;background:var(--bg);
-  padding:calc(var(--safe-t) + 8px) 12px calc(var(--safe-b) + 10px);opacity:0;transition:opacity .25s}
+/* ============ Tafel-Bildschirm: schwarze, unendliche Tafel – Blob schreibt und zeichnet live ============ */
+.tafel{position:absolute;inset:0;z-index:50;background:#050505;opacity:0;transition:opacity .25s;overflow:hidden}
 .tafel[hidden]{display:none}
 .app.board-on .tafel{opacity:1}
 .app.board-on .blob{z-index:55}
 .app.board-on .blob-bubble{display:none}
-.tf-top{display:flex;align-items:center;gap:8px;min-height:44px}
-.tf-title{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;margin-right:auto;white-space:nowrap}
+.tf-board{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
+  background-color:#050505;background-image:radial-gradient(rgba(255,255,255,.075) 1px,transparent 1.3px);background-size:28px 28px}
+.tf-board.panning{cursor:grabbing}
+.tafel.pen-on .tf-board{cursor:crosshair}
+.tf-world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.tf-canvas{position:absolute;inset:0;pointer-events:none}
+.tf-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:90px 30px 160px;color:rgba(242,240,232,.28);font:600 27px/1.35 "BlobChalk",var(--font);pointer-events:none;transition:opacity .3s}
+/* Schwebende Leisten */
+.tf-top{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:calc(var(--safe-t) + 8px) 12px 8px;pointer-events:none}
+.tf-top > *{pointer-events:auto}
+.tf-title{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;margin-right:auto;white-space:nowrap;padding:8px 12px;border-radius:10px;background:rgba(20,20,22,.82);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .tf-title svg{color:var(--accent)}
-.tf-tools{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--border)}
-.tf-body{position:relative;flex:1;min-height:0;display:flex;gap:12px}
-.tf-board{position:relative;flex:1;min-width:0;border-radius:18px;overflow:hidden;border:1px solid #2c3a35;
-  background:radial-gradient(120% 90% at 15% 0%,rgba(255,255,255,.05),transparent 60%),radial-gradient(90% 80% at 100% 100%,rgba(0,0,0,.28),transparent 60%),#1b2723;
-  box-shadow:inset 0 0 70px rgba(0,0,0,.35)}
-.tf-scroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.tf-inner{position:relative;min-height:100%}
-.tf-items{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:26px 30px 48vh;color:#f2f0e8}
-.tf-canvas{position:absolute;left:0;top:0;touch-action:none;pointer-events:none}
-.tafel.pen-on .tf-canvas{pointer-events:auto;cursor:crosshair}
-.tf-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px 30px 120px;color:rgba(242,240,232,.3);font:600 27px/1.35 "BlobChalk",var(--font);pointer-events:none;transition:opacity .3s}
-.tf-side{width:220px;flex:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;padding-bottom:4px}
-.blob-slot-board{width:160px;height:160px;flex:none}
-.tf-bubble{position:relative;max-width:100%;max-height:45vh;overflow:auto;background:var(--surface-2);border:1px solid var(--border-2);border-radius:16px;
-  padding:10px 14px;font-size:14.5px;line-height:1.45;color:var(--text);opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
+.tf-tools,.tf-zoom{display:flex;align-items:center;gap:2px;padding:3px;border-radius:12px;background:rgba(20,20,22,.82);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tf-tools .bv-pen{border-radius:9px}
+.tf-tools .sep{width:1px;height:20px;background:rgba(255,255,255,.1);margin:0 3px}
+.tf-top .icon-btn{background:rgba(20,20,22,.82);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tf-zoom{position:absolute;left:12px;z-index:3;bottom:calc(var(--safe-b) + 74px)}
+.tf-zoom button{height:32px;min-width:32px;padding:0 6px;border-radius:9px;color:var(--text-2);font-size:12.5px;font-variant-numeric:tabular-nums;display:grid;place-items:center}
+.tf-zoom button:hover{background:rgba(255,255,255,.08);color:var(--text)}
+.tf-zoom svg{width:16px;height:16px}
+.tf-side{position:absolute;right:16px;bottom:calc(var(--safe-b) + 78px);z-index:2;width:250px;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}
+.blob-slot-board{width:140px;height:140px;flex:none}
+.tf-bubble{pointer-events:auto;max-width:100%;max-height:40vh;overflow:auto;background:rgba(24,24,27,.92);border:1px solid rgba(255,255,255,.1);border-radius:14px;
+  padding:10px 14px;font-size:14.5px;line-height:1.45;color:var(--text);opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .tf-bubble.show{opacity:1;transform:none}
 .tf-bubble.hint{color:var(--text-2)}
 .tf-bubble.err{color:var(--danger)}
-.tf-bar{display:flex;align-items:center;gap:4px;width:100%;max-width:920px;margin:0 auto;padding:5px 5px 5px 6px;border-radius:999px;background:var(--surface);border:1px solid var(--border-2)}
+.tf-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-b) + 12px);z-index:3;display:flex;align-items:center;gap:4px;width:min(920px,calc(100% - 24px));
+  padding:5px 5px 5px 6px;border-radius:14px;background:rgba(20,20,22,.9);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .tf-bar input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:16px;padding:8px 6px}
 .tf-bar input::placeholder{color:var(--text-3)}
 .tf-bar .icon-btn.on{color:var(--accent);background:var(--accent-soft)}
 .tf-bar .icon-btn.rec{box-shadow:0 0 0 calc(var(--lvl,0) * 10px) rgba(242,102,92,.25)}
-.tf-bar .send-btn{width:38px;height:38px}
+.tf-bar .send-btn{width:38px;height:38px;border-radius:10px}
 
 /* Was Blob an die Tafel schreibt */
+.tf-items{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:16px;color:#f2f0e8}
 .tf-item{position:relative;max-width:100%;font:600 27px/1.3 "BlobChalk",var(--font);color:inherit;overflow-wrap:anywhere}
 .tf-item .katex{color:inherit;font-size:.92em}
 .tf-h{font-size:38px;line-height:1.15;padding-bottom:6px}
 .tf-h svg{position:absolute;left:0;bottom:-2px;width:100%;height:10px;overflow:visible}
 .tf-formel{align-self:center;font-size:30px;padding:4px 0}
 .tf-formel .katex{font-size:1.3em}
-.tf-aufgabe{border:2px dashed currentColor;border-radius:16px 13px 17px 12px;padding:10px 18px 12px}
+.tf-aufgabe{border:2px dashed currentColor;border-radius:4px;padding:10px 18px 12px}
 .tf-aufgabe b{display:block;font-size:19px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin-bottom:2px}
 .tf-fig{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .tf-fig svg{display:block;overflow:visible;height:auto}
@@ -814,16 +821,18 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 @keyframes tfWipe{to{opacity:0;filter:blur(6px);transform:translateX(-14px)}}
 
 @media (max-width:760px),(max-aspect-ratio:1/1){
-  .tf-side{position:absolute;left:10px;right:10px;bottom:10px;width:auto;flex-direction:row;align-items:flex-end;justify-content:flex-end;gap:8px;padding:0;pointer-events:none}
-  .blob-slot-board{width:80px;height:80px}
-  .tf-bubble{pointer-events:auto;max-height:26vh;font-size:14px;margin-bottom:8px}
-  .tf-items{padding:20px 18px 48vh;gap:14px}
+  .tf-side{left:12px;right:12px;width:auto;flex-direction:row;align-items:flex-end;justify-content:flex-end;gap:8px;bottom:calc(var(--safe-b) + 72px)}
+  .blob-slot-board{width:76px;height:76px}
+  .tf-bubble{max-height:24vh;font-size:14px;margin-bottom:6px}
   .tf-item{font-size:24px}
   .tf-h{font-size:31px}
   .tf-formel{font-size:26px}
   .tf-lbl{font-size:28px}
   .tf-empty{font-size:23px}
-  .tf-top .tf-title span{display:none}
+  .tf-title span{display:none}
+  .tf-title{padding:8px}
+  .tf-zoom{bottom:auto;top:calc(var(--safe-t) + 60px)}
+  .tf-zoom .z-lbl{display:none}
 }
 </style>
 </head>
@@ -859,6 +868,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
     <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M9 20h11M4.6 15.4l9.9-9.9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11.6 18.4a2 2 0 0 1-1.4.6H7.4a2 2 0 0 1-1.4-.6l-1.4-1.4a2 2 0 0 1 0-2.8zM9 11l5 5"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12.5V5.5a1.5 1.5 0 0 1 3 0v5.5M11 10V4a1.5 1.5 0 0 1 3 0v6.5M14 10.5V5.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.4a6 6 0 0 1-4.9-2.6L2.9 14.6a1.6 1.6 0 0 1 2.5-2L8 15"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 2 2"/></symbol>
     <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20.5 11.5-8.3 8.3a5 5 0 0 1-7-7l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
@@ -1010,11 +1021,18 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <div class="thread" id="thread" hidden></div>
     </section>
 
-    <!-- Tafel: eigener Bildschirm, Blob schreibt und zeichnet live -->
+    <!-- Tafel: eigener Bildschirm, schwarze unendliche Tafel – Blob schreibt und zeichnet live -->
     <div class="tafel" id="tafel" hidden>
+      <div class="tf-board" id="tfBoard">
+        <div class="tf-world" id="tfWorld"><div class="tf-items" id="tfItems"></div></div>
+        <canvas class="tf-canvas" id="tfCanvas"></canvas>
+        <div class="tf-empty" id="tfEmpty">Sag Blob, was er an die Tafel schreiben soll –<br>oder schreib selbst mit der Kreide.</div>
+      </div>
       <div class="tf-top">
         <div class="tf-title"><svg class="i"><use href="#i-board"/></svg><span>Tafel</span></div>
-        <div class="tf-tools" role="toolbar" aria-label="Kreide">
+        <div class="tf-tools" role="toolbar" aria-label="Werkzeuge">
+          <button type="button" class="bv-pen" data-tpen="hand" title="Verschieben" aria-label="Verschieben"><svg class="i"><use href="#i-hand"/></svg></button>
+          <span class="sep"></span>
           <button type="button" class="bv-pen" data-tpen="white" title="Weiße Kreide" aria-label="Weiße Kreide" style="color:#f2f0e8"><i style="background:#f2f0e8"></i></button>
           <button type="button" class="bv-pen" data-tpen="yellow" title="Gelbe Kreide" aria-label="Gelbe Kreide" style="color:#f3d77a"><i style="background:#f3d77a"></i></button>
           <button type="button" class="bv-pen" data-tpen="teal" title="Grüne Kreide" aria-label="Grüne Kreide" style="color:#3ccfb0"><i style="background:#3ccfb0"></i></button>
@@ -1024,15 +1042,15 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
         <button type="button" class="icon-btn" id="tfSound" title="Blob spricht" aria-label="Ton aus"><svg class="i"><use href="#i-speaker"/></svg></button>
         <button type="button" class="icon-btn" id="tfClose" title="Tafel schließen" aria-label="Tafel schließen"><svg class="i"><use href="#i-x"/></svg></button>
       </div>
-      <div class="tf-body">
-        <div class="tf-board">
-          <div class="tf-scroll" id="tfScroll"><div class="tf-inner" id="tfInner"><div class="tf-items" id="tfItems"></div><canvas class="tf-canvas" id="tfCanvas"></canvas></div></div>
-          <div class="tf-empty" id="tfEmpty">Sag Blob, was er an die Tafel schreiben soll –<br>oder schreib selbst mit der Kreide.</div>
-        </div>
-        <div class="tf-side">
-          <div class="tf-bubble" id="tfBubble" aria-live="polite"></div>
-          <div class="blob-slot-board" id="blobSlotBoard"></div>
-        </div>
+      <div class="tf-zoom" role="group" aria-label="Zoom">
+        <button type="button" id="tfZoomOut" aria-label="Verkleinern"><svg class="i"><use href="#i-minus"/></svg></button>
+        <button type="button" id="tfZoomFit" class="z-lbl" title="Alles zeigen" aria-label="Alles zeigen">100 %</button>
+        <button type="button" id="tfZoomIn" aria-label="Vergrößern"><svg class="i"><use href="#i-plus"/></svg></button>
+        <button type="button" id="tfHome" title="Alles zeigen" aria-label="Alles zeigen"><svg class="i"><use href="#i-expand"/></svg></button>
+      </div>
+      <div class="tf-side">
+        <div class="tf-bubble" id="tfBubble" aria-live="polite"></div>
+        <div class="blob-slot-board" id="blobSlotBoard"></div>
       </div>
       <form class="tf-bar" id="tfForm" autocomplete="off">
         <button type="button" class="icon-btn" id="tfCheck" title="Blob prüfen lassen, was du geschrieben hast" aria-label="Meine Lösung prüfen"><svg class="i"><use href="#i-check"/></svg></button>
@@ -1186,7 +1204,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.7.0',
+  version: '0.7.1',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -3531,7 +3549,7 @@ Regeln:
 - Beginnt ein ganz neues Thema und steht schon einiges an der Tafel, fang mit „wisch“ an.`;
 
 const Tafel = (() => {
-  const root = $('#tafel'), items = $('#tfItems'), inner = $('#tfInner'), scroller = $('#tfScroll'), canvas = $('#tfCanvas'),
+  const root = $('#tafel'), items = $('#tfItems'), board = $('#tfBoard'), world = $('#tfWorld'), canvas = $('#tfCanvas'), zoomLbl = $('#tfZoomFit'),
     empty = $('#tfEmpty'), bubble = $('#tfBubble'), form = $('#tfForm'), inp = $('#tfInput'),
     micB = $('#tfMic'), talkB = $('#tfTalk'), soundB = $('#tfSound');
   const g = canvas.getContext('2d');
@@ -3546,8 +3564,10 @@ const Tafel = (() => {
   let isOpen = false, hist = [], color = WHITE, sound = true, talk = false;
   let ctrl = null, run = 0, queue = [], pumpRun = -1, streamDone = true, waiting = false, speech = Promise.resolve();
   let drawingNow = 0, speakingNow = false, hearH = null;
-  let pen = 'white', strokes = false, dirty = false, drawing = null, dpr = 1, box = null, panY = null;
-  const pointers = new Map();
+  let pen = 'hand', ink = [], dirty = false, cur = null, dpr = 1, penSeen = false, gesture = null, pinch = null, colW = 0, tween = 0;
+  const view = { x: 0, y: 0, s: 1 }, pointers = new Map();
+  const MIN_S = .25, MAX_S = 3;
+  const hasInk = () => ink.some(st => !st.erase);
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const num = (s) => { const m = String(s).trim().replace(',', '.').match(/^(-?\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/); return m ? (m[2] ? +m[1] / +m[2] : +m[1]) : NaN; };
@@ -3620,12 +3640,7 @@ const Tafel = (() => {
     el.dataset.kind = c.word || c.cmd; el.dataset.src = c.arg;
     el.innerHTML = html;
     items.appendChild(el);
-    requestAnimationFrame(() => {
-      sizeCanvas();
-      const bottom = el.offsetTop + el.offsetHeight + 40;
-      if (bottom > scroller.scrollTop + scroller.clientHeight) scroller.scrollTo({ top: bottom - scroller.clientHeight, behavior: 'smooth' });
-      else if (el.offsetTop < scroller.scrollTop) scroller.scrollTo({ top: Math.max(0, el.offsetTop - 20), behavior: 'smooth' });
-    });
+    requestAnimationFrame(() => followItem(el));
     return el;
   }
   const writeMs = (s) => clamp(350 + String(s).length * 38, 500, 2600);
@@ -3791,9 +3806,9 @@ const Tafel = (() => {
     return 800;
   }
   function wipe(animated) {
-    if (!items.children.length && !strokes) return 0;
+    if (!items.children.length && !ink.length) return 0;
     if (animated) items.classList.add('wipe');
-    const done = () => { items.classList.remove('wipe'); items.innerHTML = ''; clearCanvas(); color = WHITE; empty.style.opacity = 1; scroller.scrollTop = 0; };
+    const done = () => { items.classList.remove('wipe'); items.innerHTML = ''; ink = []; dirty = false; redraw(); color = WHITE; empty.style.opacity = 1; home(true); };
     if (animated) { setTimeout(done, 460); return 500; }
     done(); return 0;
   }
@@ -3801,12 +3816,12 @@ const Tafel = (() => {
   /* ---------- Fragen an Blob ---------- */
   function systemPrompt(withImage) {
     const name = state.settings.name.trim();
-    const chars = clamp(Math.round(scroller.clientWidth / 15), 16, 60);
+    const chars = clamp(Math.round((colW || board.clientWidth) / 15), 16, 60);
     const list = [...items.children].map((el, i) => (i + 1) + '. ' + el.dataset.kind + ': ' + el.dataset.src).slice(-30);
     return (state.hyper ? HYPER_PROMPT + '\n\n' : '') + BLOB_CONFIG.systemPrompt + (name ? '\n\nDer Nutzer heißt ' + name + '.' : '') +
       '\n\n' + TAFEL_PROMPT.replace('{N}', chars) +
       '\n\nGerade steht an der Tafel (von dir):' + (list.length ? '\n' + list.join('\n') : ' nichts – die Tafel ist leer.') +
-      (strokes ? '\nDer Nutzer hat außerdem selbst mit Kreide an die Tafel geschrieben' + (withImage ? ' – das aktuelle Tafelbild ist angehängt.' : '.') : '');
+      (hasInk() ? '\nDer Nutzer hat außerdem selbst mit Kreide an die Tafel geschrieben' + (withImage ? ' – das aktuelle Tafelbild ist angehängt.' : '.') : '');
   }
   function abort() {
     run++;
@@ -3825,7 +3840,7 @@ const Tafel = (() => {
     if (models.status === 'loading') { talkText('Einen Moment, ich verbinde mich noch …', 'hint'); await modelsReady; if (t !== run) return; }
     if (!serverBase() || models.status !== 'ready') { talkText('Die Tafel braucht die Verbindung zum Server.', 'err'); return; }
     let img = null;
-    if (strokes && (dirty || opts.check)) { try { img = await snapshot(); } catch (e) { console.warn('Tafelbild', e); } }
+    if (hasInk() && (dirty || opts.check)) { try { img = await snapshot(); } catch (e) { console.warn('Tafelbild', e); } }
     if (t !== run) return;
     dirty = false;
     hist.push({ role: 'user', content: img ? [{ type: 'text', text }, { type: 'image_url', image_url: { url: img } }] : text });
@@ -3857,106 +3872,228 @@ const Tafel = (() => {
     }
   }
 
+  /* ---------- Unendliche Tafel: verschieben & zoomen ---------- */
+  const isNarrow = () => matchMedia('(max-width:760px),(max-aspect-ratio:1/1)').matches;
+  const bottomSpace = () => (isNarrow() ? 175 : 100);
+  function apply() {
+    world.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.s + ')';
+    const gs = 28 * view.s;
+    board.style.backgroundSize = gs + 'px ' + gs + 'px';
+    board.style.backgroundPosition = view.x + 'px ' + view.y + 'px';
+    zoomLbl.textContent = Math.round(view.s * 100) + ' %';
+    redraw();
+  }
+  function animateTo(x, y, s, ms = 380) {
+    cancelAnimationFrame(tween);
+    const from = { x: view.x, y: view.y, s: view.s }, t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      view.x = from.x + (x - from.x) * e; view.y = from.y + (y - from.y) * e; view.s = from.s + (s - from.s) * e;
+      apply();
+      if (k < 1) tween = requestAnimationFrame(step);
+    };
+    tween = requestAnimationFrame(step);
+  }
+  function zoomAt(cx, cy, s, animated) {
+    s = clamp(s, MIN_S, MAX_S);
+    const wx = (cx - view.x) / view.s, wy = (cy - view.y) / view.s;
+    if (animated) animateTo(cx - wx * s, cy - wy * s, s, 220);
+    else { view.s = s; view.x = cx - wx * s; view.y = cy - wy * s; apply(); }
+  }
+  // Breite der „Schreibspalte“, in der Blob von oben nach unten schreibt
+  function layoutColumn() {
+    const vw = board.clientWidth;
+    colW = isNarrow() ? clamp(vw - 36, 260, 880) : clamp(vw - 360, 320, 900);
+    items.style.width = colW + 'px';
+  }
+  function homePos() {
+    const vw = board.clientWidth;
+    return { x: isNarrow() ? (vw - colW) / 2 : Math.max(32, (vw - 270 - colW) / 2), y: 80, s: 1 };
+  }
+  function home(animated = true) {
+    const h = homePos();
+    if (animated) animateTo(h.x, h.y, h.s); else { Object.assign(view, h); apply(); }
+  }
+  // Alles, was an der Tafel steht, in Weltkoordinaten
+  function contentBox() {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const grow = (x, y, w, h) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); };
+    for (const el of items.children) grow(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight);
+    ink.forEach(st => { if (!st.erase) st.pts.forEach(p => grow(p[0] - st.w, p[1] - st.w, st.w * 2, st.w * 2)); });
+    return isFinite(x0) ? { x0, y0, x1, y1 } : null;
+  }
+  function fitAll() {
+    const b = contentBox();
+    if (!b) return home(true);
+    const vw = board.clientWidth, vh = board.clientHeight, top = 76, side = isNarrow() ? 16 : 280;
+    const w = b.x1 - b.x0 + 40, h = b.y1 - b.y0 + 40;
+    const s = clamp(Math.min((vw - side - 16) / w, (vh - top - bottomSpace()) / h, 1.4), MIN_S, MAX_S);
+    animateTo(16 + (vw - side - 16 - w * s) / 2 - (b.x0 - 20) * s, top + (vh - top - bottomSpace() - h * s) / 2 - (b.y0 - 20) * s, s);
+  }
+  // Blob schreibt etwas Neues → Tafel so schieben, dass man es sieht
+  function followItem(el) {
+    if (gesture) return; // der Nutzer bewegt gerade selbst die Tafel
+    const vw = board.clientWidth, vh = board.clientHeight;
+    const top = view.y + el.offsetTop * view.s, bottom = view.y + (el.offsetTop + el.offsetHeight) * view.s;
+    const left = view.x + el.offsetLeft * view.s, right = view.x + (el.offsetLeft + el.offsetWidth) * view.s;
+    let x = view.x, y = view.y;
+    const maxBottom = vh - bottomSpace();
+    if (bottom > maxBottom) y -= Math.min(bottom - maxBottom, top - 76);
+    else if (top < 76) y += 76 - top;
+    if (left < 8 || right > vw - 8) x = isNarrow() ? (vw - colW * view.s) / 2 : view.x + (Math.max(32, (vw - 270 - colW * view.s) / 2) - (view.x + 0));
+    if (Math.abs(x - view.x) > 1 || Math.abs(y - view.y) > 1) animateTo(x, y, view.s);
+  }
+
+  /* ---------- Selbst mit Kreide schreiben (Striche in Weltkoordinaten) ---------- */
+  function paint(ctx, st, from = 0) {
+    const p = st.pts;
+    ctx.globalCompositeOperation = st.erase ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = st.c; ctx.lineWidth = st.w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    const a = p[Math.max(0, from)];
+    ctx.moveTo(a[0], a[1]);
+    if (p.length === 1) ctx.lineTo(a[0] + .01, a[1] + .01);
+    for (let i = Math.max(1, from + 1); i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  const toScreen = () => g.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.x, dpr * view.y);
+  function redraw() {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    toScreen();
+    ink.forEach(st => paint(g, st));
+  }
+  function sizeCanvas() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(board.clientWidth * dpr), H = Math.round(board.clientHeight * dpr);
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    redraw();
+  }
+  function setPen(p) {
+    pen = p || 'hand';
+    root.classList.toggle('pen-on', pen !== 'hand');
+    root.querySelectorAll('[data-tpen]').forEach(b => b.classList.toggle('on', b.dataset.tpen === pen));
+  }
+  const toWorld = (e) => { const r = board.getBoundingClientRect(); return [(e.clientX - r.left - view.x) / view.s, (e.clientY - r.top - view.y) / view.s]; };
+  board.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return;
+    cancelAnimationFrame(tween);
+    try { board.setPointerCapture(e.pointerId); } catch (_) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (e.pointerType === 'pen') penSeen = true;
+    if (pointers.size === 1) {
+      // Mit Stift (Apple Pencil) schreibt nur der Stift – der Finger verschiebt dann immer
+      const draw = pen !== 'hand' && e.button !== 1 && !(penSeen && e.pointerType === 'touch');
+      if (draw) {
+        cur = { pts: [toWorld(e)], c: PEN[pen] || PEN.white, w: (pen === 'erase' ? 30 : 3.8) / view.s, erase: pen === 'erase', t: performance.now() };
+        ink.push(cur); gesture = 'draw'; dirty = true;
+        toScreen(); paint(g, cur);
+        if (!cur.erase) empty.style.opacity = 0;
+      } else { gesture = 'pan'; board.classList.add('panning'); }
+    } else if (pointers.size === 2) {
+      // Zweiter Finger: gerade begonnenen Strich verwerfen, dann verschieben und zoomen
+      if (gesture === 'draw' && cur && (performance.now() - cur.t < 300 || cur.pts.length < 8)) { ink.pop(); redraw(); }
+      cur = null;
+      const [a, b] = [...pointers.values()], r = board.getBoundingClientRect();
+      gesture = 'pinch';
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2 - r.left, cy: (a.y + b.y) / 2 - r.top, v: { x: view.x, y: view.y, s: view.s } };
+    }
+  });
+  board.addEventListener('pointermove', (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    if (gesture === 'draw' && cur) {
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      const from = cur.pts.length - 1;
+      (evs.length ? evs : [e]).forEach(ev => cur.pts.push(toWorld(ev)));
+      toScreen(); paint(g, cur, from);
+    } else if (gesture === 'pan') {
+      view.x += e.clientX - prev.x; view.y += e.clientY - prev.y; apply();
+    }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (gesture === 'pinch' && pointers.size >= 2) {
+      const [a, b] = [...pointers.values()], r = board.getBoundingClientRect();
+      const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2 - r.left, cy = (a.y + b.y) / 2 - r.top;
+      const s = clamp(pinch.v.s * d / pinch.d, MIN_S, MAX_S);
+      const wx = (pinch.cx - pinch.v.x) / pinch.v.s, wy = (pinch.cy - pinch.v.y) / pinch.v.s;
+      view.s = s; view.x = cx - wx * s; view.y = cy - wy * s; apply();
+    }
+  });
+  const up = (e) => {
+    if (!pointers.delete(e.pointerId)) return;
+    if (!pointers.size) { gesture = null; cur = null; pinch = null; board.classList.remove('panning'); }
+    else if (gesture === 'pinch' && pointers.size === 1) gesture = 'pan';
+  };
+  board.addEventListener('pointerup', up);
+  board.addEventListener('pointercancel', up);
+  board.addEventListener('lostpointercapture', up);
+  // Mausrad / Trackpad: verschieben, mit Strg (oder Zwei-Finger-Zoom am Trackpad) zoomen
+  board.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    cancelAnimationFrame(tween);
+    const r = board.getBoundingClientRect();
+    if (e.ctrlKey || e.metaKey) zoomAt(e.clientX - r.left, e.clientY - r.top, view.s * Math.exp(-clamp(e.deltaY, -40, 40) * 0.006));
+    else { view.x -= e.deltaX; view.y -= e.deltaY; apply(); }
+  }, { passive: false });
+  ['gesturestart', 'gesturechange'].forEach(t => board.addEventListener(t, (e) => e.preventDefault()));
+  const center = () => [board.clientWidth / 2, board.clientHeight / 2];
+  $('#tfZoomIn').onclick = () => zoomAt(...center(), view.s * 1.25, true);
+  $('#tfZoomOut').onclick = () => zoomAt(...center(), view.s / 1.25, true);
+  zoomLbl.onclick = () => zoomAt(...center(), 1, true);
+  $('#tfHome').onclick = fitAll;
+
   /* ---------- Tafelbild als Foto (für „Prüfen“) ---------- */
   async function snapshot() {
-    const ir = inner.getBoundingClientRect();
-    let bottom = 0;
-    [...items.children].forEach(el => { bottom = Math.max(bottom, el.offsetTop + el.offsetHeight); });
-    if (box) bottom = Math.max(bottom, box.y1 / dpr);
-    const W = inner.clientWidth, H = Math.max(240, Math.min(bottom + 40, inner.scrollHeight));
+    const b = contentBox();
+    if (!b) return null;
+    const x0 = b.x0 - 30, y0 = b.y0 - 30, W = b.x1 - b.x0 + 60, H = b.y1 - b.y0 + 60;
     const s = Math.min(2, 1600 / Math.max(W, H));
     const out = document.createElement('canvas');
     out.width = Math.round(W * s); out.height = Math.round(H * s);
     const o = out.getContext('2d');
-    o.scale(s, s);
-    o.fillStyle = '#1b2723'; o.fillRect(0, 0, W, H);
+    o.setTransform(s, 0, 0, s, -x0 * s, -y0 * s);
+    o.fillStyle = '#050505'; o.fillRect(x0, y0, W, H);
     o.textBaseline = 'top';
-    const drawSvg = async (svg, r) => {
+    const wr = world.getBoundingClientRect();
+    const toW = (r) => ({ x: (r.left - wr.left) / view.s, y: (r.top - wr.top) / view.s, w: r.width / view.s, h: r.height / view.s });
+    const drawSvg = async (svg) => {
+      const r = toW(svg.getBoundingClientRect());
       const cl = svg.cloneNode(true);
       cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-      cl.setAttribute('width', r.width); cl.setAttribute('height', r.height);
+      cl.setAttribute('width', r.w); cl.setAttribute('height', r.h);
       cl.querySelectorAll('[class]').forEach(n => n.removeAttribute('class'));
       cl.querySelectorAll('[style]').forEach(n => n.removeAttribute('style'));
       const im = new Image();
       im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl));
-      try { await im.decode(); o.drawImage(im, r.left - ir.left, r.top - ir.top, r.width, r.height); } catch (_) {}
+      try { await im.decode(); o.drawImage(im, r.x, r.y, r.w, r.h); } catch (_) {}
     };
     for (const el of items.children) {
-      const r = el.getBoundingClientRect();
       const kind = el.dataset.kind || '';
       if (!/^(kreis|pizza|balken|zahlenstrahl|skizze|zeichne|zeichnung|markiert)$/.test(kind)) {
         o.fillStyle = el.style.color || WHITE;
         const size = el.classList.contains('tf-h') ? 30 : 22;
         o.font = '600 ' + size + 'px "BlobChalk", "Segoe Print", cursive';
-        const label = (kind === 'aufgabe' ? 'Aufgabe: ' : kind === 'richtig' ? '✓ ' : kind === 'falsch' ? '✗ ' : '') + el.dataset.src;
-        let y = r.top - ir.top, line = '';
+        const label = (kind === 'aufgabe' ? 'Aufgabe: ' : kind === 'richtig' || kind === 'haken' ? '✓ ' : kind === 'falsch' || kind === 'kreuz' ? '✗ ' : '') + el.dataset.src;
+        let y = el.offsetTop, line = '';
         for (const w of label.split(/\s+/)) {
           const test = line ? line + ' ' + w : w;
-          if (o.measureText(test).width > W - (r.left - ir.left) - 16 && line) { o.fillText(line, r.left - ir.left, y); y += size * 1.3; line = w; } else line = test;
+          if (o.measureText(test).width > colW - el.offsetLeft && line) { o.fillText(line, el.offsetLeft, y); y += size * 1.3; line = w; } else line = test;
         }
-        if (line) o.fillText(line, r.left - ir.left, y);
+        if (line) o.fillText(line, el.offsetLeft, y);
       }
-      for (const svg of el.querySelectorAll('svg')) if (!el.classList.contains('tf-h') && !el.classList.contains('tf-res')) await drawSvg(svg, svg.getBoundingClientRect());
+      if (!el.classList.contains('tf-h') && !el.classList.contains('tf-res')) for (const svg of el.querySelectorAll('svg')) await drawSvg(svg);
     }
-    o.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, canvas.width / dpr, canvas.height / dpr);
+    // Kreide auf eigener Ebene (der Schwamm soll nur Kreide wegwischen)
+    const layer = document.createElement('canvas');
+    layer.width = out.width; layer.height = out.height;
+    const lg = layer.getContext('2d');
+    lg.setTransform(s, 0, 0, s, -x0 * s, -y0 * s);
+    ink.forEach(st => paint(lg, st));
+    o.setTransform(1, 0, 0, 1, 0, 0);
+    o.drawImage(layer, 0, 0);
     return out.toDataURL('image/jpeg', 0.82);
   }
-
-  /* ---------- Selbst mit Kreide schreiben ---------- */
-  function sizeCanvas() {
-    const w = inner.clientWidth, h = Math.max(scroller.clientHeight, inner.scrollHeight);
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = Math.round(w * dpr), H = Math.round(h * dpr);
-    if (canvas.width === W && canvas.height >= H) return;
-    let old = null;
-    if (strokes && canvas.width && canvas.height) { old = document.createElement('canvas'); old.width = canvas.width; old.height = canvas.height; old.getContext('2d').drawImage(canvas, 0, 0); }
-    const keepH = canvas.width === W ? canvas.height : 0;
-    canvas.width = W; canvas.height = Math.max(H, keepH);
-    canvas.style.width = w + 'px'; canvas.style.height = canvas.height / dpr + 'px';
-    if (old) g.drawImage(old, 0, 0);
-  }
-  function clearCanvas() { g.clearRect(0, 0, canvas.width, canvas.height); strokes = false; dirty = false; box = null; }
-  function setPen(p) {
-    pen = p;
-    root.classList.toggle('pen-on', !!pen);
-    root.querySelectorAll('[data-tpen]').forEach(b => b.classList.toggle('on', b.dataset.tpen === pen));
-  }
-  const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr }; };
-  function strokeTo(p) {
-    g.save();
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    if (pen === 'erase') { g.globalCompositeOperation = 'destination-out'; g.lineWidth = 30 * dpr; }
-    else { g.strokeStyle = PEN[pen] || PEN.white; g.lineWidth = 3.8 * dpr; }
-    g.beginPath(); g.moveTo(drawing.x, drawing.y);
-    g.quadraticCurveTo(drawing.x, drawing.y, (drawing.x + p.x) / 2, (drawing.y + p.y) / 2); g.lineTo(p.x, p.y);
-    g.stroke(); g.restore();
-    if (pen !== 'erase') {
-      strokes = true; empty.style.opacity = 0;
-      box = box ? { x0: Math.min(box.x0, p.x), y0: Math.min(box.y0, p.y), x1: Math.max(box.x1, p.x), y1: Math.max(box.y1, p.y) } : { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
-    }
-    dirty = true;
-    drawing = p;
-  }
-  const avgY = () => { let s = 0; pointers.forEach(p => { s += p.y; }); return s / pointers.size; };
-  canvas.addEventListener('pointerdown', (e) => {
-    if (!pen) return;
-    e.preventDefault();
-    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-    pointers.set(e.pointerId, { y: e.clientY });
-    if (pointers.size > 1) { drawing = null; panY = avgY(); return; } // zwei Finger = scrollen
-    drawing = at(e);
-    strokeTo({ x: drawing.x + .1, y: drawing.y + .1 });
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { y: e.clientY });
-    if (pointers.size > 1 && panY != null) { const y = avgY(); scroller.scrollTop -= y - panY; panY = y; return; }
-    if (!drawing) return;
-    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-    (evs.length ? evs : [e]).forEach(ev => strokeTo(at(ev)));
-  });
-  const up = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) panY = null; if (!pointers.size) drawing = null; };
-  canvas.addEventListener('pointerup', up);
-  canvas.addEventListener('pointercancel', up);
 
   /* ---------- Sprechen mit Blob ---------- */
   function stopHearing() { if (hearH) { const h = hearH; hearH = null; try { h.abort(); } catch (_) {} micB.classList.remove('rec'); micB.style.removeProperty('--lvl'); mood(); } }
@@ -4020,7 +4157,7 @@ const Tafel = (() => {
       Blob.place(true);
       loadKatex();
       try { document.fonts && document.fonts.load('600 24px "BlobChalk"').catch(() => {}); } catch (_) {}
-      requestAnimationFrame(sizeCanvas);
+      requestAnimationFrame(() => { sizeCanvas(); if (!colW) { layoutColumn(); home(false); } });
       setPen(pen);
       if (!items.children.length && !first) talkText('Was soll ich an die Tafel schreiben? Du kannst auch einfach mit mir reden.', 'hint');
       mood();
@@ -4046,7 +4183,7 @@ const Tafel = (() => {
 
   form.addEventListener('submit', (e) => { e.preventDefault(); const v = inp.value; inp.value = ''; if (isTouch) inp.blur(); ask(v); });
   $('#tfCheck').onclick = () => {
-    if (!strokes) { talkText('Schreib zuerst deine Lösung mit der Kreide an die Tafel, dann schaue ich sie mir an.', 'hint'); setPen(pen || 'white'); return; }
+    if (!hasInk()) { talkText('Schreib zuerst deine Lösung mit der Kreide an die Tafel, dann schaue ich sie mir an.', 'hint'); if (!PEN[pen]) setPen('white'); return; }
     ask(inp.value.trim() || 'Ich habe meine Lösung an die Tafel geschrieben. Ist das richtig?', { check: true });
     inp.value = '';
   };
@@ -4063,7 +4200,7 @@ const Tafel = (() => {
   $('#tfWipe').onclick = () => { abort(); wipe(true); talkText('Tafel ist sauber.', 'hint'); };
   $('#tfClose').onclick = close;
   document.addEventListener('keydown', (e) => { if (isOpen && e.key === 'Escape' && !e.target.closest('input, textarea')) { e.preventDefault(); close(); } });
-  window.addEventListener('resize', () => { if (isOpen) requestAnimationFrame(sizeCanvas); });
+  window.addEventListener('resize', () => { if (!isOpen) return; requestAnimationFrame(() => { sizeCanvas(); if (!items.children.length && !ink.length) { layoutColumn(); home(false); } }); });
   // KaTeX ist da → Formeln an der Tafel neu setzen
   window.addEventListener('katex-ready', () => {
     items.querySelectorAll('.tf-item').forEach(el => {

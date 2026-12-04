@@ -93,11 +93,13 @@ Tippe im Eingabefeld auf **Bild** (oder links auf **Bilder**) und beschreibe, wa
 - **Stil:** Der Server wählt automatisch den passenden Bildstil, z. B. Foto, Comic, Anime, Skizze, Aquarell, 3D, Logo, Poster oder Schaubild.
 
 ## Tafel
-Die Tafel ist ein eigener Bildschirm: Tippe im Eingabefeld auf **Tafel** oder links auf **Tafel**. Links ist die Kreidetafel, rechts steht Blob (auf dem Handy unten rechts), unten ist die Eingabeleiste.
+Die Tafel ist ein eigener Bildschirm: Tippe im Eingabefeld auf **Tafel** oder links auf **Tafel**. Die schwarze Tafel füllt den ganzen Bildschirm und ist unendlich groß. Blob steht unten rechts, die Eingabeleiste ist unten, die Werkzeuge schweben oben.
+
+- **Bewegen wie in GoodNotes:** Mit der Hand (Standard) oder einem Finger ziehst du die Tafel herum, mit zwei Fingern zoomst du. Am Computer verschiebt das Mausrad, Strg + Mausrad oder das Trackpad zoomt. Unten links sind **−**, **+**, die Prozentanzeige (zurück auf 100 %) und **Alles zeigen**. Während Blob schreibt, fährt die Tafel automatisch mit, außer du bewegst sie gerade selbst.
 - **Blob erklärt live:** Sag oder schreib z. B. „Schreib mir einen Bruch“. Blob spricht und schreibt bzw. zeichnet gleichzeitig: Überschriften, Text, Formeln, Brüche als Pizza oder Balken, Zahlenstrahl, Skizzen mit Linien, Pfeilen und Formen. Er kringelt Wichtiges ein. Was er sagt, steht in seiner Sprechblase.
 - **Selbst lösen und prüfen lassen:** Lass dir eine Aufgabe geben („Gib mir eine Aufgabe zu Brüchen“), schreib deine Lösung mit der Kreide an die Tafel und tippe auf den **Haken** unten links. Blob schaut sich das Tafelbild an und sagt dir, ob es stimmt.
 - **Reden:** Das Mikrofon nimmt einen Satz auf. Der Wellen-Knopf schaltet das **Gespräch** ein: Blob hört dann nach jeder Antwort wieder zu. Blob antippen unterbricht ihn.
-- **Kreide:** Weiß, gelb und grün zum Schreiben, der Schwamm radiert, der Mülleimer wischt die ganze Tafel. Mit zwei Fingern scrollst du, während die Kreide aktiv ist. Ist keine Kreide ausgewählt, scrollst du ganz normal.
+- **Kreide:** Weiß, gelb und grün zum Schreiben, der Schwamm radiert, der Mülleimer wischt die ganze Tafel. Mit zwei Fingern verschiebst und zoomst du, während die Kreide aktiv ist. Mit dem Apple Pencil schreibt nur der Stift, der Finger bewegt dann immer die Tafel.
 - **Ton:** Der Lautsprecher oben schaltet Blobs Stimme aus und an.
 - **Technik:** Blob antwortet an der Tafel mit kurzen Zeilen-Befehlen (`sag:`, `text:`, `formel:`, `kreis: 3/4`, `zahlenstrahl: 0 2 | 3/4`, `skizze: …`, `markiere: …`, `richtig:`/`falsch:`, `wisch`). Die App zeichnet jede Zeile, sobald sie ankommt. Beim Prüfen schickt die App ein Bild der Tafel mit, dann antwortet automatisch Blob Vision.
 
