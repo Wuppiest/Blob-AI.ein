@@ -1301,14 +1301,15 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.18.0',
+  version: '0.19.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
     'Antworte standardmäßig auf Deutsch, klar strukturiert und leicht verständlich. ' +
     'Erkläre Lernstoff Schritt für Schritt und nutze Markdown (Überschriften, Listen, Tabellen, Code) wo es hilft. ' +
     'Mathe-Formeln schreibst du in LaTeX: $...$ innerhalb des Textes und $$...$$ für Formeln in einer eigenen Zeile. Wenn du ein Bild bekommst, lies sämtlichen Text darauf genau (auch Handschrift, Tabellen und Formeln) und beziehe dich konkret darauf. Bei Arbeitsblättern oder Aufgaben: gib kurz wieder, was dort steht, und löse bzw. erkläre es Schritt für Schritt. Wenn etwas unscharf oder nicht lesbar ist, sag das ehrlich, statt zu raten. ' +
-    'Mach genau das, worum der Nutzer bittet, und so, wie er es sagt – denk selbst mit, statt nach Schema zu antworten, und mach nichts Ungefragtes dazu.',
+    'Mach genau das, worum der Nutzer bittet, und so, wie er es sagt – denk selbst mit, statt nach Schema zu antworten, und mach nichts Ungefragtes dazu. ' +
+    'Du hast den ganzen bisherigen Chat vor dir: Behalte, was der Nutzer früher gesagt hat (z. B. Name, Klasse, Thema, Vorgaben wie „antworte immer kurz“ oder „nenn mich Max“), und halte dich im ganzen Chat daran. Bezieht er sich auf etwas von vorher („wie oben“, „das zweite Beispiel“, „mach das nochmal“), schau im Verlauf nach, was gemeint ist.',
 };
 
 // Aufwand: steuert, wie ausführlich und gründlich Blob antwortet
@@ -1347,6 +1348,9 @@ function contextPrompt() {
     lines.push('Gedächtnis – das weißt du aus früheren Gesprächen über den Nutzer. Nutze es natürlich, wenn es passt, ohne es ständig zu erwähnen:\n' +
       mem.map(m => '- ' + m.text).join('\n'));
   }
+  let board = '';
+  try { board = Tafel.recent(); } catch (_) {}
+  if (board) lines.push('Zuletzt an der Tafel besprochen (gehört zum Gespräch mit dem Nutzer):\n' + board);
   const tools = [];
   if (models.image) {
     tools.push('[[bild: genaue Beschreibung]] – malt ein neues Bild. Nutze das, wenn der Nutzer ein Bild, Foto, eine Zeichnung, ein Logo, Poster, Schaubild o. Ä. möchte – auch wenn er sich auf vorher Besprochenes bezieht („mal das mal“). Die Beschreibung muss für sich allein verständlich sein (Inhalt aus dem Gespräch einsetzen). Optional mit Format: [[bild 16:9: …]] (1:1, 3:4, 4:3, 9:16 oder 16:9).');
@@ -1785,7 +1789,7 @@ const state = {
 // Halb-fertige Antworten aus einer früheren Sitzung aufräumen
 if (typeof state.settings.name !== 'string') state.settings.name = '';
 if (typeof state.settings.voice !== 'string') state.settings.voice = '';
-state.chats.forEach(c => { c.messages = c.messages.filter(m => m && typeof m === 'object'); c.messages.forEach(m => { if (m.pending) { m.pending = false; m.stopped = true; } }); });
+state.chats.forEach(c => { c.messages = c.messages.filter(m => m && typeof m === 'object'); c.messages.forEach(m => { if (m.pending && !(m.kind === 'image' && m.job)) { m.pending = false; m.stopped = true; } }); });
 
 function save() {
   const write = () => localStorage.setItem(STORE_KEY, JSON.stringify({
@@ -2446,7 +2450,13 @@ function send(text) {
   if (makeImage) createImage(c, text, state.aspect, images.length ? 'edit' : 'auto'); else generate(c);
 }
 
-async function generate(c) {
+// iPad/iPhone frieren Tabs im Hintergrund ein – eine laufende Antwort bricht dann ab.
+// Merkt sich, wann die App zuletzt versteckt war; so eine Antwort holt Blob beim Zurückkehren neu.
+let lastHidden = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) lastHidden = Date.now(); });
+const netError = (err) => err && (err.name === 'TypeError' || /load failed|failed to fetch|network|netzwerk|nicht erreichbar|verbindung/i.test(err.message || ''));
+async function generate(c, again = false) {
+  const startedAt = Date.now();
   let model = getModel(state.model);
   const effort = state.effort, hyper = state.hyper;
   const msg = { role: 'assistant', content: '', model: model.id, modelName: model.name, effort, hyper, ts: Date.now(), pending: true };
@@ -2519,9 +2529,18 @@ async function generate(c) {
     if (ctrl.signal.aborted) msg.stopped = true;
   } catch (err) {
     if (err.name === 'AbortError' || ctrl.signal.aborted) msg.stopped = true;
+    else if (!again && netError(err) && (document.hidden || lastHidden >= startedAt)) msg.retry = true;
     else msg.error = (err && err.message) || 'Unbekannter Fehler';
   } finally {
     if (raf) cancelAnimationFrame(raf);
+    if (msg.retry) {
+      // Antwort war unterbrochen, weil die App im Hintergrund war → verwerfen und neu holen, sobald sie wieder sichtbar ist
+      c.messages.splice(c.messages.indexOf(msg), 1); el.remove();
+      if (state.abort === ctrl) { state.generating = false; state.abort = null; }
+      updateSendBtn();
+      (async () => { while (document.hidden) await napVisible(60000); if (!state.generating && c.messages.length && c.messages[c.messages.length - 1].role === 'user') { if (state.activeId === c.id) generate(c, true); } })();
+      return;
+    }
     msg.content = stripThink(msg.content).trim();
     if (!msg.error && !msg.stopped) actions = takeActions(msg);
     else msg.content = stripTags(msg.content);
@@ -2632,17 +2651,23 @@ function latestImage(c) {
     if (!m.images || !m.images.length || m.error) continue;
     const img = m.images[m.images.length - 1];
     const url = imageStore.get(img.id) || img.thumb;
-    if (url) return { url, w: img.w, h: img.h, photo: m.role === 'user' || !!m.annot, desc: m.kind === 'image' ? (m.enhanced || m.prompt || '') : '' };
+    if (url) return { url, id: img.id, w: img.w, h: img.h, photo: m.role === 'user' || !!m.annot, desc: m.kind === 'image' ? (m.enhanced || m.prompt || '') : '' };
   }
   return null;
 }
 // Kurzer Gesprächsverlauf als Text (für Bild-Wünsche wie „mal das mal“)
-function chatContext(c) {
-  return c.messages.filter(m => !m.error && !m.pending).slice(-8).map(m => {
-    if (m.kind === 'image') return 'Blob: [Bild erstellt: ' + (m.enhanced || m.prompt || '') + ']';
+function chatContext(c, n = 16) {
+  if (!c) return '';
+  const ok = c.messages.filter(m => !m.error && !m.pending);
+  const line = (m) => {
+    if (m.kind === 'image') return 'Blob: [Bild ' + (m.edited ? 'bearbeitet' : 'erstellt') + ': ' + (m.enhanced || m.prompt || '').slice(0, 300) + ']';
     const t = (m.content || '') + (m.images && m.images.length ? ' [Foto hochgeladen]' : '');
-    return (m.role === 'user' ? 'Nutzer: ' : 'Blob: ') + t.slice(0, 500);
-  }).join('\n');
+    return (m.role === 'user' ? 'Nutzer: ' + t.slice(0, 700) : 'Blob: ' + stripTags(t).slice(0, 350));
+  };
+  const last = ok.slice(-n), first = ok.find(m => m.role === 'user');
+  // Was der Nutzer ganz am Anfang gesagt hat, bleibt immer dabei
+  const head = first && !last.includes(first) ? [line(first), '…'] : [];
+  return [...head, ...last.map(line)].join('\n');
 }
 
 /* =========================================================
@@ -2791,24 +2816,100 @@ async function annotateImage(c, cmds) {
   save(); renderHistory();
 }
 
+// Nach einer Bearbeitung: Nur was sich wirklich verändert hat, kommt aus dem neuen Bild.
+// Alles andere bleibt Pixel für Pixel das Original (Schrift bleibt scharf, nichts verschiebt sich heimlich).
+async function keepUnchanged(srcUrl, editUrl) {
+  const [A, B] = await Promise.all([dataUrlToImage(srcUrl), dataUrlToImage(editUrl)]);
+  const ar = A.naturalWidth / A.naturalHeight, br = B.naturalWidth / B.naturalHeight;
+  if (!ar || !br || Math.abs(ar - br) / ar > 0.05) return editUrl;          // anderer Ausschnitt → nicht mischen
+  const sc = Math.min(1, 2000 / Math.max(A.naturalWidth, A.naturalHeight));
+  const W = Math.round(A.naturalWidth * sc), H = Math.round(A.naturalHeight * sc);
+  const gw = 160, gh = Math.max(8, Math.round(gw * H / W)), N = gw * gh;
+  const grid = (img) => { const cv = document.createElement('canvas'); cv.width = gw; cv.height = gh; const g = cv.getContext('2d', { willReadFrequently: true }); g.filter = 'blur(1px)'; g.drawImage(img, 0, 0, gw, gh); return g.getImageData(0, 0, gw, gh).data; };
+  const a = grid(A), b = grid(B), d = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const o = i * 4; d[i] = Math.hypot(a[o] - b[o], a[o + 1] - b[o + 1], a[o + 2] - b[o + 2]); }
+  const base = Float32Array.from(d).sort()[Math.floor(N / 2)];
+  const thr = Math.max(28, base * 2.2);
+  let m = new Uint8Array(N), hits = 0;
+  for (let i = 0; i < N; i++) if (d[i] > thr) { m[i] = 1; hits++; }
+  const frac = hits / N;
+  if (frac > 0.6 || frac < 0.0005) return editUrl;                            // alles neu (z. B. Stil) oder kaum etwas
+  // etwas großzügiger: Rand um die Änderung mitnehmen
+  for (let pass = 0; pass < 2; pass++) {
+    const n = new Uint8Array(N);
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      const i = y * gw + x;
+      n[i] = m[i] || (x > 0 && m[i - 1]) || (x < gw - 1 && m[i + 1]) || (y > 0 && m[i - gw]) || (y < gh - 1 && m[i + gw]) ? 1 : 0;
+    }
+    m = n;
+  }
+  const mc = document.createElement('canvas'); mc.width = gw; mc.height = gh;
+  const mg = mc.getContext('2d'), md = mg.createImageData(gw, gh);
+  for (let i = 0; i < N; i++) { md.data[i * 4 + 3] = m[i] ? 255 : 0; }
+  mg.putImageData(md, 0, 0);
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const og = out.getContext('2d');
+  og.drawImage(A, 0, 0, W, H);
+  const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
+  const tg = tmp.getContext('2d');
+  tg.drawImage(B, 0, 0, W, H);
+  tg.globalCompositeOperation = 'destination-in';
+  tg.imageSmoothingEnabled = true; tg.filter = 'blur(' + Math.round(W / gw) + 'px)';
+  tg.drawImage(mc, 0, 0, W, H);
+  og.drawImage(tmp, 0, 0);
+  return out.toDataURL('image/jpeg', 0.92);
+}
+// Bildqualität folgt dem gewählten Aufwand: gering = schnell, hoch = dauert länger und sieht besser aus
+const imageQuality = () => ({ gering: 'fast', hoch: 'high' })[state.effort] || 'normal';
+// Wartet ms – oder kürzer, sobald der Nutzer zur App zurückkehrt (dann gleich nachsehen)
+function napVisible(ms, signal) {
+  return new Promise(res => {
+    const done = () => { clearTimeout(t); document.removeEventListener('visibilitychange', vis); if (signal) signal.removeEventListener('abort', done); res(); };
+    const vis = () => { if (!document.hidden) done(); };
+    const t = setTimeout(done, ms);
+    document.addEventListener('visibilitychange', vis);
+    if (signal) signal.addEventListener('abort', done);
+  });
+}
+// Bild-Auftrag beim Server: Der Server malt weiter, auch wenn das iPad den Tab einfriert.
+// Die App fragt nach, bis das Bild fertig ist – auch nach dem Zurückkehren oder Neuladen.
+async function waitForJob(id, signal) {
+  const t0 = Date.now();
+  let misses = 0;
+  for (;;) {
+    if (signal.aborted) throw new DOMException('abgebrochen', 'AbortError');
+    let res = null;
+    try { res = await fetch(serverBase() + '/image/job?id=' + encodeURIComponent(id), { signal, cache: 'no-store' }); }
+    catch (err) {
+      if (signal.aborted) throw err;
+      // Netz kurz weg oder Tab war eingefroren → einfach weiter nachfragen
+      if (++misses > 40) throw new Error('Server nicht erreichbar. Prüfe deine Internetverbindung.');
+      await napVisible(3000, signal); continue;
+    }
+    misses = 0;
+    if (res.status !== 202) return res;
+    if (Date.now() - t0 > 10 * 60 * 1000) throw new Error('Das Bild hat zu lange gedauert. Versuch es gleich nochmal.');
+    await napVisible(2500, signal);
+  }
+}
 const PHOTO_EDIT_MSG = 'Ich konnte dein Bild gerade nicht bearbeiten. Versuch es gleich nochmal.';
-async function createImage(c, prompt, aspect = '1:1', mode = 'auto') {
-  const msg = { role: 'assistant', kind: 'image', content: '', prompt, aspect, reqMode: mode, model: 'bild', modelName: 'Blob Bild', ts: Date.now(), pending: true };
-  const ref = mode === 'new' ? null : latestImage(c);
-  const context = chatContext(c);
-  c.messages.push(msg);
-  thread.querySelectorAll('.msg.last').forEach(el => { el.classList.remove('last'); if (el._msg) updateBotMessage(el, false); });
-  const el = buildMessage(msg, true);
-  thread.appendChild(el);
-  if (stick) scrollToBottom(false);
+async function createImage(c, prompt, aspect = '1:1', mode = 'auto', resume = null) {
+  const msg = resume || { role: 'assistant', kind: 'image', content: '', prompt, aspect, reqMode: mode, quality: imageQuality(), model: 'bild', modelName: 'Blob Bild', ts: Date.now(), pending: true };
+  const findEl = () => [...thread.querySelectorAll('.msg')].find(x => x._msg === msg) || null;
+  if (!resume) {
+    c.messages.push(msg);
+    thread.querySelectorAll('.msg.last').forEach(x => { x.classList.remove('last'); if (x._msg) updateBotMessage(x, false); });
+    thread.appendChild(buildMessage(msg, true));
+    if (stick) scrollToBottom(false);
+  }
 
   const ctrl = new AbortController();
   state.generating = true; state.abort = ctrl;
   updateSendBtn();
   Blob.setState('painting');
-  const started = Date.now();
+  const started = msg.started || (msg.started = Date.now());
   const timer = setInterval(() => {
-    const t = el.querySelector('.gen-time');
+    const live = findEl(), t = live && live.querySelector('.gen-time');
     if (t) t.textContent = Math.round((Date.now() - started) / 1000) + ' s';
   }, 1000);
 
@@ -2816,33 +2917,43 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto') {
     if (models.status === 'loading') await modelsReady;
     if (!models.image) throw new Error(models.status === 'ready' ? 'Bilder erstellen ist auf dem Server noch nicht eingerichtet.' : 'Bilder erstellen geht nur, wenn der Server verbunden ist.');
     msg.modelName = models.image.name;
-    // Ausgangsbild für Bearbeitungen verkleinern (max. 1024 px)
-    let image = null, size = null, small = null;
-    if (ref) {
+    let res = null;
+    if (msg.job) res = await waitForJob(msg.job, ctrl.signal);
+    else {
+      const ref = mode === 'new' ? null : latestImage(c);
+      msg.photo = !!(ref && ref.photo);
+      if (ref && ref.id) msg.srcId = ref.id;
+      // Ausgangsbild für Bearbeitungen verkleinern (max. 1024 px) + kleine Fassung (unter 512 px)
+      let image = null, size = null, small = null;
+      if (ref) {
+        try {
+          const src = await dataUrlToImage(ref.url);
+          const r = encode(src, 1024, 900000, 0.9);
+          image = r.url; size = { w: r.w, h: r.h };
+          small = encode(src, 496, 300000, 0.92).url;
+        } catch (_) {}
+      }
+      const payload = JSON.stringify({ prompt, aspect, mode: image ? mode : 'new', image, ref: small, size, photo: !!(image && ref.photo), quality: msg.quality || imageQuality(), previous: ref ? ref.desc : '', context: chatContext(c) });
+      // Auftrag starten (läuft auf dem Server weiter) – ältere Server ohne Aufträge: direkt malen
       try {
-        const src = await dataUrlToImage(ref.url);
-        const r = encode(src, 1024, 900000, 0.9);
-        image = r.url; size = { w: r.w, h: r.h };
-        small = encode(src, 496, 300000, 0.92).url;   // kleine Fassung für die Bearbeitung (unter 512 px)
-      } catch (_) {}
-    }
-    let res;
-    try {
-      res = await fetch(serverBase() + '/image', {
-        method: 'POST', signal: ctrl.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, aspect, mode: image ? mode : 'new', image, ref: small, size, photo: !!(image && ref.photo), previous: ref ? ref.desc : '', context }),
-      });
-    } catch (err) {
-      if (err.name === 'AbortError') throw err;
-      throw new Error('Server nicht erreichbar. Prüfe deine Internetverbindung.');
+        const r0 = await fetch(serverBase() + '/image/job', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' }, body: payload });
+        if (r0.ok) { const j0 = await r0.json(); if (j0 && j0.id) { msg.job = j0.id; save(); } }
+      } catch (err) { if (err.name === 'AbortError') throw err; }
+      if (msg.job) res = await waitForJob(msg.job, ctrl.signal);
+      else {
+        try { res = await fetch(serverBase() + '/image', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' }, body: payload }); }
+        catch (err) { if (err.name === 'AbortError') throw err; throw new Error('Server nicht erreichbar. Prüfe deine Internetverbindung.'); }
+      }
     }
     let j = null;
     try { j = await res.json(); } catch (_) {}
     if (!res.ok) throw new Error((j && j.error) || 'Server-Fehler (' + res.status + ')');
     // Ein Foto des Nutzers nie stillschweigend durch ein ganz neues Bild ersetzen
-    if (ref && ref.photo && /fallback/.test(res.headers.get('X-Blob-Mode') || '')) throw new Error(PHOTO_EDIT_MSG);
-    const url = pickImage(j);
+    if (msg.photo && /fallback/.test(res.headers.get('X-Blob-Mode') || '')) throw new Error(PHOTO_EDIT_MSG);
+    let url = pickImage(j);
+    const how = res.headers.get('X-Blob-Mode') || 'new';
+    // Bearbeitet: Was sich nicht ändern sollte, kommt gestochen scharf aus dem Original
+    if (how === 'edit' && msg.srcId) { try { const src = imageStore.get(msg.srcId); if (src) url = await keepUnchanged(src, url); } catch (e) { console.warn('Original behalten', e); } }
     const img = await dataUrlToImage(url);
     const thumb = encode(img, 768, 160000, 0.82);
     const id = uid();
@@ -2850,27 +2961,37 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto') {
     msg.images = [{ id, thumb: thumb.url, w: img.naturalWidth, h: img.naturalHeight }];
     const used = res.headers.get('X-Blob-Prompt');
     if (used) { try { msg.enhanced = decodeURIComponent(used); } catch (_) {} }
-    const how = res.headers.get('X-Blob-Mode') || 'new';
     if (how !== 'new') {
       msg.edited = true;
       msg.modelName = models.image.name + ' · bearbeitet';
       if (img.naturalWidth && img.naturalHeight) msg.aspect = img.naturalWidth + ':' + img.naturalHeight;
       if (how === 'edit-fallback') msg.note = 'Direkt bearbeiten ging hier nicht – ich habe das Bild mit deiner Änderung neu gemalt.';
     }
-    const head = el.querySelector('.bot-head span');
-    if (head) head.textContent = msg.modelName;
   } catch (err) {
     if (err.name === 'AbortError' || ctrl.signal.aborted) msg.stopped = true;
     else msg.error = (err && err.message) || 'Unbekannter Fehler';
   } finally {
     clearInterval(timer);
+    if (msg.job) { const jid = msg.job; delete msg.job; fetch(serverBase() + '/image/job?id=' + encodeURIComponent(jid), { method: 'DELETE' }).catch(() => {}); }
+    delete msg.started;
     msg.pending = false;
     c.updatedAt = Date.now();
     if (state.abort === ctrl) { state.generating = false; state.abort = null; }
-    if (el.isConnected) { updateBotMessage(el, true); if (stick) scrollToBottom(false); }
+    const live = findEl();
+    if (live) {
+      const head = live.querySelector('.bot-head span');
+      if (head) head.textContent = msg.modelName;
+      updateBotMessage(live, true); if (stick) scrollToBottom(false);
+    }
     if (state.abort === null) Blob.relax();
     save(); renderHistory(); updateSendBtn();
     if (state.voice) Voice.imageDone();
+  }
+}
+// Nach dem Neuladen: Bilder, die der Server noch malt, abholen
+async function resumeImageJobs() {
+  for (const c of state.chats) for (const m of c.messages) {
+    if (m.kind === 'image' && m.pending && m.job) await createImage(c, m.prompt, m.aspect, m.reqMode || 'auto', m);
   }
 }
 
@@ -5437,7 +5558,9 @@ const Tafel = (() => {
     const list = log.map((e, i) => !e || e.deleted ? null : (i + 1) + '. ' + (e.word || e.cmd) + ': ' + e.arg + (L.box[i] ? ' ' + L.box[i] : '') +
       (e.scale && e.scale !== 1 ? ' (Größe ' + Math.round(e.scale * 100) + ' %)' : '') + (e.col && e.col !== WHITE ? ' (Farbe ' + colName(e.col) + ')' : '') +
       (e.mv && e.at ? ' (verschoben: ' + e.at + ')' : e.mv ? ' (verschoben)' : '') + (e.rot ? ' (gedreht ' + (((e.rot % 360) + 360) % 360) + '°)' : '')).filter(Boolean).slice(-30);
+    const chat = chatContext(activeChat(), 12);
     return (state.hyper ? HYPER_PROMPT + '\n\n' : '') + BLOB_CONFIG.systemPrompt + (name ? '\n\nDer Nutzer heißt ' + name + '.' : '') +
+      (chat ? '\n\nVorher im Chat mit dem Nutzer (das weißt du, nutze es, wenn es passt):\n' + chat : '') +
       '\n\n' + TAFEL_PROMPT.replace('{N}', chars) +
       '\n\nGerade steht an der Tafel (von dir, mit Nummer):' + (list.length ? '\n' + list.join('\n') + '\nMit „es“, „das Dreieck“ usw. meint der Nutzer meist das zuletzt gezeichnete passende Element.' : ' nichts – die Tafel ist leer.') +
       '\nDas nächste neue Element (oder eine Kopie) bekommt Nr. ' + (log.length + 1) + ', das danach Nr. ' + (log.length + 2) + ' usw.' +
@@ -5472,7 +5595,7 @@ const Tafel = (() => {
     if (t !== run) return;
     dirty = false;
     hist.push({ role: 'user', content: img ? [{ type: 'text', text }, { type: 'image_url', image_url: { url: img } }] : text });
-    if (hist.length > 16) hist = hist.slice(-16);
+    if (hist.length > 24) hist = hist.slice(-24);
     const messages = [{ role: 'system', content: systemPrompt(!!img) },
       ...hist.map((m, i) => (i < hist.length - 1 && Array.isArray(m.content)) ? { role: m.role, content: textOfContent(m.content) + ' [Tafelbild]' } : m)];
     waiting = true; streamDone = false; mood();
@@ -5841,7 +5964,12 @@ const Tafel = (() => {
   $('#tfClose').onclick = close;
   document.addEventListener('keydown', (e) => { if (isOpen && e.key === 'Escape' && !e.target.closest('input, textarea')) { e.preventDefault(); close(); } });
   window.addEventListener('resize', () => { if (!isOpen) return; requestAnimationFrame(() => { sizeCanvas(); if (!items.children.length && !ink.length) { layoutColumn(); home(false); } }); });
-  return { open, close, tapBlob, active: () => isOpen };
+  // Für den Chat: was zuletzt an der Tafel besprochen wurde
+  const recent = () => hist.slice(-8).map(m => {
+    const t = textOfContent(m.content);
+    return m.role === 'user' ? 'Nutzer: ' + t.slice(0, 400) : 'Blob an der Tafel: ' + t.split('\n').filter(l => /^\s*(sag|überschrift|text|formel|aufgabe|bild|form|tabelle)\s*:/i.test(l)).join(' · ').slice(0, 400);
+  }).join('\n');
+  return { open, close, tapBlob, recent, active: () => isOpen };
 })();
 
 /* =========================================================
@@ -6100,6 +6228,8 @@ modelsReady.then(() => {
 });
 window.__blobOops = () => toast('Da ist kurz etwas schiefgelaufen – Blob-AI läuft weiter.', 'i-alert');
 window.__blobReady = true;
+// Bilder, die der Server beim letzten Mal noch gemalt hat, jetzt abholen
+setTimeout(() => { resumeImageJobs().catch(e => console.warn('Bild-Aufträge', e)); }, 300);
 </script>
 </body>
 </html>

@@ -1,3 +1,5 @@
+import { DurableObject } from 'cloudflare:workers';
+
 /* =========================================================
    Blob-AI Server — Cloudflare Worker (kostenlos)
 
@@ -87,8 +89,8 @@ const PROVIDERS = {
 
 // ---- Schutz vor Missbrauch -------------------------------------
 const LIMITS = {
-  maxMessages: 40,     // so viele Nachrichten gehen höchstens mit (älteste fliegen raus)
-  maxChars: 48000,     // Gesamtlänge des Verlaufs in Zeichen
+  maxMessages: 80,     // so viele Nachrichten gehen höchstens mit (älteste fliegen raus – der Anfang des Chats bleibt)
+  maxChars: 100000,    // Gesamtlänge des Verlaufs in Zeichen
   maxTokens: 8192,     // maximale Länge einer Antwort (inkl. "Nachdenken")
   hyperMaxTokens: 2048, // Hyperspeed: kürzere Obergrenze
   maxImages: 4,         // Bilder pro Nachricht
@@ -103,10 +105,10 @@ export default {
     const origin = request.headers.get('Origin');
     const allowed = originAllowed(origin, env);
     const cors = {
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '86400',
-      'Access-Control-Expose-Headers': 'X-Blob-Model, X-Blob-Prompt, X-Blob-Mode, X-Blob-Edit',
+      'Access-Control-Expose-Headers': 'X-Blob-Model, X-Blob-Prompt, X-Blob-Mode, X-Blob-Edit, X-Blob-Job',
     };
     if (allowed) cors['Access-Control-Allow-Origin'] = '*';
 
@@ -135,6 +137,8 @@ export default {
     if (path === '/catalog' && request.method === 'GET') {
       return listCatalog(env, cors);
     }
+
+    if (path === '/image/job') return handleJob(request, env, cors, url);
 
     if (path === '/chat' && request.method === 'POST') {
       return handleChat(request, env, cors);
@@ -329,7 +333,7 @@ const STYLE_GUIDE =
   '(for school topics: clear labels, few short words, white background), realistic blackboard drawing, map, cross-section, timeline. ' +
   'Describe subject, setting, composition, colors and lighting concretely.';
 
-async function improvePrompt(env, { text, previous, context, hasImage, mode, see = null }) {
+async function improvePrompt(env, { text, previous, context, hasImage, mode, see = null, words = 90 }) {
   const fallback = { mode: hasImage && mode !== 'new' ? 'edit' : 'new', prompt: text };
   // Gibt es ein Ausgangsbild, schaut sich Blob Vision das Bild selbst an – dann weiß die Anweisung, WAS genau gemeint ist
   const vis = see && MODELS.find(m => m.vision && PROVIDERS[m.provider] && env[PROVIDERS[m.provider].key]);
@@ -350,7 +354,7 @@ async function improvePrompt(env, { text, previous, context, hasImage, mode, see
     'Use the conversation for context, e.g. when the user says "draw that" or refers to something discussed.',
     'If the user wants text in the image, keep that text exactly as written, in quotes, and keep it short.',
     'The app is used by students: keep it suitable for school.',
-    'Answer ONLY with JSON: {"mode":"new" or "edit","prompt":"..."} – the prompt at most 90 words.',
+    'Answer ONLY with JSON: {"mode":"new" or "edit","prompt":"..."} – the prompt at most ' + words + ' words.',
   ].join('\n');
   const user = [
     context ? 'Conversation so far (most recent last):\n' + context : '',
@@ -392,23 +396,30 @@ async function improvePrompt(env, { text, previous, context, hasImage, mode, see
 // Das Ausgangsbild muss kleiner als 512 × 512 sein – die App schickt dafür eine kleine Fassung mit.
 const EDIT_FIRST = '@cf/black-forest-labs/flux-2-dev';   // beste Qualität (ca. 15 s); klein ist schneller, versteht aber weniger
 const EDIT_MODELS = ['@cf/black-forest-labs/flux-2-klein-9b', '@cf/black-forest-labs/flux-2-klein-4b', '@cf/black-forest-labs/flux-2-dev'];
-async function editWithWorkersAI(env, prompt, ref, width, height, notes, first = '') {
+async function editWithWorkersAI(env, prompt, ref, width, height, notes, first = '', steps = 0) {
   if (!env.AI || !ref) return null;
   const order = EDIT_MODELS.includes(first) ? [first, ...EDIT_MODELS.filter(m => m !== first)] : EDIT_MODELS;
   const m = ref.match(/^data:(image\/[a-z+]+);base64,([\s\S]*)$/);
   if (!m) return null;
   const bytes = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+  const run = async (model, st) => {
+    const form = new FormData();
+    form.append('prompt', prompt);
+    form.append('input_image_0', new Blob([bytes], { type: m[1] }), 'input.' + (m[1].split('/')[1] || 'png'));
+    form.append('width', String(width));
+    form.append('height', String(height));
+    if (st) form.append('steps', String(st));
+    const fr = new Response(form);
+    const out = await env.AI.run(model, { multipart: { body: fr.body, contentType: fr.headers.get('content-type') } });
+    return out?.image || out?.result?.image;
+  };
   for (const model of order) {
     try {
-      const form = new FormData();
-      form.append('prompt', prompt);
-      form.append('input_image_0', new Blob([bytes], { type: m[1] }), 'input.' + (m[1].split('/')[1] || 'png'));
-      form.append('width', String(width));
-      form.append('height', String(height));
-      const fr = new Response(form);
-      const out = await env.AI.run(model, { multipart: { body: fr.body, contentType: fr.headers.get('content-type') } });
-      const b64 = out?.image || out?.result?.image;
-      if (typeof b64 === 'string' && b64.length > 100) return { image: b64, model };
+      let b64;
+      // mehr Schritte (hoher Aufwand) nur beim großen Modell; kennt es den Wert nicht, ohne nochmal
+      const st = /flux-2-dev/.test(model) ? steps : 0;
+      try { b64 = await run(model, st); } catch (e) { if (!st || /4006|neurons/i.test(String(e && e.message))) throw e; notes.push('ohne steps: ' + String(e.message).slice(0, 80)); b64 = await run(model, 0); }
+      if (typeof b64 === 'string' && b64.length > 100) return { image: b64, model: model + (st ? ' (' + st + ' Schritte)' : '') };
       notes.push(model.split('/').pop() + ': kein Bild');
     } catch (e) {
       console.log('Workers-AI-Bearbeitung', model, e && e.message);
@@ -430,7 +441,7 @@ function sizeFor(w, h, area = 1048576) {
 }
 
 // Fragt das Bild-Modell an. Lehnt es Felder ab, wird es mit weniger Feldern erneut versucht.
-async function generateImage(env, prompt, width, height, timeout = 60000, image = null) {
+async function generateImage(env, prompt, width, height, timeout = 60000, image = null, steps = 0) {
   const key = env[PROVIDERS[IMAGE_MODEL.provider].key];
   const seed = Math.floor(Math.random() * 2147483647);
   const bodies = image ? [
@@ -439,6 +450,7 @@ async function generateImage(env, prompt, width, height, timeout = 60000, image 
     { prompt, image: [image] },
     { prompt, image },
   ] : [
+    ...(steps ? [{ prompt, width, height, seed, steps }] : []),
     { prompt, width, height, seed },
     { prompt, width, height },
     { prompt },
@@ -461,7 +473,7 @@ async function generateImage(env, prompt, width, height, timeout = 60000, image 
         body: JSON.stringify(body),
       });
     }
-    if (res.status !== 422 && res.status !== 400) break;
+    if (res.status !== 422 && res.status !== 400) { res.usedSteps = body.steps || 0; break; }
   }
   // Manche NVIDIA-Endpunkte arbeiten asynchron: 202 + Request-ID → nachfragen, bis das Bild fertig ist
   while (res.status === 202 && Date.now() < deadline) {
@@ -476,59 +488,148 @@ async function generateImage(env, prompt, width, height, timeout = 60000, image 
   return res;
 }
 
+// Bildqualität je nach Aufwand in der App: gering = schnell, hoch = dauert länger, sieht besser aus
+const QUALITY = {
+  fast:   { area: 589824,  steps: 8,  editArea: 393216,  editFirst: '@cf/black-forest-labs/flux-2-klein-9b', editSteps: 0,  timeout: 60000,  words: 70 },
+  normal: { area: 1048576, steps: 0,  editArea: 589824,  editFirst: EDIT_FIRST,                              editSteps: 0,  timeout: 100000, words: 90 },
+  high:   { area: 1048576, steps: 40, editArea: 1048576, editFirst: EDIT_FIRST,                              editSteps: 40, timeout: 170000, words: 130 },
+};
+
 async function handleImage(request, env, cors) {
-  if (!imageAvailable(env)) return json({ error: 'Bilder erstellen ist gerade nicht verfügbar.' }, 400, cors);
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: 'Ungültige Anfrage.' }, 400, cors); }
+  return imageResponse(await runImage(env, body), cors);
+}
+function imageResponse(out, cors) {
+  const h = { ...cors };
+  const m = out.meta || {};
+  if (m.model) h['X-Blob-Model'] = encodeURIComponent(m.model);
+  if (m.prompt) h['X-Blob-Prompt'] = encodeURIComponent(String(m.prompt).slice(0, 1500));
+  if (m.mode) h['X-Blob-Mode'] = m.mode;
+  if (m.edit) h['X-Blob-Edit'] = encodeURIComponent(String(m.edit).slice(0, 600));
+  return json(out.data, out.status, h);
+}
+
+// Ein Bild malen oder bearbeiten. Ergebnis: { status, data: { image } oder { error }, meta }
+async function runImage(env, body) {
+  const fail = (status, error, meta) => ({ status, data: { error }, meta });
+  if (!imageAvailable(env)) return fail(400, 'Bilder erstellen ist gerade nicht verfügbar.');
   const text = typeof body?.prompt === 'string' ? body.prompt.trim().slice(0, 1500) : '';
-  if (!text) return json({ error: 'Beschreib kurz, was auf dem Bild sein soll.' }, 400, cors);
+  if (!text) return fail(400, 'Beschreib kurz, was auf dem Bild sein soll.');
+  const q = QUALITY[body.quality] || QUALITY.normal;
   const previous = typeof body.previous === 'string' ? body.previous.slice(0, 1500) : '';
-  const context = typeof body.context === 'string' ? body.context.slice(-3000) : '';
+  const context = typeof body.context === 'string' ? body.context.slice(-6000) : '';
   const image = typeof body.image === 'string' && body.image.length <= LIMITS.maxImageChars && RE_IMAGE.test(body.image) ? body.image : null;
   const mode = ['new', 'edit', 'auto'].includes(body.mode) ? body.mode : 'auto';
   const ref = typeof body.ref === 'string' && body.ref.length <= LIMITS.maxImageChars && RE_IMAGE.test(body.ref) ? body.ref : null;
 
-  const plan = await improvePrompt(env, { text, previous, context, hasImage: !!image, mode, see: image && mode !== 'new' ? (ref || image) : null });
+  const plan = await improvePrompt(env, { text, previous, context, hasImage: !!image, mode, see: image && mode !== 'new' ? (ref || image) : null, words: q.words });
   let prompt = plan.prompt.slice(0, 2000);
   let outMode = plan.mode;
-  let [width, height] = ASPECTS[body.aspect] || ASPECTS['1:1'];
+  const [aw, ah] = ASPECTS[body.aspect] || ASPECTS['1:1'];
+  let [width, height] = sizeFor(aw, ah, q.area);
   if (outMode === 'edit') [width, height] = sizeFor(Number(body.size?.w), Number(body.size?.h));
+  const meta = () => ({ model: IMAGE_MODEL.name, prompt, mode: outMode });
   // Bearbeiten: zuerst FLUX.2 (kann wirklich auf dem Ausgangsbild arbeiten)
   const notes = [];
   if (outMode === 'edit' && image) {
-    // etwa 0,6 Megapixel: das Ausgangsbild hat ohnehin unter 512 px, und so reicht das Gratis-Kontingent für mehr Bearbeitungen
-    const [ew, eh] = sizeFor(Number(body.size?.w), Number(body.size?.h), 589824);
-    const done = await editWithWorkersAI(env, prompt, ref || (image.length < 350000 ? image : null), ew, eh, notes, EDIT_FIRST);
-    if (done) {
-      return json({ image: done.image }, 200, { ...cors, 'X-Blob-Model': encodeURIComponent(IMAGE_MODEL.name), 'X-Blob-Prompt': encodeURIComponent(prompt.slice(0, 1500)), 'X-Blob-Mode': 'edit', 'X-Blob-Edit': encodeURIComponent(done.model) });
-    }
+    const [ew, eh] = sizeFor(Number(body.size?.w), Number(body.size?.h), q.editArea);
+    const done = await editWithWorkersAI(env, prompt, ref || (image.length < 350000 ? image : null), ew, eh, notes, q.editFirst, q.editSteps);
+    if (done) return { status: 200, data: { image: done.image }, meta: { ...meta(), mode: 'edit', edit: done.model } };
   }
   let res;
   try {
-    res = await generateImage(env, prompt, width, height, 60000, outMode === 'edit' ? image : null);
+    res = await generateImage(env, prompt, width, height, q.timeout, outMode === 'edit' ? image : null, q.steps);
     // Bearbeiten nicht möglich? Dann das Bild mit der Änderung neu malen.
     if (outMode === 'edit' && !res.ok && res.status !== 202 && res.status !== 429 && res.status !== 401 && res.status !== 403) {
       console.log('Bearbeiten fehlgeschlagen', res.status, (await res.text().catch(() => '')).slice(0, 300));
       // Ein Foto des Nutzers nie durch ein ganz neues Bild ersetzen
-      if (body.photo === true) return json({ error: notes.quota ? 'Bilder bearbeiten ist für heute aufgebraucht (Gratis-Kontingent von Cloudflare). Morgen geht es wieder.' : 'Ich konnte dein Bild gerade nicht bearbeiten. Versuch es gleich nochmal.', photo: true }, notes.quota ? 429 : 422, { ...cors, 'X-Blob-Edit': encodeURIComponent(notes.join(' | ').slice(0, 600)) });
-      const redo = await improvePrompt(env, { text: text + (previous ? '\n(Based on the existing image: ' + previous + ')' : ''), previous: '', context, hasImage: false, mode: 'new' });
+      if (body.photo === true) return fail(notes.quota ? 429 : 422, notes.quota ? 'Bilder bearbeiten ist für heute aufgebraucht (Gratis-Kontingent von Cloudflare). Morgen geht es wieder.' : 'Ich konnte dein Bild gerade nicht bearbeiten. Versuch es gleich nochmal.', { edit: notes.join(' | ') });
+      const redo = await improvePrompt(env, { text: text + (previous ? '\n(Based on the existing image: ' + previous + ')' : ''), previous: '', context, hasImage: false, mode: 'new', words: q.words });
       prompt = redo.prompt.slice(0, 2000);
-      res = await generateImage(env, prompt, width, height);
+      [width, height] = sizeFor(Number(body.size?.w), Number(body.size?.h), q.area);
+      res = await generateImage(env, prompt, width, height, q.timeout, null, q.steps);
       outMode = 'edit-fallback';
     }
   } catch (e) {
-    return json({ error: e.name === 'TimeoutError' ? 'Das Bild hat zu lange gedauert. Versuch es gleich nochmal.' : 'Der Bild-Anbieter ist gerade nicht erreichbar.' }, 504, cors);
+    return fail(504, e.name === 'TimeoutError' ? 'Das Bild hat zu lange gedauert. Versuch es gleich nochmal.' : 'Der Bild-Anbieter ist gerade nicht erreichbar.');
   }
   if (!res.ok || res.status === 202) {
     const detail = await res.text().catch(() => '');
     console.log('Bild-Fehler', res.status, detail.slice(0, 500));
-    return json({ error: friendlyError(res.status) }, res.status === 202 ? 504 : res.status, cors);
+    return fail(res.status === 202 ? 504 : res.status, friendlyError(res.status));
   }
-  // Das Bild wird unverändert durchgereicht (spart Rechenzeit) – die App liest es aus.
-  return new Response(res.body, {
-    status: 200,
-    headers: { ...cors, 'Content-Type': 'application/json', 'X-Blob-Model': encodeURIComponent(IMAGE_MODEL.name), 'X-Blob-Prompt': encodeURIComponent(prompt.slice(0, 1500)), 'X-Blob-Mode': outMode },
-  });
+  let j = null;
+  try { j = await res.json(); } catch (_) {}
+  const a = j?.artifacts?.[0] || j?.data?.[0] || j;
+  if (a?.finishReason === 'CONTENT_FILTERED' || a?.finish_reason === 'CONTENT_FILTERED') return fail(422, 'Dieses Bild kann ich leider nicht erstellen. Versuch eine andere Beschreibung.');
+  const b64 = a?.base64 || a?.b64_json || a?.image || j?.image;
+  if (!b64 || typeof b64 !== 'string') return fail(502, 'Der Bild-Anbieter hat kein Bild geliefert.');
+  return { status: 200, data: { image: b64 }, meta: { ...meta(), edit: res.usedSteps ? res.usedSteps + ' Schritte' : '' } };
+}
+
+/* ---------------- Bild-Aufträge im Hintergrund ----------------
+   Die App startet einen Auftrag und fragt dann nach, ob das Bild fertig ist.
+   So malt der Server weiter, auch wenn das iPad den Tab einfriert oder die
+   Verbindung kurz weg ist – das fertige Bild liegt bereit, bis die App es abholt. */
+const CHUNK = 900000;
+async function putBig(st, key, str) {
+  const n = Math.max(1, Math.ceil(str.length / CHUNK)), o = { [key + ':n']: n };
+  for (let i = 0; i < n; i++) o[key + ':' + i] = str.slice(i * CHUNK, (i + 1) * CHUNK);
+  await st.put(o);
+}
+async function getBig(st, key) {
+  const n = await st.get(key + ':n');
+  if (!n) return null;
+  const keys = Array.from({ length: n }, (_, i) => key + ':' + i), m = await st.get(keys);
+  return keys.map(k => m.get(k) || '').join('');
+}
+export class ImageJob extends DurableObject {
+  async start(bodyText) {
+    const st = this.ctx.storage;
+    await putBig(st, 'body', bodyText);
+    await st.put({ state: 'running', started: Date.now() });
+    await st.setAlarm(Date.now());
+    return true;
+  }
+  async alarm() {
+    const st = this.ctx.storage;
+    if ((await st.get('state')) !== 'running') { await st.deleteAll(); return; }   // spätes Aufräumen
+    let out;
+    try { out = await runImage(this.env, JSON.parse((await getBig(st, 'body')) || '{}')); }
+    catch (e) { console.log('Bild-Auftrag', e && e.message); out = { status: 500, data: { error: 'Beim Bild ist etwas schiefgelaufen. Versuch es nochmal.' } }; }
+    const n = (await st.get('body:n')) || 0;
+    await st.delete(['body:n', ...Array.from({ length: n }, (_, i) => 'body:' + i)]);
+    await putBig(st, 'out', JSON.stringify(out));
+    await st.put('state', 'done');
+    await st.setAlarm(Date.now() + 6 * 3600 * 1000);   // nicht abgeholt → nach 6 Stunden löschen
+  }
+  async status() {
+    const st = this.ctx.storage, state = await st.get('state');
+    if (state !== 'done') return { state: state || 'missing', started: await st.get('started') };
+    return { state: 'done', out: JSON.parse((await getBig(st, 'out')) || '{}') };
+  }
+  async drop() { await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return true; }
+}
+const RE_JOB = /^[0-9a-f-]{36}$/;
+async function handleJob(request, env, cors, url) {
+  if (!env.IMAGE_JOBS) return json({ error: 'Bild-Aufträge sind auf dem Server nicht eingerichtet.' }, 404, cors);
+  if (request.method === 'POST') {
+    const text = await request.text();
+    if (text.length > 6000000) return json({ error: 'Das Bild ist zu groß.' }, 413, cors);
+    try { JSON.parse(text); } catch (_) { return json({ error: 'Ungültige Anfrage.' }, 400, cors); }
+    const id = crypto.randomUUID();
+    await env.IMAGE_JOBS.get(env.IMAGE_JOBS.idFromName(id)).start(text);
+    return json({ id }, 200, cors);
+  }
+  const id = url.searchParams.get('id') || '';
+  if (!RE_JOB.test(id)) return json({ error: 'Unbekannter Auftrag.' }, 400, cors);
+  const stub = env.IMAGE_JOBS.get(env.IMAGE_JOBS.idFromName(id));
+  if (request.method === 'DELETE') { await stub.drop(); return json({ ok: true }, 200, cors); }
+  const st = await stub.status();
+  if (st.state === 'done') return imageResponse(st.out, { ...cors, 'X-Blob-Job': 'done' });
+  if (st.state === 'missing') return json({ state: 'missing', error: 'Dieser Bild-Auftrag ist nicht mehr da.' }, 410, cors);
+  return json({ state: 'running', seconds: st.started ? Math.round((Date.now() - st.started) / 1000) : 0 }, 202, cors);
 }
 
 /* ---------------- Chat-Nachrichten prüfen ---------------- */
@@ -573,9 +674,18 @@ function cleanMessages(input) {
   });
 
   const system = msgs.filter(m => m.role === 'system').slice(0, 1);
-  let rest = msgs.filter(m => m.role !== 'system').slice(-LIMITS.maxMessages);
+  const all = msgs.filter(m => m.role !== 'system');
+  let rest = all.slice(-LIMITS.maxMessages);
   const size = () => [...system, ...rest].reduce((n, m) => n + textOf(m.content).length, 0);
-  while (rest.length > 1 && size() > LIMITS.maxChars) rest.shift();
+  // Was der Nutzer am Anfang des Chats gesagt hat, ist oft wichtig („ich bin in der 7. Klasse …“) → bleibt erhalten
+  const first = all[0] && all[0].role === 'user' && textOf(all[0].content).length < 4000 ? all[0] : null;
+  let dropped = all.length - rest.length;
+  while (rest.length > 2 && size() > LIMITS.maxChars) { rest.shift(); dropped++; }
+  if (first && dropped > 0) {
+    while (rest.length > 1 && rest[0].role !== 'user') rest.shift();   // Rollen abwechselnd halten
+    rest = [{ role: 'user', content: '(Anfang dieses Chats:) ' + textOf(first.content) },
+      { role: 'assistant', content: '(Ok. … Dazwischen kamen weitere Nachrichten, die hier gekürzt sind.)' }, ...rest];
+  }
   return [...system, ...rest];
 }
 
