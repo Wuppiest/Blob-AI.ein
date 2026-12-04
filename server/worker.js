@@ -581,7 +581,7 @@ async function runImage(env, body) {
     console.log('Bild gefiltert, zweiter Versuch');
     try { const r2 = await generateImage(env, prompt, width, height, q.timeout, null, q.steps); if (r2.ok && r2.status !== 202) got = await readImage(r2); } catch (_) {}
   }
-  if (got.filtered) return fail(422, 'Dieses Bild kann ich leider nicht erstellen. Versuch eine andere Beschreibung.');
+  if (got.filtered) return fail(422, 'Dieses Bild kann ich leider nicht erstellen. Versuch eine andere Beschreibung.', meta());
   if (!got.b64) return fail(502, 'Der Bild-Anbieter hat kein Bild geliefert.');
   let b64 = got.b64, note = res.usedSteps ? res.usedSteps + ' Schritte' : (res.rejected || '');
   // Qualität: Blob Vision schaut sich das Bild an. Passt es nicht zur Bitte oder hat es Fehler, wird mit besserer Beschreibung neu gemalt
