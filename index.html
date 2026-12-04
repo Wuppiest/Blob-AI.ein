@@ -1228,7 +1228,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.12.0',
+  version: '0.13.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -3802,7 +3802,7 @@ aufgabe: eine Aufgabe für den Nutzer
 ändere: 3 | form: rechtwinkliges dreieck 6 8   (ändert Element Nr. 3 an seiner Stelle, statt etwas Neues zu zeichnen; auch "ändere: 3 | farbe: rot")
 größe: 3 | 150%   (macht Element Nr. 3 größer oder kleiner; 100% = normal)
 lösche: 3   (entfernt Element Nr. 3 – nur wenn der Nutzer das will)
-bewege: 3 | neben 1   (schiebt Element Nr. 3 sichtbar an eine neue Stelle: neben 1, links neben 1, unter 1, über 1, auf 1 (genau darauf), rechts 200, links 100, hoch 100, runter 100, zurück)
+bewege: 3 | neben 1   (schiebt Element Nr. 3 sichtbar an eine neue Stelle: neben 1 (rechts daneben, oben bündig), links neben 1, unter 1, über 1, auf 1 (genau darauf), neben 1 mittig, zu 400 0 (linke obere Ecke an diese Stelle im Tafelplan), rechts 200, links 100, hoch 100, runter 100, zurück)
 drehe: 3 | 90   (dreht Element Nr. 3 im Uhrzeigersinn; -90 = gegen den Uhrzeigersinn, 180 = auf den Kopf, zurück = wieder gerade)
 kopiere: 3 | neben 3   (macht eine Kopie von Nr. 3 und schiebt sie dorthin; die Kopie bekommt die nächste freie Nummer)
 zeige: c   (zeigt beim Sprechen auf etwas, das schon an der Tafel steht, und lässt es aufleuchten: Seite c, Ecke A, rechter Winkel, a², h, r – oder ein Teil einer Formel wie c² oder ein Wort; mehrere mit Komma: "zeige: a, b")
@@ -3876,6 +3876,12 @@ sag: Bei drei Vierteln ist mehr ausgemalt, also sind drei Viertel größer.
 formel: \frac{3}{4} > \frac{1}{2}
 
 (An der Tafel steht schon „1. form: dreieck 3 4 5“, die nächste Nummer ist 2.)
+Nutzer: Mal ein Quadrat daneben
+sag: Hier ist ein Quadrat direkt daneben.
+form: quadrat 4
+bewege: 2 | neben 1
+
+(An der Tafel steht schon „1. form: dreieck 3 4 5“, die nächste Nummer ist 2.)
 Nutzer: Mach noch so eins daneben und dreh es um
 sag: Hier ist eine Kopie, und jetzt drehe ich sie auf den Kopf.
 kopiere: 1 | neben 1
@@ -3902,6 +3908,8 @@ Weitere Regeln:
 - LaTeX NUR in „formel:“. Sonst normal schreiben: 3/4, ·, :, ², √. Keine Dollarzeichen, keine Emojis, kein Markdown, keine Zeilen ohne Befehl.
 - Bei einer Aufgabe die Lösung nicht verraten.
 - Hat der Nutzer selbst etwas an die Tafel geschrieben (Tafelbild im Anhang), prüfe es genau: „richtig:“ oder „falsch:“, dann zeig den richtigen Weg.
+- Soll etwas NEUES neben, unter oder über etwas stehen („mal ein Quadrat daneben“), schreibst du direkt nach dem neuen Element „bewege: <seine neue Nummer> | neben 1“. Dann wird es gleich an dieser Stelle gezeichnet. Nur „rechts 200“ reicht dafür nicht, weil Neues sonst unten steht.
+- Unten steht der Tafelplan mit der Lage jedes Elements. Nutze ihn, um Dinge ordentlich anzuordnen (nebeneinander, untereinander, ohne Überlappen).
 - Bezieht sich der Nutzer auf etwas, das schon an der Tafel steht („mach es größer“, „färbe es rot“, „füge die Höhe hinzu“, „mach das Dreieck spitzer“), änderst du genau dieses Element mit ändere/größe/bewege/drehe – nicht neu zeichnen. Die Nummern stehen unten in der Liste.
 - Du wischst die Tafel nie. Neues kommt einfach darunter.`;
 
@@ -3924,7 +3932,7 @@ const Tafel = (() => {
   let drawingNow = 0, speakingNow = false, hearH = null;
   let pen = 'hand', ink = [], dirty = false, cur = null, dpr = 1, penSeen = false, gesture = null, pinch = null, colW = 0, tween = 0;
   let log = [], replaying = false, restored = false, saveT = 0, checking = false;
-  let curIdx = null, editIdx = null, insertRef = null, quick = false, inherit = null;   // quick: ohne Malanimation (nur umfärben)   // Nummer des Elements im Log; beim Ändern: welches, und wo einsetzen   // log: alles, was Blob an die Tafel geschrieben hat (zum Speichern)
+  let curIdx = null, editIdx = null, insertRef = null, quick = false, inherit = null, placing = false;   // quick: ohne Malanimation (nur umfärben)   // Nummer des Elements im Log; beim Ändern: welches, und wo einsetzen   // log: alles, was Blob an die Tafel geschrieben hat (zum Speichern)
   const view = { x: 0, y: 0, s: 1 }, pointers = new Map();
   const MIN_S = .25, MAX_S = 3;
   const hasInk = () => ink.some(st => !st.erase);
@@ -4021,7 +4029,7 @@ const Tafel = (() => {
     if (sc && sc !== 1) sizeFix(el, sc);
     if (curIdx != null && log[curIdx]) poseApply(el, log[curIdx]);
     if (replaying || quick) el.classList.add('tf-now');
-    if (!replaying && !inherit) requestAnimationFrame(() => followItem(el));
+    if (!replaying && !inherit && !placing) requestAnimationFrame(() => followItem(el));
     return el;
   }
   // Gezeichnete Linie (wird per Strich-Animation „gemalt“)
@@ -4354,7 +4362,12 @@ const Tafel = (() => {
     if (c.cmd === 'fehler') { talkText(c.arg, 'err'); return; }
     drawingNow++; mood();
     try {
-      const ms = EDITS.has(c.cmd) ? await edit(c, t) : await drawCmd(c, t);
+      const where = EDITS.has(c.cmd) || c.cmd === 'markiere' ? null : await placeNext(t);
+      if (t !== run) return;
+      placing = !!where;
+      let ms;
+      try { ms = EDITS.has(c.cmd) ? await edit(c, t) : await drawCmd(c, t); } finally { placing = false; }
+      if (where && t === run) placeNew(where);
       if (ms) await sleep(ms);
     } finally { if (t === run) { drawingNow = Math.max(0, drawingNow - 1); mood(); } }
   }
@@ -4407,7 +4420,7 @@ const Tafel = (() => {
         }
         const fig = iconSVG(found, color, cap.trim());
         el.innerHTML = fig.svg;
-        if (!replaying && !inherit) requestAnimationFrame(() => followItem(el));
+        if (!replaying && !inherit && !placing) requestAnimationFrame(() => followItem(el));
         return fig.ms;
       }
       case 'form': {
@@ -4541,7 +4554,11 @@ const Tafel = (() => {
     const sx = view.x + b.x * view.s, sy = view.y + b.y * view.s;
     if (sx >= 8 && sy >= top && sx + b.w * view.s <= right && sy + b.h * view.s <= bot) return;
     const s = clamp(Math.min(view.s, (right - 16) / (b.w + 32), (bot - top) / (b.h + 32)), MIN_S, MAX_S);
-    const x = 8 + (right - 8 - b.w * s) / 2 - b.x * s, y = top + Math.max(0, (bot - top - b.h * s) / 2) - b.y * s;
+    // nur so weit schieben (und zoomen) wie nötig – der Rest der Tafel bleibt möglichst im Bild
+    const mx = b.x + b.w / 2, my = b.y + b.h / 2;
+    let x = view.x + mx * (view.s - s), y = view.y + my * (view.s - s);
+    const fit = (p, lo, hi, a, len) => { const l = p + a * s, r = l + len * s; if (r > hi) p -= r - hi; if (p + a * s < lo) p += lo - (p + a * s); return p; };
+    x = fit(x, 16, right - 8, b.x, b.w); y = fit(y, top + 8, bot - 8, b.y, b.h);
     animateTo(x, y, s, 450);
   }
   const unite = (...bs) => { const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y)); return { x, y, w: Math.max(...bs.map(b => b.x + b.w)) - x, h: Math.max(...bs.map(b => b.y + b.h)) - y }; };
@@ -4549,13 +4566,21 @@ const Tafel = (() => {
   function whereTo(el, e, txt) {
     const w = txt.toLowerCase().replace(/nr\.?\s*/g, '').replace(/(element|nummer)\s*/g, ''), b = wbox(el), GAP = 36;
     if (/zur(ü|ue)ck|ursprung|anfang|alte stelle/.test(w)) return { home: true };
+    // feste Stelle aus dem Tafelplan: „zu 400 0“ (linke obere Ecke)
+    const abs = w.match(/\b(?:zu|nach|an|auf|position|stelle)\s*:?\s*(?:x\s*=?\s*)?(-?\d+)\s*[,; ]\s*(?:y\s*=?\s*)?(-?\d+)/);
+    if (abs) {
+      const o = wbox(items);
+      return { dx: o.x + clamp(+abs[1], -3000, 6000) - b.x, dy: o.y + clamp(+abs[2], -3000, 6000) - b.y, at: 'bei ' + abs[1] + ', ' + abs[2] };
+    }
     const rel = w.match(/(links\s+neben|rechts\s+neben|neben|an|unter(?:halb)?|(?:ü|ue)ber|oberhalb|auf|in)\s+(?:die\s+|den\s+|das\s+)?(\d+)/);
     if (rel) {
       const j = +rel[2] - 1, tEl = j >= 0 && log[j] && !log[j].deleted && items.querySelector('.tf-item[data-i="' + j + '"]');
       if (tEl && tEl !== el) {
-        const tb = wbox(tEl), cx = tb.x + (tb.w - b.w) / 2, cy = tb.y + (tb.h - b.h) / 2, k = rel[1];
-        const to = /^links/.test(k) ? { x: tb.x - b.w - GAP, y: cy } : /^unter/.test(k) ? { x: cx, y: tb.y + tb.h + GAP } :
-          /^(ü|ue)ber|^oberhalb/.test(k) ? { x: cx, y: tb.y - b.h - GAP } : /^(auf|in)$/.test(k) ? { x: cx, y: cy } : { x: tb.x + tb.w + GAP, y: cy };
+        // in einer geraden Reihe: nebeneinander oben bündig, untereinander links bündig („mittig“ = zentriert)
+        const tb = wbox(tEl), mid = /mitt|zentr/.test(w), k = rel[1];
+        const row = mid ? tb.y + (tb.h - b.h) / 2 : tb.y, col = mid ? tb.x + (tb.w - b.w) / 2 : tb.x;
+        const to = /^links/.test(k) ? { x: tb.x - b.w - GAP, y: row } : /^unter/.test(k) ? { x: col, y: tb.y + tb.h + GAP } :
+          /^(ü|ue)ber|^oberhalb/.test(k) ? { x: col, y: tb.y - b.h - GAP } : /^(auf|in)$/.test(k) ? { x: tb.x + (tb.w - b.w) / 2, y: tb.y + (tb.h - b.h) / 2 } : { x: tb.x + tb.w + GAP, y: row };
         return { dx: to.x - b.x, dy: to.y - b.y, with: tb, at: k.replace(/\s+/g, ' ') + ' ' + rel[2] };
       }
     }
@@ -4568,6 +4593,28 @@ const Tafel = (() => {
     }
     if (!dx && !dy) { const n = w.match(/(-?\d+)\s*[,; ]\s*(-?\d+)/); if (n) { dx = clamp(+n[1], -1500, 1500); dy = clamp(+n[2], -1500, 1500); } }
     return dx || dy ? { dx, dy, at: txt.trim().slice(0, 40) } : null;
+  }
+  // Steht direkt nach einem neuen Element „bewege: <seine Nummer> | neben 1“, wird es gleich dort gezeichnet (statt unten und dann hinschieben)
+  async function placeNext(t) {
+    const want = log.length + 1;
+    for (let k = 0; k < 10 && !queue.length && !streamDone && t === run; k++) await sleep(30);
+    const n = queue[0];
+    if (!n || n.cmd !== 'bewege') return null;
+    const bar = n.arg.indexOf('|'), head = bar >= 0 ? n.arg.slice(0, bar) : n.arg;
+    if (parseInt(head, 10) !== want) return null;
+    queue.shift();
+    return (bar >= 0 ? n.arg.slice(bar + 1) : head.replace(/^\s*\d+\.?/, '')).trim();
+  }
+  function placeNew(txt) {
+    const i = log.length - 1, el = items.querySelector('.tf-item[data-i="' + i + '"]'), e = log[i];
+    if (!el || !e) return;
+    const to = whereTo(el, e, txt);
+    if (!to || to.home) { followItem(el); return; }
+    shiftBy(el, e, to.dx, to.dy); e.at = to.at;
+    e.mb = relax(el) || null;
+    saveSoon();
+    const fin = wbox(el);
+    reveal(to.with ? unite(fin, to.with) : fin);
   }
   async function move(cmd, i, el, txt, t) {
     let e = log[i];
@@ -4772,18 +4819,50 @@ const Tafel = (() => {
   }
 
   /* ---------- Fragen an Blob ---------- */
+  // Tafelplan für Blob: wo jedes Element steht (Pixel) und eine kleine Karte aus Zeichen
+  function layout() {
+    const box = {}, cells = [];
+    if (!isOpen || !items.children.length) return { box };
+    const o = wbox(items);
+    let W = 0, H = 0;
+    for (const el of items.children) {
+      const i = +el.dataset.i;
+      if (!isFinite(i) || !log[i] || log[i].deleted || el.classList.contains('tf-gone')) continue;
+      const b = wbox(el), x = Math.round(b.x - o.x), y = Math.round(b.y - o.y), w = Math.round(b.w), h = Math.round(b.h);
+      if (w < 2 || h < 2) continue;
+      box[i] = '[x ' + x + '–' + (x + w) + ', y ' + y + '–' + (y + h) + ']';
+      cells.push({ i, x, y, w, h });
+      W = Math.max(W, x + w); H = Math.max(H, y + h);
+    }
+    const x0 = Math.min(0, ...cells.map(c => c.x)), y0 = Math.min(0, ...cells.map(c => c.y));
+    W -= x0; H -= y0;
+    if (!cells.length || W <= 0 || H <= 0) return { box };
+    const cw = Math.max(12, W / 44), ch = cw * 1.9, cols = Math.ceil(W / cw), rows = Math.min(60, Math.ceil(H / ch));
+    const g = Array.from({ length: rows }, () => Array(cols).fill('.'));
+    for (const c of cells) {
+      const ch0 = (c.i + 1) <= 9 ? String(c.i + 1) : String.fromCharCode(65 + (c.i + 1 - 10) % 26);
+      const r1 = Math.max(Math.round((c.y - y0) / ch) + 1, Math.round((c.y - y0 + c.h) / ch)), q1 = Math.max(Math.round((c.x - x0) / cw) + 1, Math.round((c.x - x0 + c.w) / cw));
+      for (let r = Math.round((c.y - y0) / ch); r < Math.min(rows, r1); r++)
+        for (let q = Math.round((c.x - x0) / cw); q < Math.min(cols, q1); q++) g[r][q] = ch0;
+    }
+    const legend = cells.some(c => c.i + 1 > 9) ? '\n(A = 10, B = 11, C = 12 …)' : '';
+    return { box, map: g.map(r => r.join('')).join('\n') + legend };
+  }
   function systemPrompt(withImage) {
     const name = state.settings.name.trim();
     const chars = clamp(Math.round((colW || board.clientWidth) / 15), 16, 60);
     const colName = (c) => ['weiß', 'gelb', 'grün', 'blau', 'rot', 'orange'].find(k => CHALK[k] === c) || '';
-    const list = log.map((e, i) => !e || e.deleted ? null : (i + 1) + '. ' + (e.word || e.cmd) + ': ' + e.arg +
+    const L = layout();
+    const list = log.map((e, i) => !e || e.deleted ? null : (i + 1) + '. ' + (e.word || e.cmd) + ': ' + e.arg + (L.box[i] ? ' ' + L.box[i] : '') +
       (e.scale && e.scale !== 1 ? ' (Größe ' + Math.round(e.scale * 100) + ' %)' : '') + (e.col && e.col !== WHITE ? ' (Farbe ' + colName(e.col) + ')' : '') +
       (e.mv && e.at ? ' (verschoben: ' + e.at + ')' : e.mv ? ' (verschoben)' : '') + (e.rot ? ' (gedreht ' + (((e.rot % 360) + 360) % 360) + '°)' : '')).filter(Boolean).slice(-30);
     return (state.hyper ? HYPER_PROMPT + '\n\n' : '') + BLOB_CONFIG.systemPrompt + (name ? '\n\nDer Nutzer heißt ' + name + '.' : '') +
       '\n\n' + TAFEL_PROMPT.replace('{N}', chars) +
       '\n\nGerade steht an der Tafel (von dir, mit Nummer):' + (list.length ? '\n' + list.join('\n') + '\nMit „es“, „das Dreieck“ usw. meint der Nutzer meist das zuletzt gezeichnete passende Element.' : ' nichts – die Tafel ist leer.') +
       '\nDas nächste neue Element (oder eine Kopie) bekommt Nr. ' + (log.length + 1) + ', das danach Nr. ' + (log.length + 2) + ' usw.' +
-      (hasInk() ? '\nDer Nutzer hat außerdem selbst mit Kreide an die Tafel geschrieben' + (withImage ? ' – das aktuelle Tafelbild ist angehängt.' : '.') : '');
+      (L.map ? '\nLage in Pixeln: [x links–rechts, y oben–unten], x nach rechts, y nach unten. So sieht die Tafel von oben bis unten aus (jede Ziffer ist ein Element, . ist frei):\n' + L.map : '') +
+      (hasInk() ? '\nDer Nutzer hat außerdem selbst mit Kreide an die Tafel geschrieben' + (withImage ? ' – das aktuelle Tafelbild ist angehängt.' : '.') :
+        withImage ? '\nDas aktuelle Tafelbild ist angehängt, damit du siehst, wie alles steht. Die kleinen türkisen Kästchen mit Zahlen sind die Nummern der Elemente (gehören nicht zur Tafel).' : '');
   }
   function abort() {
     clearShow();
@@ -4794,6 +4873,7 @@ const Tafel = (() => {
     speakingNow = false; drawingNow = 0;
     mood();
   }
+  const LOOK = /neben|links|rechts|oben|unten|drunter|drüber|darunter|darüber|zwischen|dort|platz|stelle|beweg|schieb|ordne|sortier|reihe|dreh|kopi|sieh|schau|guck|schief|überlapp|übereinander|mitte|ecke|abstand|lücke|passt|komisch|durcheinander|aufräum|versetzt|gerade|wo\b|hin\b/i;
   async function ask(text, opts = {}) {
     text = String(text || '').trim();
     if (!text) return;
@@ -4804,7 +4884,9 @@ const Tafel = (() => {
     if (!serverBase() || models.status !== 'ready') { talkText('Die Tafel braucht die Verbindung zum Server.', 'err'); return; }
     let img = null;
     checking = !!opts.check || hasInk();
-    if (hasInk() && (dirty || opts.check)) { try { img = await snapshot(); } catch (e) { console.warn('Tafelbild', e); } }
+    // Geht es um Lage und Anordnung („daneben“, „verschieb“, „das links“ …), schaut Blob sich die Tafel als Bild an
+    const look = !checking && items.children.length > 0 && LOOK.test(text);
+    if ((hasInk() && (dirty || opts.check)) || look) { try { img = await snapshot(!checking); } catch (e) { console.warn('Tafelbild', e); } }
     if (t !== run) return;
     dirty = false;
     hist.push({ role: 'user', content: img ? [{ type: 'text', text }, { type: 'image_url', image_url: { url: img } }] : text });
@@ -5012,7 +5094,7 @@ const Tafel = (() => {
   $('#tfHome').onclick = fitAll;
 
   /* ---------- Tafelbild als Foto (für „Prüfen“) ---------- */
-  async function snapshot() {
+  async function snapshot(numbers = false) {
     const b = contentBox();
     if (!b) return null;
     const x0 = b.x0 - 30, y0 = b.y0 - 30, W = b.x1 - b.x0 + 60, H = b.y1 - b.y0 + 60;
@@ -5024,8 +5106,7 @@ const Tafel = (() => {
     o.fillStyle = '#050505'; o.fillRect(x0, y0, W, H);
     const wr = world.getBoundingClientRect();
     const toW = (r) => ({ x: (r.left - wr.left) / view.s, y: (r.top - wr.top) / view.s, w: r.width / view.s, h: r.height / view.s });
-    const drawSvg = async (svg) => {
-      const r = toW(svg.getBoundingClientRect());
+    const drawSvg = async (svg, r) => {
       const cl = svg.cloneNode(true);
       cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       cl.setAttribute('width', r.w); cl.setAttribute('height', r.h);
@@ -5036,12 +5117,30 @@ const Tafel = (() => {
       im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl));
       try { await im.decode(); o.drawImage(im, r.x, r.y, r.w, r.h); } catch (_) {}
     };
+    const tags = [];
     for (const el of items.children) {
+      if (el.classList.contains('tf-gone')) continue;
+      // gedrehte Elemente: ungedreht ausmessen, dann gedreht ins Bild malen
+      const rot = parseFloat(el.style.rotate) || 0, box = toW(el.getBoundingClientRect());
+      if (rot) el.style.rotate = '';
+      const er = toW(el.getBoundingClientRect()), svgs = [...el.querySelectorAll('svg')].map(svg => ({ svg, r: toW(svg.getBoundingClientRect()) }));
+      if (rot) el.style.rotate = rot + 'deg';
+      o.save();
+      if (rot) { const cx = er.x + er.w / 2, cy = er.y + er.h / 2; o.translate(cx, cy); o.rotate(rot * Math.PI / 180); o.translate(-cx, -cy); }
       if (el.classList.contains('tf-aufgabe')) {
-        const r = toW(el.getBoundingClientRect());
-        o.save(); o.strokeStyle = el.style.color || WHITE; o.lineWidth = 2; o.setLineDash([7, 5]); o.strokeRect(r.x, r.y, r.w, r.h); o.restore();
+        o.save(); o.strokeStyle = el.style.color || WHITE; o.lineWidth = 2; o.setLineDash([7, 5]); o.strokeRect(er.x, er.y, er.w, er.h); o.restore();
       }
-      for (const svg of el.querySelectorAll('svg')) await drawSvg(svg);
+      for (const { svg, r } of svgs) await drawSvg(svg, r);
+      o.restore();
+      if (el.dataset.i != null) tags.push({ n: +el.dataset.i + 1, x: rot ? box.x + box.w / 2 : box.x, y: box.y });
+    }
+    // Nummern der Elemente (damit Blob Bild und Liste zusammenbringt)
+    if (numbers) for (const tg of tags) {
+      const fs = 15 / s * 1.4, txt = String(tg.n);
+      o.font = '700 ' + fs + 'px sans-serif';
+      const tw = o.measureText(txt).width + fs * .6, th = fs * 1.3, x = tg.x - tw * .6, y = tg.y - th * .6;
+      o.fillStyle = '#3ccfb0'; o.fillRect(x, y, tw, th);
+      o.fillStyle = '#000'; o.textBaseline = 'middle'; o.textAlign = 'center'; o.fillText(txt, x + tw / 2, y + th / 2 + fs * .05);
     }
     // Kreide auf eigener Ebene (der Schwamm soll nur Kreide wegwischen)
     const layer = document.createElement('canvas');
