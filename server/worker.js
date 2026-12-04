@@ -580,7 +580,12 @@ async function runImage(env, body) {
     console.log('Bild-Fehler', res.status, detail.slice(0, 500));
     return fail(res.status === 202 ? 504 : res.status, friendlyError(res.status));
   }
-  const got = await readImage(res);
+  let got = await readImage(res);
+  // Der Filter des Anbieters schlägt manchmal grundlos an – ein zweiter Versuch malt ein anderes Bild
+  if (got.filtered) {
+    console.log('Bild gefiltert, zweiter Versuch');
+    try { const r2 = await generateImage(env, prompt, width, height, q.timeout, null, q.steps); if (r2.ok && r2.status !== 202) got = await readImage(r2); } catch (_) {}
+  }
   if (got.filtered) return fail(422, 'Dieses Bild kann ich leider nicht erstellen. Versuch eine andere Beschreibung.');
   if (!got.b64) return fail(502, 'Der Bild-Anbieter hat kein Bild geliefert.');
   let b64 = got.b64, note = res.usedSteps ? res.usedSteps + ' Schritte' : (res.rejected || '');
