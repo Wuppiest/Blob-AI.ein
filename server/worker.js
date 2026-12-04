@@ -544,6 +544,18 @@ async function runImage(env, body) {
     const done = await editWithWorkersAI(env, prompt, ref || (image.length < 350000 ? image : null), ew, eh, notes, q.editFirst, q.editSteps);
     if (done) return { status: 200, data: { image: done.image }, meta: { ...meta(), mode: 'edit', edit: done.model } };
   }
+  // Gratis-Kontingent fürs echte Bearbeiten für heute aufgebraucht: Blob Vision schaut sich das Bild an,
+  // dann wird es mit der Änderung nachgemalt (NVIDIA, unbegrenzt gratis). Schlechter, weil Einzelheiten abweichen können – die App sagt das dazu.
+  if (body.testQuota === true) notes.quota = true;   // TEST
+  if (outMode === 'edit' && image && notes.quota) {
+    const redo = await improvePrompt(env, {
+      text: 'Recreate the existing image (you can see it) as faithfully as possible – same composition, subjects, people, colours, style, background and any text in it – but apply exactly this change: ' + text,
+      previous, context, hasImage: true, mode: 'new', see: ref || image, words: 160,
+    });
+    prompt = redo.prompt.slice(0, 2000);
+    [width, height] = sizeFor(Number(body.size?.w), Number(body.size?.h), q.area);
+    outMode = 'quota-fallback';
+  }
   let res;
   try {
     res = await generateImage(env, prompt, width, height, q.timeout, outMode === 'edit' ? image : null, q.steps);
