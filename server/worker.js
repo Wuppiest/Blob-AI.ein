@@ -413,17 +413,19 @@ async function editWithWorkersAI(env, prompt, ref, width, height, notes, first =
     } catch (e) {
       console.log('Workers-AI-Bearbeitung', model, e && e.message);
       notes.push(model.split('/').pop() + ': ' + String(e && e.message || e).slice(0, 120));
+      // Tageskontingent aufgebraucht → die anderen Modelle scheitern genauso
+      if (/4006|daily free allocation|neurons/i.test(String(e && e.message))) { notes.quota = true; break; }
     }
   }
   return null;
 }
 
-function sizeFor(w, h) {
+function sizeFor(w, h, area = 1048576) {
   const r = Math.min(3, Math.max(1 / 3, (w > 0 && h > 0) ? w / h : 1));
-  let width = Math.sqrt(1048576 * r), height = width / r;
+  let width = Math.sqrt(area * r), height = width / r;
   const fit = (v) => Math.min(1568, Math.max(512, Math.floor(v / 16) * 16));
   width = fit(width); height = fit(height);
-  while (width * height > 1062400) { if (width >= height) width -= 16; else height -= 16; }
+  while (width * height > area * 1.013) { if (width >= height) width -= 16; else height -= 16; }
   return [width, height];
 }
 
@@ -494,7 +496,9 @@ async function handleImage(request, env, cors) {
   // Bearbeiten: zuerst FLUX.2 (kann wirklich auf dem Ausgangsbild arbeiten)
   const notes = [];
   if (outMode === 'edit' && image) {
-    const done = await editWithWorkersAI(env, prompt, ref || (image.length < 350000 ? image : null), width, height, notes, EDIT_FIRST);
+    // etwa 0,6 Megapixel: das Ausgangsbild hat ohnehin unter 512 px, und so reicht das Gratis-Kontingent für mehr Bearbeitungen
+    const [ew, eh] = sizeFor(Number(body.size?.w), Number(body.size?.h), 589824);
+    const done = await editWithWorkersAI(env, prompt, ref || (image.length < 350000 ? image : null), ew, eh, notes, EDIT_FIRST);
     if (done) {
       return json({ image: done.image }, 200, { ...cors, 'X-Blob-Model': encodeURIComponent(IMAGE_MODEL.name), 'X-Blob-Prompt': encodeURIComponent(prompt.slice(0, 1500)), 'X-Blob-Mode': 'edit', 'X-Blob-Edit': encodeURIComponent(done.model) });
     }
@@ -506,7 +510,7 @@ async function handleImage(request, env, cors) {
     if (outMode === 'edit' && !res.ok && res.status !== 202 && res.status !== 429 && res.status !== 401 && res.status !== 403) {
       console.log('Bearbeiten fehlgeschlagen', res.status, (await res.text().catch(() => '')).slice(0, 300));
       // Ein Foto des Nutzers nie durch ein ganz neues Bild ersetzen
-      if (body.photo === true) return json({ error: 'Ich konnte dein Bild gerade nicht bearbeiten. Versuch es gleich nochmal.', photo: true }, 422, { ...cors, 'X-Blob-Edit': encodeURIComponent(notes.join(' | ').slice(0, 600)) });
+      if (body.photo === true) return json({ error: notes.quota ? 'Bilder bearbeiten ist für heute aufgebraucht (Gratis-Kontingent von Cloudflare). Morgen geht es wieder.' : 'Ich konnte dein Bild gerade nicht bearbeiten. Versuch es gleich nochmal.', photo: true }, notes.quota ? 429 : 422, { ...cors, 'X-Blob-Edit': encodeURIComponent(notes.join(' | ').slice(0, 600)) });
       const redo = await improvePrompt(env, { text: text + (previous ? '\n(Based on the existing image: ' + previous + ')' : ''), previous: '', context, hasImage: false, mode: 'new' });
       prompt = redo.prompt.slice(0, 2000);
       res = await generateImage(env, prompt, width, height);
