@@ -573,7 +573,7 @@ async function runImage(env, body) {
   if (!res.ok || res.status === 202) {
     const detail = await res.text().catch(() => '');
     console.log('Bild-Fehler', res.status, detail.slice(0, 500));
-    return fail(res.status === 202 ? 504 : res.status, friendlyError(res.status));
+    return fail(res.status === 202 ? 504 : res.status, friendlyError(res.status), { ...meta(), edit: detail.slice(0, 300) });
   }
   let got = await readImage(res);
   // Der Filter des Anbieters schlägt manchmal grundlos an – ein zweiter Versuch malt ein anderes Bild
