@@ -39,6 +39,17 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overscroll-behavior:none;overflow:hidden}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* iPhone zoomt bei Feldern unter 16px die ganze Seite heran – das sieht dann „kaputt“ aus */
+@media (pointer:coarse){input,textarea,select{font-size:16px!important}}
+.rescue{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:#0b0b0d;color:#eee;font:15px/1.5 system-ui,-apple-system,sans-serif}
+.rescue>div{max-width:360px;text-align:center}
+.rescue h2{font-size:19px;margin:0 0 8px}
+.rescue p{color:#aaa;margin:0 0 18px}
+.rescue button{display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;border:1px solid #333;background:#1b1b1f;color:#eee;font:inherit;font-weight:600}
+.rescue button.main{background:#3ccfb0;color:#062;border-color:#3ccfb0}
+.err-log{margin-top:10px;font-size:12px;color:var(--text-3);text-align:center}
+.err-log button{margin-top:6px}
 body{
   background:var(--bg);color:var(--text);
   font:15px/1.55 var(--font);
@@ -827,6 +838,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tf-lbl{font-size:32px}
 .tf-lbl .katex{font-size:1.2em}
 .tf-sk{width:min(580px,100%)}
+.tf-dia{max-width:100%}
+.tf-dia svg{display:block;max-width:100%;height:auto;overflow:visible}
 .tf-sk svg{display:block;width:100%;height:auto;overflow:visible}
 .tf-res{display:flex;align-items:center;gap:12px}
 .tf-res .tf-ok{width:44px;height:44px;flex:none;overflow:visible}
@@ -1200,6 +1213,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
         </div>
       </div>
       <div class="about" id="aboutLine"></div>
+      <div class="err-log" id="errLog" hidden></div>
     </div>
   </div>
 </div>
@@ -1217,6 +1231,65 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 </div>
 
 <div class="toasts" id="toasts"></div>
+<script>
+/* Sicherheitsnetz: Fehler mitschreiben, App läuft weiter; startet sie gar nicht, gibt es einen Rettungs-Bildschirm */
+(function () {
+  var KEY = 'blobai:errors';
+  function rec(msg, where) {
+    try {
+      var l = JSON.parse(localStorage.getItem(KEY) || '[]');
+      if (!Array.isArray(l)) l = [];
+      l.push({ t: Date.now(), m: String(msg || 'Fehler').slice(0, 300), w: where || '' });
+      localStorage.setItem(KEY, JSON.stringify(l.slice(-15)));
+    } catch (_) {}
+  }
+  function repair() {
+    try { localStorage.removeItem('blob-tafel'); } catch (_) {}
+    try {
+      var raw = localStorage.getItem('blobai:v1'), d = null;
+      try { d = JSON.parse(raw); } catch (_) {}
+      if (raw && (!d || typeof d !== 'object')) { localStorage.setItem('blobai:backup', raw); localStorage.removeItem('blobai:v1'); }
+      else if (d) {
+        d.chats = (Array.isArray(d.chats) ? d.chats : []).filter(function (c) { return c && typeof c === 'object' && Array.isArray(c.messages); });
+        d.chats.forEach(function (c) { c.messages = c.messages.filter(function (m) { return m && typeof m === 'object'; }); });
+        if (!Array.isArray(d.memory)) d.memory = [];
+        d.settings = {};   // Einstellungen zurücksetzen, Chats behalten
+        localStorage.setItem('blobai:v1', JSON.stringify(d));
+      }
+    } catch (_) {}
+    location.reload();
+  }
+  function rescue() {
+    if (window.__blobReady || document.getElementById('rescue')) return;
+    var d = document.createElement('div');
+    d.id = 'rescue'; d.className = 'rescue';
+    d.innerHTML = '<div><h2>Blob-AI ist hängen geblieben</h2><p>Das tut uns leid. Lade neu – hilft das nicht, tippe auf „Reparieren“. Deine Chats bleiben erhalten, nur die Tafel wird geleert.</p>' +
+      '<button class="main" id="rsReload">Neu laden</button><button id="rsRepair">Reparieren</button></div>';
+    document.body.appendChild(d);
+    document.getElementById('rsReload').onclick = function () { location.reload(); };
+    document.getElementById('rsRepair').onclick = repair;
+  }
+  var last = 0;
+  function oops() {
+    if (!window.__blobReady) return rescue();
+    if (Date.now() - last < 8000 || !window.__blobOops) return;
+    last = Date.now();
+    try { window.__blobOops(); } catch (_) {}
+  }
+  window.__blobErr = rec;
+  window.addEventListener('error', function (e) {
+    if (!e.message && e.target && e.target !== window) return;   // Bild/Schrift nicht geladen – kein Absturz
+    rec((e.message || 'Fehler') + (e.lineno ? ' (Zeile ' + e.lineno + ')' : ''), 'error'); oops();
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    if (r && (r.name === 'AbortError' || r.name === 'NotAllowedError')) return;   // abgebrochen / keine Erlaubnis – normal
+    rec((r && r.message) || r, 'promise');
+  });
+  // Ganze Seite nicht per Zwei-Finger-Geste zoomen (Tafel und Bilder haben ihr eigenes Zoomen)
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+})();
+</script>
 <div class="lightbox" id="lightbox" aria-hidden="true"><img alt="Bild in groß"><button class="icon-btn" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button></div>
 
 <script>
@@ -1228,7 +1301,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.13.0',
+  version: '0.14.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -1278,6 +1351,7 @@ function contextPrompt() {
     tools.push('[[bild: genaue Beschreibung]] – malt ein neues Bild. Nutze das, wenn der Nutzer ein Bild, Foto, eine Zeichnung, ein Logo, Poster, Schaubild o. Ä. möchte – auch wenn er sich auf vorher Besprochenes bezieht („mal das mal“). Die Beschreibung muss für sich allein verständlich sein (Inhalt aus dem Gespräch einsetzen). Optional mit Format: [[bild 16:9: …]] (1:1, 3:4, 4:3, 9:16 oder 16:9).');
     tools.push('[[bild-ändern: was geändert werden soll]] – bearbeitet direkt das letzte Bild im Chat (auch ein vom Nutzer hochgeladenes Foto): z. B. andere Farbe, anderer Hintergrund, etwas hinzufügen oder entfernen, anderer Stil („als Comic“).');
   }
+  if (!state.voice) tools.push('[[tafel-öffnen: Frage oder Thema]] – öffnet die Tafel: Dort sprichst du, zeichnest und schreibst live (Formen, Graphen, Rechenwege, Tabellen, Zeitstrahl, Mindmap, beschriftete Bilder). Nutze das, wenn der Nutzer etwas an der Tafel sehen will, etwas gezeichnet oder vorgerechnet haben möchte, oder wenn eine Erklärung mit Zeichnung viel besser zu verstehen ist. Nicht bei einfachen Fragen. Schreib davor höchstens einen kurzen Satz.');
   if (state.settings.memoryOn) {
     tools.push('[[merken: kurze Notiz]] – merkt sich dauerhaft etwas über den Nutzer (Name, Klasse, Schule, Fächer, Lehrer, anstehende Tests, Vorlieben, Ziele) oder etwas, worum er dich bittet. Nur bei wirklich dauerhaften, nützlichen Infos, nicht bei Kleinkram; nichts doppelt merken.');
     tools.push('[[vergessen: Stichwort]] – löscht gemerkte Notizen, wenn der Nutzer das möchte.');
@@ -1291,7 +1365,7 @@ function contextPrompt() {
 }
 
 // Befehle in Antworten: [[bild: …]], [[bild-ändern: …]], [[merken: …]], [[vergessen: …]]
-const TAG_RE = /\[\[\s*(bild-ändern|bild-aendern|bild-bearbeiten|bild|merken|vergessen)(?:\s+(\d{1,2}:\d{1,2}))?\s*:\s*([\s\S]*?)\]\]/gi;
+const TAG_RE = /\[\[\s*(tafel-öffnen|tafel-oeffnen|tafel-offnen|bild-ändern|bild-aendern|bild-bearbeiten|bild|merken|vergessen)(?:\s+(\d{1,2}:\d{1,2}))?\s*:\s*([\s\S]*?)\]\]/gi;
 const stripTags = (t) => String(t || '').replace(TAG_RE, '').replace(/\[\[[^\]]*\]?$/, '').replace(/\n{3,}/g, '\n\n').trim();
 
 function takeActions(msg) {
@@ -1299,7 +1373,7 @@ function takeActions(msg) {
   const raw = msg.content;
   raw.replace(TAG_RE, (_, kind, aspect, text) => {
     kind = kind.toLowerCase(); text = text.trim();
-    if (text) actions.push({ kind: kind === 'bild' ? 'image' : kind.startsWith('bild') ? 'edit' : kind === 'merken' ? 'remember' : 'forget', aspect: ASPECT_LIST.includes(aspect) ? aspect : '', text });
+    if (text) actions.push({ kind: kind.startsWith('tafel') ? 'board' : kind === 'bild' ? 'image' : kind.startsWith('bild') ? 'edit' : kind === 'merken' ? 'remember' : 'forget', aspect: ASPECT_LIST.includes(aspect) ? aspect : '', text });
     return '';
   });
   msg.content = stripTags(raw);
@@ -1320,7 +1394,7 @@ function takeActions(msg) {
       }
     }
   }
-  return actions.filter(a => a.kind === 'image' || a.kind === 'edit').slice(0, 2);
+  return actions.filter(a => a.kind === 'image' || a.kind === 'edit' || a.kind === 'board').slice(0, 2);
 }
 
 const DEMO_MODEL = { id: 'demo', name: 'Blob Demo', badge: 'Demo', description: 'Testmodus ohne KI – zeigt nur das Interface', provider: 'demo' };
@@ -1687,7 +1761,7 @@ function loadStore() {
 }
 const stored = loadStore();
 const state = {
-  chats: Array.isArray(stored.chats) ? stored.chats : [],
+  chats: Array.isArray(stored.chats) ? stored.chats.filter(c => c && typeof c === 'object' && Array.isArray(c.messages)) : [],
   activeId: null,
   model: stored.model || '',
   effort: getEffort(stored.effort).id,
@@ -1696,14 +1770,16 @@ const state = {
   voice: false, // Sprachchat aktiv
   memory: Array.isArray(stored.memory) ? stored.memory : [],
   aspect: stored.aspect || '1:1',
-  settings: Object.assign({ name: '', enterToSend: !isTouch, memoryOn: true, voice: '' }, stored.settings || {}),
+  settings: Object.assign({ name: '', enterToSend: !isTouch, memoryOn: true, voice: '' }, stored.settings && typeof stored.settings === 'object' ? stored.settings : {}),
   sidebarCollapsed: !!stored.sidebarCollapsed,
   generating: false,
   abort: null,
   query: '',
 };
 // Halb-fertige Antworten aus einer früheren Sitzung aufräumen
-state.chats.forEach(c => c.messages.forEach(m => { if (m.pending) { m.pending = false; m.stopped = true; } }));
+if (typeof state.settings.name !== 'string') state.settings.name = '';
+if (typeof state.settings.voice !== 'string') state.settings.voice = '';
+state.chats.forEach(c => { c.messages = c.messages.filter(m => m && typeof m === 'object'); c.messages.forEach(m => { if (m.pending) { m.pending = false; m.stopped = true; } }); });
 
 function save() {
   const write = () => localStorage.setItem(STORE_KEY, JSON.stringify({
@@ -2324,6 +2400,12 @@ function send(text) {
   const images = fromInput ? attachments.filter(a => a.full) : [];
   if ((!text && !images.length) || state.generating) return;
   if (fromInput && attachments.some(a => !a.full)) { toast('Bild wird noch vorbereitet …', 'i-image'); return; }
+  // Modus automatisch wechseln: „erklär das an der Tafel“ → Tafel, „mach ein Bild von …“ → Bilder, Frage im Bilder-Modus → Chat
+  if (fromInput && text && !images.length && !state.voice) {
+    if (wantsBoard(text)) { input.value = ''; autosize(); updateSendBtn(); Tafel.open(text); return; }
+    if (!state.imageMode && wantsImage(text)) { setImageMode(true); toast('Bilder-Modus an', 'i-image'); }
+    else if (state.imageMode && wantsChat(text)) { setImageMode(false); toast('Zurück im Chat', 'i-chat'); }
+  }
   let c = activeChat();
   if (!c) {
     c = { id: uid(), title: makeTitle(text || 'Bild-Analyse'), model: state.model, createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
@@ -2438,6 +2520,8 @@ async function generate(c) {
     }
     for (const a of actions) {
       if (state.activeId !== c.id || state.generating) break;
+      if (a.kind === 'board') { if (!state.voice) Tafel.open(a.text); break; }
+      if (!state.imageMode && !state.voice) { setImageMode(true); toast('Bilder-Modus an', 'i-image'); }
       await createImage(c, a.text, a.aspect || state.aspect, a.kind === 'edit' ? 'edit' : 'new');
     }
   }
@@ -2450,9 +2534,30 @@ const ASPECT_LIST = ['1:1', '3:4', '4:3', '9:16', '16:9'];
 const aspectRatio = (a) => { const [w, h] = String(a || '1:1').split(':').map(Number); return w > 0 && h > 0 ? w / h : 1; };
 
 // Erkennt Wünsche wie "Mal mir ein Bild von …" auch ohne den Bild-Knopf
+const IMG_WORDS = '(bild|bildchen|foto|zeichnung|illustration|logo|gemälde|poster|plakat|comic|wallpaper|hintergrundbild|cover|avatar|profilbild|sticker|meme)';
+const BOARD_SHAPES = /\b(dreiecke?|vierecke?|rechtecke?|quadrate?|kreise?|graphen?|funktionsgraph|zahlenstrahl|parabel|koordinatensystem|zeitstrahl|mindmap|tabelle|bruch|brüche|winkel|parallelogramm|trapez|würfel|quader|rechenweg)\b/i;
+// „Erklär mir das an der Tafel“, „Mal mir ein Dreieck“ → Tafel
+function wantsBoard(text) {
+  const t = text.trim();
+  if (t.length > 600 || /schokolade/i.test(t)) return false;
+  return /\b(an|auf|mit|zur|die|der)\s+(der\s+|die\s+)?tafel\b/i.test(t) || /^(öffne|starte|zeig)\s+(mir\s+)?(die\s+)?tafel\b/i.test(t) || /^tafel\b/i.test(t)
+    || (/^(bitte\s+|kannst du\s+(mir\s+)?)?(mal|male|zeichne|zeichnest|zeig|zeige)\s+(mir\s+|uns\s+)?(bitte\s+)?(mal\s+)?(ein|eine|einen|den|die|das)?\s*/i.test(t) && BOARD_SHAPES.test(t.split(/\s+/).slice(0, 7).join(' ')) && !new RegExp('\\b' + IMG_WORDS + '\\b', 'i').test(t));
+}
+// Im Bilder-Modus: Ist das eher eine Frage an Blob als ein Bildwunsch?
+function wantsChat(text) {
+  const t = text.trim().toLowerCase();
+  const imageish = new RegExp('\\b' + IMG_WORDS + '\\b|\\b(mal|male|zeichne|farbe|farben|hintergrund|stil|größer|kleiner|heller|dunkler|änder|ändere|füg|entfern|realistisch|als comic|noch eins|nochmal|mach (es|ihn|sie|das|ihm))', 'i').test(t);
+  if (/^(was|wie|warum|wieso|weshalb|wer|wo|wann|welche[rsmn]?)\b/.test(t) && !/\b(mal|male|zeichne|mach|mache|erstell\w*|generier\w*|gestalte|änder\w*|füg\w*|entfern\w*)\b/.test(t)) return true;
+  if (imageish) return false;
+  return /^(was|wie|warum|wieso|weshalb|wer|wo|wann|welche[rsmn]?|erklär|erkläre|hilf|hilfe|kannst du mir (helfen|erklären|sagen)|ich (brauche|hab|habe) (hilfe|eine frage)|danke|hallo|hi|hey|rechne|berechne|übersetze|schreib mir einen text|fass)\b/.test(t) || /\?\s*$/.test(t);
+}
 function wantsImage(text) {
   const t = text.trim();
   if (t.length > 600) return false;
+  if (new RegExp('^(bitte\\s+)?(ein|eine|einen)\\s+' + IMG_WORDS + '\\s+(von|mit|über|zu|vom)\\b', 'i').test(t)) return true;   // „Ein Bild von einer Katze“
+  if (new RegExp('\\b(mach|mache|machst|erstell|erstelle|erstellst|generier|generiere|gestalte|zeig|zeige)\\s+(du\\s+)?(mir\\s+|uns\\s+)?(bitte\\s+)?(mal\\s+)?(noch\\s+)?(ein|eine|einen)\\s+' + IMG_WORDS + '\\b', 'i').test(t)) return true;
+  if (new RegExp('\\b(ein|eine|einen)\\s+' + IMG_WORDS + '\\b[^?.!]*\\b(machen|malen|zeichnen|erstellen|generieren|gestalten)\\b', 'i').test(t)) return true;   // „Kannst du mir ein Bild von … machen?“
+  if (/^(bitte\s+|kannst du\s+(mir\s+)?)?(mal|male|zeichne)\s+(mir\s+|uns\s+)?(bitte\s+)?(mal\s+)?(ein|eine|einen)\s+\S+/i.test(t) && !BOARD_SHAPES.test(t)) return true;   // „Mal mir einen Hund“
   return /^(bitte\s+|kannst du\s+(mir\s+)?)?(mal|male|zeichne|erstell|erstelle|generier|generiere|mach|mache|gestalte)\s+(mir\s+|uns\s+)?(bitte\s+)?(mal\s+)?(ein|eine|einen)\s+(bild|foto|zeichnung|illustration|logo|gemälde|poster|comic|wallpaper|hintergrundbild)\b/i.test(t)
     || /^(draw|generate|create|make)\s+(me\s+)?(an?\s+)?(image|picture|drawing|photo|illustration)\b/i.test(t);
 }
@@ -3792,7 +3897,17 @@ sag: was du laut sagst (1–2 kurze Sätze)
 text: kurze Zeile an der Tafel
 formel: Rechnung oder Formel in LaTeX ohne Dollarzeichen
 bild: Baum (tree)   (Zeichnung von Dingen, Tieren, Pflanzen, Menschen, Gebäuden, Fahrzeugen, Wetter, Körperteilen … – deutsches Wort und in Klammern das englische Wort; mehrere mit Komma: "bild: Sonne (sun), Baum (tree), Haus (house)")
-form: NUR geometrische Formen: rechteck 6 4 | quadrat 4 | dreieck 3 4 5 | rechtwinkliges dreieck a b c | rechtwinkliges dreieck 3 4 mit quadraten | kreis 3 | parallelogramm 6 3 | trapez 7 4 3 | raute 4 | quader 6 3 4 | würfel 4 | strecke 5 | winkel 60   (die App zeichnet die Form sauber und beschriftet sie; Einheit dahinter möglich, z. B. "rechteck 6 cm 4 cm"; Seiten heißen a, b, c …, Ecken A, B, C …; im rechtwinkligen Dreieck sind a und b die Katheten, c die Hypotenuse, der rechte Winkel ist bei C)
+bild: Pflanze (plant) | Blüte, Blatt, Stängel, Wurzel   (EINE Zeichnung mit beschrifteten Teilen, Teile von oben nach unten – Pfeile zeigen auf die Stellen)
+form: NUR geometrische Formen: rechteck 6 4 | quadrat 4 | dreieck 3 4 5 | rechtwinkliges dreieck 3 4 | kreis 3 | parallelogramm 6 3 | trapez 7 4 3 | raute 4 | quader 6 3 4 | würfel 4 | strecke 5 | winkel 60
+   Ohne Zusatz zeichnet die App NUR die Form – keine Buchstaben, keine Längen, keine Winkel. Zusätze nur, wenn der Nutzer es will oder du gerade etwas erklärst, wofür sie nötig sind:
+   "beschriftet" (Ecken A, B, C …, Seiten a, b, c …, Längen, Winkel) · "mit maßen" (nur die Längen) · "mit winkeln" (Winkelbögen) · "mit quadraten" (Quadrate auf den Seiten)
+   Einheit möglich, z. B. "rechteck 6 cm 4 cm mit maßen"; im rechtwinkligen Dreieck sind a und b die Katheten, c die Hypotenuse, der rechte Winkel ist bei C
+tabelle: Kopf | Kopf ; Zelle | Zelle ; Zelle | Zelle   (Tabelle, Zeilen mit ; getrennt, Spalten mit |, erste Zeile = Überschriften; z. B. Vokabeln, Konjugation, Vergleiche, Steckbrief)
+zeitstrahl: 1492 Kolumbus erreicht Amerika | 1517 Reformation | 1789 Französische Revolution   (Geschichte, Lebenslauf, Abläufe mit Jahreszahlen)
+mindmap: Thema | Unterpunkt | Unterpunkt | Unterpunkt   (Thema in der Mitte, Äste außen herum)
+ablauf: Schritt -> Schritt -> Schritt   (Kästchen mit Pfeilen: Vorgänge, Ursache → Wirkung, Rezept, Anleitung)
+kreislauf: Verdunstung -> Wolken -> Regen -> Versickern   (im Kreis: Wasserkreislauf, Jahreszeiten, Lebenszyklus, Stoffkreislauf)
+liste: Punkt | Punkt | Punkt   (Stichpunkte untereinander)
 kreis: 3/4   (NUR für Brüche: Pizza mit ausgemaltem Anteil)
 balken: 2/5   (NUR für Brüche: Rechteck mit ausgemaltem Anteil)
 zahlenstrahl: 0 2 | 3/4 3/2   (von bis | markierte Zahlen)
@@ -3811,12 +3926,12 @@ richtig: kurzer Kommentar   (NUR wenn du die Lösung des Nutzers prüfst)
 falsch: was falsch ist   (NUR wenn du die Lösung des Nutzers prüfst)
 farbe: weiß | gelb | grün | blau | rot | orange
 
-WICHTIGSTE REGEL: Mach genau das, worum der Nutzer bittet – nicht mehr. Keine Überschrift, keine Aufgabe, keine Pizza, kein richtig/falsch, wenn er das nicht wollte. Kurze Bitte = kurze Antwort (2–4 Zeilen).
+WICHTIGSTE REGEL: Mach genau das, worum der Nutzer bittet – nicht mehr. „Mach ein Viereck“ = nur ein Viereck, ohne Buchstaben, Längen oder Winkel. Keine Überschrift, keine Aufgabe, keine Pizza, keine Beschriftung, kein richtig/falsch, wenn er das nicht wollte. Kurze Bitte = kurze Antwort (2–4 Zeilen). Sagt er danach „beschrifte es“, „schreib die Längen dran“ oder „mach die Winkel dazu“, änderst du genau diese Form mit ändere. Nur wenn er etwas erklärt haben will, zeichnest du von dir aus alles, was zum Verstehen hilft.
 
 ERKLÄREN wie ein richtig guter Lehrer: Zeichne zuerst, dann erkläre Schritt für Schritt. Immer wenn du über etwas redest, das an der Tafel steht, zeigst du direkt nach dem Satz mit „zeige:“ darauf. So sieht der Nutzer genau, wovon du gerade sprichst.
 Wenn Bewegung etwas klarer macht, bewege die Dinge live: zwei Dinge zum Vergleichen nebeneinander schieben, Teile zusammenschieben, eine Kopie daneben legen, etwas drehen. Sag dabei, was du machst.
 
-Du kannst alles erklären und zeichnen, nicht nur Mathe: Deutsch, Englisch, Bio, Erdkunde, Physik, Geschichte, Alltag.
+Du bist Lehrer für ALLE Fächer, nicht nur Mathe: Deutsch, Englisch, Französisch, Latein, Bio, Chemie, Physik, Erdkunde, Geschichte, Politik, Religion/Ethik, Musik, Kunst, Informatik, Alltag. Nutze dafür die passenden Tafelbilder: Tabellen (Vokabeln, Grammatik, Vergleiche), Zeitstrahl (Geschichte), Mindmap (Themen sammeln), Ablauf und Kreislauf (Vorgänge in Bio, Chemie, Erdkunde), beschriftete Bilder (Pflanze, Körper, Tier, Vulkan …), Listen. Beim Erklären darf das Tafelbild ausführlich und detailliert sein – so wie ein guter Lehrer die Tafel vollschreibt.
 
 Beispiele:
 Nutzer: Mal einen Baum
@@ -3830,7 +3945,7 @@ text: Licht + Wasser + CO₂ → Zucker + Sauerstoff
 
 Nutzer: Erkläre mir den Satz des Pythagoras
 sag: Der Satz des Pythagoras gilt in rechtwinkligen Dreiecken. Schau mal.
-form: rechtwinkliges dreieck 3 4 mit quadraten
+form: rechtwinkliges dreieck 3 4 mit quadraten beschriftet
 sag: Hier ist der rechte Winkel.
 zeige: rechter Winkel
 sag: Die beiden Seiten am rechten Winkel heißen Katheten, das sind a und b.
@@ -3852,7 +3967,35 @@ zeige: 5
 
 Nutzer: Mal ein Viereck
 sag: Hier ist ein Viereck.
-form: rechteck 6 4
+form: rechteck
+
+(An der Tafel steht schon „1. form: rechteck“.)
+Nutzer: Beschrifte es
+sag: Jetzt stehen die Ecken und Seiten dran.
+ändere: 1 | form: rechteck beschriftet
+
+Nutzer: Erklär mir den Wasserkreislauf
+sag: Das Wasser auf der Erde ist ständig in einem Kreislauf unterwegs.
+überschrift: Wasserkreislauf
+kreislauf: Verdunstung -> Wolkenbildung -> Niederschlag -> Versickern und Abfluss
+sag: Die Sonne erwärmt das Wasser in Meeren und Seen, es verdunstet.
+zeige: Verdunstung
+sag: Oben kühlt der Wasserdampf ab und bildet Wolken.
+zeige: Wolkenbildung
+sag: Werden die Tropfen zu schwer, fällt Regen oder Schnee.
+zeige: Niederschlag
+sag: Das Wasser versickert im Boden oder fließt über Flüsse zurück ins Meer – und alles beginnt von vorn.
+zeige: Versickern
+
+Nutzer: Konjugiere „to be“
+sag: Hier ist „to be“ im Präsens.
+tabelle: Person | to be ; I | am ; you | are ; he / she / it | is ; we | are ; they | are
+
+Nutzer: Welche Teile hat eine Pflanze?
+sag: Eine Pflanze hat Blüte, Blätter, Stängel und Wurzeln.
+bild: Pflanze (plant) | Blüte, Blatt, Stängel, Wurzel
+sag: Die Wurzeln nehmen Wasser aus dem Boden auf.
+zeige: Wurzel
 
 (An der Tafel steht schon „1. form: dreieck“.)
 Nutzer: Mach es größer
@@ -3895,7 +4038,7 @@ kreis: 3/4
 
 Nutzer: Wie berechnet man die Fläche eines Rechtecks?
 sag: Die Fläche ist Länge mal Breite.
-form: rechteck 5 cm 3 cm
+form: rechteck 5 cm 3 cm mit maßen
 formel: A = 5 \cdot 3 = 15\ \text{cm}^2
 
 Nutzer: Gib mir eine Aufgabe zu Brüchen
@@ -3904,7 +4047,7 @@ aufgabe: 1/2 + 1/4 = ?
 
 Weitere Regeln:
 - Beim Erklären abwechselnd „sag:“ und die passenden Tafel-Befehle, damit das Tafelbild live entsteht. An die Tafel nur Stichworte, Formeln und Zeichnungen, höchstens etwa {N} Zeichen pro Zeile.
-- Dinge, Tiere, Pflanzen usw. IMMER mit „bild:“ zeichnen, geometrische Formen IMMER mit „form:“ – nie mit skizze nachbauen.
+- Dinge, Tiere, Pflanzen usw. IMMER mit „bild:“ zeichnen, geometrische Formen IMMER mit „form:“, Tabellen mit „tabelle:“, Jahreszahlen mit „zeitstrahl:“ – nie mit skizze nachbauen.
 - LaTeX NUR in „formel:“. Sonst normal schreiben: 3/4, ·, :, ², √. Keine Dollarzeichen, keine Emojis, kein Markdown, keine Zeilen ohne Befehl.
 - Bei einer Aufgabe die Lösung nicht verraten.
 - Hat der Nutzer selbst etwas an die Tafel geschrieben (Tafelbild im Anhang), prüfe es genau: „richtig:“ oder „falsch:“, dann zeig den richtigen Weg.
@@ -3924,7 +4067,7 @@ const Tafel = (() => {
   const PEN = { white: '#f2f0e8', yellow: '#f3d77a', teal: '#3ccfb0' };
   const CMDS = { sag: 'sag', sage: 'sag', sprich: 'sag', 'überschrift': 'h', ueberschrift: 'h', titel: 'h', text: 'text', schreib: 'text', schreibe: 'text', formel: 'formel', mathe: 'formel',
     aufgabe: 'aufgabe', kreis: 'kreis', pizza: 'kreis', balken: 'balken', zahlenstrahl: 'zahlenstrahl', bild: 'bild', bilder: 'bild', male: 'bild', icon: 'bild', symbol: 'bild', form: 'form', figur: 'form', graph: 'graph', graf: 'graph', funktion: 'graph', schaubild: 'graph', skizze: 'skizze', zeichne: 'skizze', zeichnung: 'skizze',
-    markiere: 'markiere', markier: 'markiere', 'ändere': 'ändere', aendere: 'ändere', 'ändern': 'ändere', ersetze: 'ändere', 'größe': 'größe', groesse: 'größe', skaliere: 'größe', 'lösche': 'lösche', loesche: 'lösche', entferne: 'lösche', bewege: 'bewege', bewegen: 'bewege', schiebe: 'bewege', verschiebe: 'bewege', drehe: 'drehe', dreh: 'drehe', drehen: 'drehe', kopiere: 'kopiere', kopie: 'kopiere', kopieren: 'kopiere', verdopple: 'kopiere', zeige: 'zeige', zeig: 'zeige', zeigen: 'zeige', deute: 'zeige', hinweis: 'zeige', richtig: 'richtig', haken: 'richtig', falsch: 'falsch', kreuz: 'falsch', farbe: 'farbe', wisch: 'wisch', wische: 'wisch', wischen: 'wisch' };
+    markiere: 'markiere', markier: 'markiere', 'ändere': 'ändere', aendere: 'ändere', 'ändern': 'ändere', ersetze: 'ändere', 'größe': 'größe', groesse: 'größe', skaliere: 'größe', 'lösche': 'lösche', loesche: 'lösche', entferne: 'lösche', tabelle: 'tabelle', zeitstrahl: 'zeitstrahl', zeitleiste: 'zeitstrahl', mindmap: 'mindmap', ablauf: 'ablauf', schritte: 'ablauf', kreislauf: 'kreislauf', zyklus: 'kreislauf', liste: 'liste', punkte: 'liste', bewege: 'bewege', bewegen: 'bewege', schiebe: 'bewege', verschiebe: 'bewege', drehe: 'drehe', dreh: 'drehe', drehen: 'drehe', kopiere: 'kopiere', kopie: 'kopiere', kopieren: 'kopiere', verdopple: 'kopiere', zeige: 'zeige', zeig: 'zeige', zeigen: 'zeige', deute: 'zeige', hinweis: 'zeige', richtig: 'richtig', haken: 'richtig', falsch: 'falsch', kreuz: 'falsch', farbe: 'farbe', wisch: 'wisch', wische: 'wisch', wischen: 'wisch' };
   const STORE = 'blob-tafel';
 
   let isOpen = false, hist = [], color = WHITE, sound = true, talk = false;
@@ -4171,6 +4314,210 @@ const Tafel = (() => {
     const W = n * cell + (n - 1) * gap, H = cell + (labels ? 9 : 1);
     return { svg: '<svg viewBox="-1 -1 ' + (W + 2) + ' ' + (H + 1) + '" style="width:min(' + (n === 1 ? 230 : n * 170) + 'px,100%)">' + s + '</svg>', ms: t + 300 };
   }
+  /* ---------- Mehr als Mathe: Tabelle, Zeitstrahl, Mindmap, Ablauf, Kreislauf, Liste ---------- */
+  const tw = (str, size) => HAND.width(plain(str), size);
+  function wrapT(str, size, maxW, maxLines = 4) {
+    const words = plain(str).split(/\s+/).filter(Boolean), lines = [];
+    let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (line && tw(t, size) > maxW) { lines.push(line); line = w; } else line = t; }
+    if (line) lines.push(line);
+    if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] += ' …'; }
+    return lines.length ? lines : [''];
+  }
+  const linesW = (lines, size) => Math.max(0, ...lines.map(l => tw(l, size)));
+  // mehrzeilige Beschriftung; y = Grundlinie der ersten Zeile
+  function TL(lines, x, y, size, col, t, anchor = 'middle') {
+    let s = '';
+    lines.forEach((ln, i) => { s += T(x, y + i * size * 1.25, ln, col, size, t, anchor); t += 90 + ln.length * 42; });
+    return { s, t };
+  }
+  const diaSVG = (W, H, s) => '<svg width="' + Math.ceil(W) + '" height="' + Math.ceil(H) + '" viewBox="0 0 ' + Math.ceil(W) + ' ' + Math.ceil(H) + '">' + s + '</svg>';
+  const splitList = (a) => a.split(/\s*(?:\||;|->|→|=>|⇒)\s*/).map(x => x.trim()).filter(Boolean);
+  const maxW = () => Math.max(280, colW || 600);
+
+  // tabelle: Kopf | Kopf ; Zelle | Zelle ; …   (erste Zeile = Überschriften)
+  function tableSVG(arg, col) {
+    const rows = arg.split(/\s*(?:;|\n)\s*/).filter(r => r.trim()).slice(0, 14).map(r => r.split('|').map(x => x.trim()).slice(0, 6));
+    const nc = Math.max(...rows.map(r => r.length));
+    if (!rows.length || nc < 1) return null;
+    const size = 21, pad = 12, cellMax = Math.max(90, (maxW() - 10) / nc - 2 * pad);
+    const cells = rows.map(r => [...Array(nc)].map((_, j) => wrapT(r[j] || '', size, cellMax, 3)));
+    const cw = [...Array(nc)].map((_, j) => Math.max(40, ...cells.map(r => linesW(r[j], size))) + 2 * pad);
+    const rh = cells.map(r => Math.max(...r.map(l => l.length)) * size * 1.25 + 14);
+    const W = cw.reduce((a, b) => a + b, 0) + 4, H = rh.reduce((a, b) => a + b, 0) + 4;
+    const acc = fillOf(col);
+    let s = '', t = 0, y = 2;
+    cells.forEach((r, i) => {
+      let x = 2;
+      r.forEach((lines, j) => { const o = TL(lines, x + pad, y + size * .95 + 6, size, i === 0 ? acc : col, t, 'start'); s += o.s; t = Math.max(t, o.t - 200); x += cw[j]; });
+      y += rh[i];
+      if (i < cells.length - 1) { s += P('M2 ' + y.toFixed(1) + 'H' + (W - 2).toFixed(1), i === 0 ? acc : col, i === 0 ? 2.2 : 1.2, t, 300); t += 200; }
+    });
+    let x = 2;
+    cw.slice(0, -1).forEach(w => { x += w; s += P('M' + x.toFixed(1) + ' 2V' + (H - 2).toFixed(1), col, 1.2, t, 350); t += 120; });
+    return { svg: diaSVG(W, H, s), ms: t + 300 };
+  }
+
+  // zeitstrahl: 1492 Kolumbus | 1517 Reformation | …
+  function timelineSVG(arg, col) {
+    const ev = splitList(arg).slice(0, 10).map(e => {
+      const m = e.match(/^(-?\d{1,4})(\s*(?:v\.?\s*chr\.?|n\.?\s*chr\.?))?\s*[:\-–]?\s*(.*)$/i);
+      if (!m) return { y: null, year: '', text: e };
+      const neg = m[2] && /v/i.test(m[2]);
+      return { y: neg ? -Math.abs(+m[1]) : +m[1], year: m[1] + (m[2] ? ' ' + m[2].trim() : ''), text: m[3] || '' };
+    });
+    if (!ev.length) return null;
+    const nums = ev.every(e => e.y != null) && ev.length > 1;
+    const acc = fillOf(col), size = 19;
+    let s = '', t = 0;
+    // senkrecht (passt auf jedes Handy): Jahre links, Ereignisse rechts
+    const X = 92, lw = maxW() - X - 30;
+    const labs = ev.map(e => wrapT(e.text, size, lw, 3));
+    const hs = labs.map(l => Math.max(46, l.length * size * 1.25 + 18));
+    let ys = [], y = 26;
+    if (nums) {
+      const lo = Math.min(...ev.map(e => e.y)), hi = Math.max(...ev.map(e => e.y)), span = Math.max(1, hi - lo);
+      const total = hs.reduce((a, b) => a + b, 0) * 1.25;
+      ys = ev.map(e => 26 + (e.y - lo) / span * total);
+      for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + hs[i - 1]);
+    } else ev.forEach((e, i) => { ys.push(y); y += hs[i]; });
+    const H = ys[ys.length - 1] + hs[hs.length - 1];
+    s += P('M' + X + ' 6V' + (H - 4).toFixed(1), col, 2.4, 0, 700) + P(arrowHead(X, 6 + 20, X, H - 4, 9), col, 2.4, 650, 150); t = 700;
+    ev.forEach((e, i) => {
+      const yy = ys[i];
+      s += F(circleD(X, yy, 5), acc, t, 1); t += 120;
+      if (e.year) { s += T(X - 14, yy + size * .35, e.year, acc, size, t, 'end'); t += 150 + e.year.length * 50; }
+      const o = TL(labs[i], X + 16, yy + size * .35, size, col, t, 'start'); s += o.s; t = o.t;
+    });
+    const W = X + 16 + Math.max(60, ...labs.map(l => linesW(l, size))) + 10;
+    return { svg: diaSVG(W, H, s), ms: t + 300 };
+  }
+
+  // mindmap: Mitte | Ast | Ast | …
+  function mindmapSVG(arg, col) {
+    const parts = splitList(arg).slice(0, 9);
+    if (!parts.length) return null;
+    const [mid, ...br] = parts, acc = fillOf(col), size = 19;
+    const W = Math.min(maxW(), 700), cw = Math.min(150, W / 4);
+    const ml = wrapT(mid, 24, 170, 2), mw = linesW(ml, 24) / 2 + 22, mh = ml.length * 15 + 20;
+    const labs = br.map(b => wrapT(b, size, cw, 3));
+    const R = Math.max(mh + 70, 120 + br.length * 6), H = 2 * R + 90, cx = W / 2, cy = H / 2;
+    let s = '', t = 0;
+    s += P('M' + (cx - mw) + ' ' + cy + 'a' + mw + ' ' + mh + ' 0 1 0 ' + 2 * mw + ' 0a' + mw + ' ' + mh + ' 0 1 0 ' + -2 * mw + ' 0', acc, 2.4, 0, 700); t = 600;
+    const o = TL(ml, cx, cy - (ml.length - 1) * 15 + 8, 24, col, t); s += o.s; t = o.t;
+    br.forEach((b, i) => {
+      const a = -Math.PI / 2 + (i + .5) * 2 * Math.PI / br.length, ca = Math.cos(a), sa = Math.sin(a);
+      const x1 = cx + ca * (mw + 4), y1 = cy + sa * (mh + 4), x2 = cx + ca * R * (W / H > 1.3 ? 1.5 : 1.05), y2 = cy + sa * R * .82;
+      const ex = clamp(x2, 20, W - 20), ey = clamp(y2, 18, H - 18);
+      s += P('M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'Q' + ((x1 + ex) / 2 + sa * 10).toFixed(1) + ' ' + ((y1 + ey) / 2 - ca * 10).toFixed(1) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1), col, 2, t, 400); t += 350;
+      const anchor = ca > .3 ? 'start' : ca < -.3 ? 'end' : 'middle', lines = labs[i];
+      const ly = sa > .3 ? ey + size * 1.1 : sa < -.3 ? ey - 8 - (lines.length - 1) * size * 1.25 : ey + size * .35;
+      const lx = anchor === 'start' ? Math.min(ex + 8, W - linesW(lines, size) - 4) : anchor === 'end' ? Math.max(ex - 8, linesW(lines, size) + 4) : ex;
+      const q = TL(lines, lx, ly, size, col, t, anchor); s += q.s; t = q.t;
+    });
+    return { svg: diaSVG(W, H, s), ms: t + 300 };
+  }
+
+  // ablauf: Schritt -> Schritt -> Schritt   (nebeneinander, wenn es passt, sonst untereinander)
+  function flowSVG(arg, col) {
+    const st = splitList(arg).slice(0, 10);
+    if (!st.length) return null;
+    const acc = fillOf(col), size = 19, pad = 12, gap = 46;
+    let labs = st.map(x => wrapT(x, size, 150, 3));
+    let bw = labs.map(l => linesW(l, size) + 2 * pad), bh = labs.map(l => l.length * size * 1.25 + 18);
+    const horiz = bw.reduce((a, b) => a + b, 0) + gap * (st.length - 1) + 8 <= maxW();
+    if (!horiz) { labs = st.map(x => wrapT(x, size, Math.min(360, maxW() - 40), 3)); bw = labs.map(l => linesW(l, size) + 2 * pad); bh = labs.map(l => l.length * size * 1.25 + 18); }
+    const boxW = horiz ? null : Math.max(...bw), Hmax = Math.max(...bh);
+    let s = '', t = 0, x = 4, y = 4;
+    st.forEach((_, i) => {
+      const w = horiz ? bw[i] : boxW, h = horiz ? Hmax : bh[i];
+      s += P('M' + (x + 8) + ' ' + y + 'H' + (x + w - 8) + 'Q' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + 8) + 'V' + (y + h - 8) + 'Q' + (x + w) + ' ' + (y + h) + ' ' + (x + w - 8) + ' ' + (y + h) + 'H' + (x + 8) + 'Q' + x + ' ' + (y + h) + ' ' + x + ' ' + (y + h - 8) + 'V' + (y + 8) + 'Q' + x + ' ' + y + ' ' + (x + 8) + ' ' + y, col, 2, t, 500); t += 400;
+      const o = TL(labs[i], x + w / 2, y + (h - labs[i].length * size * 1.25) / 2 + size * .95, size, col, t); s += o.s; t = o.t;
+      if (i < st.length - 1) {
+        if (horiz) { const ay = y + h / 2; s += P('M' + (x + w + 6) + ' ' + ay + 'H' + (x + w + gap - 6), acc, 2.2, t, 250) + P(arrowHead(x + w + 6, ay, x + w + gap - 6, ay, 9), acc, 2.2, t + 230, 120); x += w + gap; }
+        else { const ax = x + w / 2; s += P('M' + ax + ' ' + (y + h + 5) + 'V' + (y + h + 31), acc, 2.2, t, 250) + P(arrowHead(ax, y + h + 5, ax, y + h + 31, 9), acc, 2.2, t + 230, 120); y += h + 36; }
+        t += 380;
+      }
+    });
+    const W = horiz ? x + bw[bw.length - 1] + 6 : boxW + 10, H = horiz ? Hmax + 8 : y + bh[bh.length - 1] + 6;
+    return { svg: diaSVG(W, H, s), ms: t + 300 };
+  }
+
+  // kreislauf: Verdunstung -> Wolken -> Regen -> Versickern   (im Kreis, Pfeile laufen herum)
+  function cycleSVG(arg, col) {
+    const st = splitList(arg).slice(0, 8);
+    if (st.length < 2) return flowSVG(arg, col);
+    const acc = fillOf(col), size = 19, n = st.length;
+    const labs = st.map(x => wrapT(x, size, 130, 3));
+    const W = Math.min(maxW(), 560), R = Math.min(W / 2 - 80, 95 + n * 10), H = 2 * R + 120, cx = W / 2, cy = H / 2;
+    let s = '', t = 0;
+    const ang = (i) => -Math.PI / 2 + i * 2 * Math.PI / n;
+    st.forEach((_, i) => {
+      const a = ang(i), x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R, lines = labs[i];
+      const o = TL(lines, x, y - (lines.length - 1) * size * .62 + size * .35, size, col, t); s += o.s; t = o.t;
+      // Pfeil auf dem Kreis zum nächsten Schritt
+      const trim = (k) => { const b = ang(k), L = labs[k % n]; return clamp((Math.abs(Math.cos(b)) * linesW(L, size) / 2 + Math.abs(Math.sin(b)) * L.length * size * .7 + 14) / R, .3, 1.1); };
+      const a1 = a + trim(i), a2 = ang(i + 1) - trim(i + 1), r2 = R * .98;
+      if (a2 > a1) {
+        const p1 = [cx + Math.cos(a1) * r2, cy + Math.sin(a1) * r2], p2 = [cx + Math.cos(a2) * r2, cy + Math.sin(a2) * r2];
+        const pre = [cx + Math.cos(a2 - .08) * r2, cy + Math.sin(a2 - .08) * r2];
+        s += P('M' + p1.map(v => v.toFixed(1)).join(' ') + 'A' + r2 + ' ' + r2 + ' 0 0 1 ' + p2.map(v => v.toFixed(1)).join(' '), acc, 2.2, t, 450);
+        s += P(arrowHead(pre[0], pre[1], p2[0], p2[1], 9), acc, 2.2, t + 430, 120); t += 520;
+      }
+    });
+    return { svg: diaSVG(W, H, s), ms: t + 300 };
+  }
+
+  // liste: Punkt | Punkt | Punkt
+  function listSVG(arg, col) {
+    const it = splitList(arg).slice(0, 12);
+    if (!it.length) return null;
+    const size = 24, acc = fillOf(col), lw = maxW() - 40;
+    let s = '', t = 0, y = size;
+    const labs = it.map(x => wrapT(x, size, lw, 3));
+    labs.forEach(lines => {
+      s += F(circleD(10, y - size * .32, 4), acc, t, 1); t += 120;
+      const o = TL(lines, 26, y, size, col, t, 'start'); s += o.s; t = o.t;
+      y += lines.length * size * 1.25 + 10;
+    });
+    const W = 30 + Math.max(...labs.map(l => linesW(l, size))) + 6;
+    return { svg: diaSVG(W, y - size + 8, s), ms: t + 300 };
+  }
+
+  // Bild mit beschrifteten Teilen: Pfeile zeigen (von oben nach unten) auf die Stellen der Zeichnung
+  function partsSVG(f, parts, col) {
+    const acc = fillOf(col), cell = 24, size = 2.5, n = parts.length;
+    // Umriss der Zeichnung abtasten, damit die Pfeile wirklich auf die Zeichnung zeigen
+    const NS = 'http://www.w3.org/2000/svg', tmp = document.createElementNS(NS, 'svg');
+    tmp.setAttribute('style', 'position:absolute;width:0;height:0;visibility:hidden');
+    document.body.appendChild(tmp);
+    const pts = [];
+    f.nodes.forEach(([tag, at]) => {
+      if (tag !== 'path' || !at || !at.d) return;
+      const p = document.createElementNS(NS, 'path'); p.setAttribute('d', at.d); tmp.appendChild(p);
+      try { const L = p.getTotalLength(); for (let k = 0; k <= 40; k++) { const q = p.getPointAtLength(L * k / 40); pts.push([q.x, q.y]); } } catch (_) {}
+    });
+    tmp.remove();
+    const ys = pts.map(q => q[1]), top = ys.length ? Math.min(...ys) : 3, bot = ys.length ? Math.max(...ys) : 21;
+    let s = '', t = 0;
+    f.nodes.forEach(([tag, at]) => {
+      if (tag !== 'path' || !at || !at.d || at.stroke === 'none') return;
+      const dur = clamp(180 + at.d.length * 5, 220, 900);
+      s += P(at.d, col, .6, t, dur); t += dur * .85;
+    });
+    const LX = cell + 7;
+    parts.forEach((pt, i) => {
+      const yy = n === 1 ? (top + bot) / 2 : top + (bot - top) * (i + .5) / n;
+      const near = pts.filter(q => Math.abs(q[1] - yy) < 1.2);
+      const tx = near.length ? Math.max(...near.map(q => q[0])) + .6 : cell / 2;
+      const ly = 1.5 + (cell - 3) * (i + .5) / n;
+      s += P('M' + (LX - .8) + ' ' + ly.toFixed(2) + 'L' + tx.toFixed(2) + ' ' + yy.toFixed(2), acc, .35, t, 300);
+      s += F(circleD(tx, yy, .45), acc, t + 280, 1); t += 330;
+      s += T(LX, ly + size * .35, plain(pt), col, size, t, 'start'); t += 150 + pt.length * 50;
+    });
+    const W = LX + Math.max(...parts.map(p => tw(p, size))) + 1;
+    return { svg: '<svg viewBox="-1 -1 ' + (W + 2) + ' ' + (cell + 2) + '" style="width:min(' + Math.round(W * 13) + 'px,100%)">' + s + '</svg>', ms: t + 300 };
+  }
   // Geometrische Formen ohne Koordinaten: "rechteck 6 4", "rechtwinkliges dreieck a b c mit quadraten", "quader 6 3 4 cm" …
   // Jede Seite, Ecke und Fläche bekommt einen Namen, damit Blob mit „zeige:“ darauf zeigen kann.
   function formSVG(arg, col) {
@@ -4187,6 +4534,8 @@ const Tafel = (() => {
     const n = (k, d) => nums[k] ? nums[k].v : d;
     const has = (re) => words.some(w => re.test(w));
     const squares = has(/^quadrate/);
+    // Schlicht, außer der Nutzer will mehr: „beschriftet“ (alles), „mit maßen“ (Längen), „mit winkeln“ (Winkelbögen)
+    const full = has(/^(beschrift|bezeichn|buchstaben)/), measures = full || has(/^(maße|maßen|masse|massen|längen|laengen|seitenlängen|seitenlaengen)$/), angles = full || has(/^winkeln$/);
     const kind = has(/rechtwinklig/) ? 'rdreieck' : has(/^dreieck/) ? (nums.length === 2 ? 'rdreieck' : 'dreieck') : has(/^quadrat$/) ? 'quadrat' : has(/^(rechteck|viereck)/) ? 'rechteck'
       : has(/^kreis/) ? 'kreis' : has(/^parallelogramm/) ? 'para' : has(/^trapez/) ? 'trapez' : has(/^raute/) ? 'raute' : has(/^(quader|box)/) ? 'quader'
       : has(/^(würfel|wuerfel)/) ? 'wuerfel' : has(/^(strecke|linie)/) ? 'strecke' : has(/^winkel/) ? 'winkel' : has(/^quadrat/) ? 'quadrat' : null;
@@ -4212,11 +4561,11 @@ const Tafel = (() => {
     } else if (kind === 'para') {
       const a = n(0, 6), h = n(1, 3), sh = a * .3;
       polyOf([[0, 0], [a, 0], [a + sh, h], [sh, h]], [{ t: lab(0) || 'a', k: 'a' }, { k: 'b' }, { k: 'c' }, { k: 'd' }]);
-      dashed.push({ pts: [[sh, h], [sh, 0]], k: 'h' }); notes.push({ at: [sh, h / 2], text: nums[1] ? lab(1, 'h = ') : 'h', side: 'right' });
+      if (measures) { dashed.push({ pts: [[sh, h], [sh, 0]], k: 'h' }); notes.push({ at: [sh, h / 2], text: nums[1] ? lab(1, 'h = ') : 'h', side: 'right' }); }
     } else if (kind === 'trapez') {
       const a = n(0, 7), c = Math.min(n(1, 4), a), h = n(2, 3), off = (a - c) / 2;
       polyOf([[0, 0], [a, 0], [off + c, h], [off, h]], [{ t: lab(0) || 'a', k: 'a' }, { k: 'b' }, { t: lab(1) || 'c', k: 'c' }, { k: 'd' }]);
-      dashed.push({ pts: [[off, h], [off, 0]], k: 'h' }); notes.push({ at: [off, h / 2], text: nums[2] ? lab(2, 'h = ') : 'h', side: 'right' });
+      if (measures) { dashed.push({ pts: [[off, h], [off, 0]], k: 'h' }); notes.push({ at: [off, h / 2], text: nums[2] ? lab(2, 'h = ') : 'h', side: 'right' }); }
     } else if (kind === 'raute') {
       const a = n(0, 4);
       polyOf([[0, 0], [a, 0], [a * 1.5, a * .866], [a * .5, a * .866]], [{ t: lab(0) || 'a', k: 'a' }, { k: 'b' }, { k: 'c' }, { k: 'd' }]);
@@ -4228,7 +4577,7 @@ const Tafel = (() => {
       notes.push({ at: [a / 2, 0], text: lab(0) || 'a', side: 'below' }, { at: [a + dx / 2, dy / 2], text: kind === 'wuerfel' ? '' : (lab(1) || 'b'), side: 'right' }, { at: [0, c / 2], text: kind === 'wuerfel' ? (lab(0) || 'a') : (lab(2) || 'c'), side: 'left' });
     } else if (kind === 'kreis') {
       const r = n(0, 3);
-      circle = [0, 0, r]; lines.push({ pts: [[0, 0], [r, 0]], k: 'r' });
+      circle = [0, 0, r]; if (measures) lines.push({ pts: [[0, 0], [r, 0]], k: 'r' });
       notes.push({ at: [r / 2, 0], text: nums[0] ? lab(0, 'r = ') : 'r', side: 'above' }, { at: [0, 0], text: 'M', side: 'leftbelow', k: 'M' });
     } else if (kind === 'strecke') {
       const l = n(0, 5);
@@ -4270,7 +4619,7 @@ const Tafel = (() => {
     lines.forEach(l => { const len = lenOf(l.pts); if (!l.hidden) { s += P(pathOf(l.pts), col, 2.6, t, 200 + len * 1.4); t += 180 + len * 1.4; } tgt(l.k, pathOf(l.pts), 'line', l.k && 'seite ' + l.k); });
     if (circle) {
       const [cx, cy] = X([circle[0], circle[1]]);
-      s = P(circleD(cx, cy, circle[2] * k), col, 2.6, 0, 900) + s; t = Math.max(t, 900); s += F(circleD(cx, cy, 2.6), col, 300, 1);
+      s = P(circleD(cx, cy, circle[2] * k), col, 2.6, 0, 900) + s; t = Math.max(t, 900); if (measures) s += F(circleD(cx, cy, 2.6), col, 300, 1);
       tgt('kreis', circleD(cx, cy, circle[2] * k), 'line', 'umfang', 'kreislinie', 'form'); tgt('M', circleD(cx, cy, 4), 'point', 'mittelpunkt');
       tgt('d', 'M' + (cx - circle[2] * k) + ' ' + cy + 'H' + (cx + circle[2] * k), 'line', 'durchmesser');
     }
@@ -4280,8 +4629,20 @@ const Tafel = (() => {
       s += P(pathOf([q.pts[1], q.pts[2], q.pts[3], q.pts[0]]), col, 2, t, 500); t += 450;
       const c2 = q.pts.reduce((acc, p) => [acc[0] + p[0] / 4, acc[1] + p[1] / 4], [0, 0]), [qx, qy] = X(c2);
       const [ex, ey] = X([(q.pts[2][0] + q.pts[3][0]) / 2, (q.pts[2][1] + q.pts[3][1]) / 2]);
-      s += T(+(qx * .55 + ex * .45).toFixed(1), +(qy * .55 + ey * .45 + 6).toFixed(1), q.k + '²', fillOf(col), 17, t); t += 250;
+      if (full) { s += T(+(qx * .55 + ex * .45).toFixed(1), +(qy * .55 + ey * .45 + 6).toFixed(1), q.k + '²', fillOf(col), 17, t); t += 250; }
       tgt(q.k + '²', pathOf(q.pts, true), 'area', 'quadrat ' + q.k, q.k + '^2');
+    });
+    // Winkel an allen Ecken (nur „mit winkeln“ / „beschriftet“): rechte Winkel mit Punkt, andere als Bogen
+    if (angles && poly && corner == null) poly.forEach((C, i) => {
+      const A = poly[(i + poly.length - 1) % poly.length], B = poly[(i + 1) % poly.length], [cx, cy] = X(C);
+      const ua = [A[0] - C[0], A[1] - C[1]], ub = [B[0] - C[0], B[1] - C[1]], la = Math.hypot(...ua), lb = Math.hypot(...ub), r = 18;
+      const cos = (ua[0] * ub[0] + ua[1] * ub[1]) / (la * lb), right = Math.abs(cos) < .02;
+      const pa = [cx + ua[0] / la * r, cy - ua[1] / la * r], pb = [cx + ub[0] / lb * r, cy - ub[1] / lb * r];
+      const d = 'M' + pa.map(v => v.toFixed(1)).join(' ') + 'A' + r + ' ' + r + ' 0 0 ' + (ua[0] * ub[1] - ua[1] * ub[0] > 0 ? 0 : 1) + ' ' + pb.map(v => v.toFixed(1)).join(' ');
+      s += P(d, fillOf(col), 1.8, t, 250); t += 200;
+      if (right) { const mid = [(ua[0] / la + ub[0] / lb), (ua[1] / la + ub[1] / lb)], ml = Math.hypot(...mid) || 1; s += F(circleD(cx + mid[0] / ml * 9, cy - mid[1] / ml * 9, 2), fillOf(col), t, 1); }
+      tgt('winkel ' + (letters[i] || '').toLowerCase(), d + 'L' + cx + ' ' + cy + 'Z', 'area', ['α', 'β', 'γ', 'δ'][i]);
+      if (right) tgt('rechter winkel', d + 'L' + cx + ' ' + cy + 'Z', 'area');
     });
     if (corner != null) {
       // rechter Winkel: Bogen mit Punkt
@@ -4290,7 +4651,7 @@ const Tafel = (() => {
       const pa = [cx + ua[0] / la * r, cy - ua[1] / la * r], pb = [cx + ub[0] / lb * r, cy - ub[1] / lb * r];
       const d = 'M' + pa.map(v => v.toFixed(1)).join(' ') + 'A' + r + ' ' + r + ' 0 0 ' + (ua[0] * ub[1] - ua[1] * ub[0] > 0 ? 0 : 1) + ' ' + pb.map(v => v.toFixed(1)).join(' ');
       const mid = [(ua[0] / la + ub[0] / lb), (ua[1] / la + ub[1] / lb)], ml = Math.hypot(...mid) || 1;
-      s += P(d, col, 1.8, t, 300) + F(circleD(cx + mid[0] / ml * 10, cy - mid[1] / ml * 10, 2), col, t + 250, 1); t += 350;
+      if (angles) { s += P(d, col, 1.8, t, 300) + F(circleD(cx + mid[0] / ml * 10, cy - mid[1] / ml * 10, 2), col, t + 250, 1); t += 350; }
       tgt('rechter winkel', d + 'L' + cx + ' ' + cy + 'Z', 'area', 'winkel', 'γ', '90°');
     }
     if (arc) { const [cx, cy] = X([0, 0]), r = arc.r * k, ex = cx + r * Math.cos(arc.w), ey = cy - r * Math.sin(arc.w), d = 'M' + (cx + r) + ' ' + cy + 'A' + r + ' ' + r + ' 0 ' + (arc.w > Math.PI ? 1 : 0) + ' 0 ' + ex.toFixed(1) + ' ' + ey.toFixed(1); s += P(d, fillOf(col), 2, t, 400); t += 400; tgt('winkel', d + 'L' + cx + ' ' + cy + 'Z', 'area', 'α'); }
@@ -4304,7 +4665,7 @@ const Tafel = (() => {
     };
     if (poly) {
       edges.forEach((e, i) => {
-        if (!e || !e.t) return;
+        if (!e || !e.t || !(full || (measures && /\d/.test(e.t)))) return;
         const [ax, ay] = X(poly[i]), [bx, by] = X(poly[(i + 1) % poly.length]);
         const mx = (ax + bx) / 2, my = (ay + by) / 2, L = Math.hypot(bx - ax, by - ay) || 1;
         let nx = (by - ay) / L, ny = -(bx - ax) / L;
@@ -4313,12 +4674,12 @@ const Tafel = (() => {
       });
       letters.forEach((ch, i) => {
         const [vx, vy] = X(poly[i]), L = Math.hypot(vx - cxp, vy - cyp) || 1;
-        put(vx, vy, (vx - cxp) / L, (vy - cyp) / L, ch, 13, col);
+        if (full) put(vx, vy, (vx - cxp) / L, (vy - cyp) / L, ch, 13, col);
         tgt(ch, circleD(vx, vy, 5), 'point', 'punkt ' + ch.toLowerCase(), 'ecke ' + ch.toLowerCase());
       });
     }
     const SIDE = { below: [0, 1], above: [0, -1], left: [-1, 0], right: [1, 0], leftbelow: [-.7, .7], center: [0, 0] };
-    notes.forEach(nt => { if (!nt.text) return; const [px, py] = X(nt.at), [nx, ny] = SIDE[nt.side] || [0, 0]; put(px, py, nx, ny, nt.text, FS, /\d/.test(nt.text) ? fillOf(col) : col); });
+    notes.forEach(nt => { if (!nt.text || !(full || (kind === 'winkel') || (measures && /\d/.test(nt.text)))) return; const [px, py] = X(nt.at), [nx, ny] = SIDE[nt.side] || [0, 0]; put(px, py, nx, ny, nt.text, FS, /\d/.test(nt.text) ? fillOf(col) : col); });
     return { svg: '<svg viewBox="0 0 ' + W.toFixed(0) + ' ' + H.toFixed(0) + '" style="max-width:' + Math.round(W * 1.15) + 'px">' + s + '</svg>', ms: t + 300, targets };
   }
   // Funktionsgraph: "x^2 - 1 | -3 3"
@@ -4418,10 +4779,17 @@ const Tafel = (() => {
           const hw = HAND.text(plain(found.map(f => f.w).join(', ')), { size: 30, maxW: colW, maxMs: 2500 });
           el.classList.replace('tf-bild', 'tf-t'); el.innerHTML = hw.svg; return hw.ms;
         }
-        const fig = iconSVG(found, color, cap.trim());
+        const parts = cap.split(/,|;/).map(x => x.trim()).filter(Boolean).slice(0, 8);
+        const one = found.filter(f => f.nodes);
+        const fig = one.length === 1 && parts.length >= 2 ? partsSVG(one[0], parts, color) : iconSVG(found, color, cap.trim());
         el.innerHTML = fig.svg;
         if (!replaying && !inherit && !placing) requestAnimationFrame(() => followItem(el));
         return fig.ms;
+      }
+      case 'tabelle': case 'zeitstrahl': case 'mindmap': case 'ablauf': case 'kreislauf': case 'liste': {
+        const fig = { tabelle: tableSVG, zeitstrahl: timelineSVG, mindmap: mindmapSVG, ablauf: flowSVG, kreislauf: cycleSVG, liste: listSVG }[c.cmd](a, color);
+        if (!fig) return 0;
+        newItem('tf-dia tf-' + c.cmd, fig.svg, c); return fig.ms;
       }
       case 'form': {
         const fig = formSVG(a, color);
@@ -5406,9 +5774,22 @@ $('#userBtn').onclick = () => {
   renderMemory();
   renderVoices();
   $('#aboutLine').textContent = BLOB_CONFIG.appName + ' · Version ' + BLOB_CONFIG.version;
+  renderErrLog();
   if (isMobile()) app.classList.remove('sb-open');
   openModal(settingsModal);
 };
+// Fehlerprotokoll: hilft beim Finden von Abstürzen (bleibt nur auf diesem Gerät)
+function renderErrLog() {
+  const box = $('#errLog');
+  let l = [];
+  try { l = JSON.parse(localStorage.getItem('blobai:errors') || '[]'); } catch (_) {}
+  if (!Array.isArray(l) || !l.length) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = '<div>Fehlerprotokoll: ' + l.length + ' Einträge</div><button class="btn" type="button">Kopieren</button> <button class="btn" type="button">Leeren</button>';
+  const [cp, clr] = box.querySelectorAll('button');
+  cp.onclick = () => { copyText('Blob-AI ' + BLOB_CONFIG.version + ' · ' + navigator.userAgent + '\n' + l.map(e => new Date(e.t).toLocaleString('de-DE') + ' [' + e.w + '] ' + e.m).join('\n')); toast('Fehlerprotokoll kopiert'); };
+  clr.onclick = () => { localStorage.removeItem('blobai:errors'); renderErrLog(); };
+}
 $('#setName').addEventListener('input', (e) => {
   state.settings.name = e.target.value;
   save(); renderUser(); if (!welcome.hidden) renderWelcome();
@@ -5503,6 +5884,8 @@ modelsReady.then(() => {
   if (modelMenu.classList.contains('open')) renderModelList();
   if (models.status === 'offline') toast('Server nicht erreichbar – Demo-Modus aktiv', 'i-alert');
 });
+window.__blobOops = () => toast('Da ist kurz etwas schiefgelaufen – Blob-AI läuft weiter.', 'i-alert');
+window.__blobReady = true;
 </script>
 </body>
 </html>
