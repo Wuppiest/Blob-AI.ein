@@ -548,13 +548,8 @@ async function runImage(env, body) {
   // dann wird es mit der Änderung nachgemalt (NVIDIA, unbegrenzt gratis). Schlechter, weil Einzelheiten abweichen können – die App sagt das dazu.
   if (body.testQuota === true) notes.quota = true;   // TEST
   if (outMode === 'edit' && image && notes.quota) {
-    const redo = await improvePrompt(env, {
-      text: 'The image model cannot see the existing image, so write a COMPLETE description of it (you can see it) that lets the model paint it again as faithfully as possible: ' +
-        'kind of picture and style, layout from top to bottom and left to right, every subject with position, size, colours and details, background, and any short text in it. ' +
-        'In that description, this change is already done: ' + text,
-      previous, context, hasImage: true, mode: 'new', see: ref || image, words: 190,
-    });
-    prompt = redo.prompt.slice(0, 2000);
+    const desc = await describeForRepaint(env, ref || image, text, context);
+    if (desc) prompt = desc.slice(0, 2000);
     [width, height] = sizeFor(Number(body.size?.w), Number(body.size?.h), q.area);
     outMode = 'quota-fallback';
   }
@@ -618,6 +613,34 @@ async function readImage(res) {
   if (a?.finishReason === 'CONTENT_FILTERED' || a?.finish_reason === 'CONTENT_FILTERED') return { filtered: true };
   const b64 = a?.base64 || a?.b64_json || a?.image || j?.image;
   return { b64: typeof b64 === 'string' && b64 ? b64 : null };
+}
+// Nachmalen: Blob Vision beschreibt das ganze Bild so genau, dass es (mit der Änderung) neu gemalt werden kann
+async function describeForRepaint(env, see, change, context) {
+  const vis = MODELS.find(m => m.vision && PROVIDERS[m.provider] && env[PROVIDERS[m.provider].key]);
+  if (!vis || !see) return null;
+  const provider = PROVIDERS[vis.provider];
+  const system = [
+    'You see an image. A text-to-image model that CANNOT see it must paint it again as faithfully as possible, with one change.',
+    'Write ONE English prompt that describes the finished picture (with the change already applied – describe the result, not the change):',
+    'kind of picture and style (photo, map, drawing, worksheet …), layout from top to bottom and left to right, every important element with its position, size, shape and colours, the background, and short text that appears in it (in quotes).',
+    'Keep it suitable for school. At most 190 words. Answer ONLY with the prompt.',
+  ].join('\n');
+  try {
+    const res = await fetch(provider.url, {
+      method: 'POST', signal: AbortSignal.timeout(30000),
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + env[provider.key] },
+      body: JSON.stringify({
+        model: vis.model, stream: false, max_tokens: 600, temperature: 0.3,
+        messages: [{ role: 'system', content: '/no_think\n' + system },
+          { role: 'user', content: [{ type: 'text', text: (context ? 'Conversation (for context):\n' + context.slice(-1500) + '\n\n' : '') + 'The change (any language): ' + change }, { type: 'image_url', image_url: { url: see } }] }],
+        chat_template_kwargs: { enable_thinking: false, thinking: false },
+      }),
+    });
+    if (!res.ok) return null;
+    const j = await res.json();
+    const out = String(j.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim().replace(/^["'„“]+|["'“”]+$/g, '');
+    return out.length > 40 ? out : null;
+  } catch (_) { return null; }
 }
 // Blob Vision bewertet ein fertiges Bild: passt es zur Bitte, ist es sauber? Liefert Punkte und eine bessere Beschreibung
 async function judgeImage(env, b64, request, prompt) {
