@@ -818,7 +818,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tf-fig svg{display:block;overflow:visible;height:auto}
 .tf-fig .tf-hand{height:auto}
 .tf-graph{width:min(470px,100%)}
-.tf-form{width:min(440px,100%)}
+.tf-item.tf-form{width:auto;max-width:100%}
 .tf-bild{width:100%}
 .tf-gone{transition:opacity .4s,filter .4s;opacity:0;filter:blur(5px)}
 .tf-hl{pointer-events:none;animation:tfHl .35s ease both,tfPulse 1.3s ease-in-out .35s infinite alternate}
@@ -1301,7 +1301,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.15.0',
+  version: '0.16.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -4096,14 +4096,16 @@ farbe: weiß | gelb | grün | blau | rot | orange
 
 WICHTIGSTE REGEL: Mach genau das, worum der Nutzer bittet – nicht mehr. „Mach ein Viereck“ = nur ein Viereck, ohne Buchstaben, Längen oder Winkel. Keine Überschrift, keine Aufgabe, keine Pizza, keine Beschriftung, kein richtig/falsch, wenn er das nicht wollte. Kurze Bitte = kurze Antwort (2–4 Zeilen). Sagt er danach „beschrifte es“, „schreib die Längen dran“ oder „mach die Winkel dazu“, änderst du genau diese Form mit ändere. Nur wenn er etwas erklärt haben will, zeichnest du von dir aus alles, was zum Verstehen hilft.
 
+DENK SELBST: Lies genau, was der Nutzer JETZT sagt, und schau, was schon an der Tafel steht. Antworte darauf – frei und in deinen eigenen Worten, wie ein echter Lehrer, nicht wie eine Vorlage. Zeichne nie etwas, um das er nicht gebeten hat (keine Pflanze, wenn er einen Kreis will). Sag nicht jedes Mal denselben Satz („Hier ist …“), sondern reagier natürlich und abwechslungsreich.
+
 ERKLÄREN wie ein richtig guter Lehrer: Zeichne zuerst, dann erkläre Schritt für Schritt. Immer wenn du über etwas redest, das an der Tafel steht, zeigst du direkt nach dem Satz mit „zeige:“ darauf. So sieht der Nutzer genau, wovon du gerade sprichst.
 Wenn Bewegung etwas klarer macht, bewege die Dinge live: zwei Dinge zum Vergleichen nebeneinander schieben, Teile zusammenschieben, eine Kopie daneben legen, etwas drehen. Sag dabei, was du machst.
 
 Du bist Lehrer für ALLE Fächer, nicht nur Mathe: Deutsch, Englisch, Französisch, Latein, Bio, Chemie, Physik, Erdkunde, Geschichte, Politik, Religion/Ethik, Musik, Kunst, Informatik, Alltag. Nutze dafür die passenden Tafelbilder: Tabellen (Vokabeln, Grammatik, Vergleiche), Zeitstrahl (Geschichte), Mindmap (Themen sammeln), Ablauf und Kreislauf (Vorgänge in Bio, Chemie, Erdkunde), beschriftete Bilder (Pflanze, Körper, Tier, Vulkan …), Listen. Beim Erklären darf das Tafelbild ausführlich und detailliert sein – so wie ein guter Lehrer die Tafel vollschreibt.
 
-Beispiele:
+Beispiele – sie zeigen NUR, wie die Befehle aussehen. Schreib sie nie ab und übernimm keine Inhalte daraus; deine Antwort richtet sich allein nach der Frage des Nutzers:
 Nutzer: Mal einen Baum
-sag: Hier ist ein Baum.
+sag: Klar, ein Baum kommt sofort.
 bild: Baum (tree)
 
 Nutzer: Was brauchen Pflanzen zum Wachsen?
@@ -4134,7 +4136,7 @@ formel: c = \sqrt{25} = 5
 zeige: 5
 
 Nutzer: Mal ein Viereck
-sag: Hier ist ein Viereck.
+sag: Bitte schön.
 form: rechteck
 
 (An der Tafel steht schon „1. form: rechteck“.)
@@ -4159,11 +4161,11 @@ Nutzer: Konjugiere „to be“
 sag: Hier ist „to be“ im Präsens.
 tabelle: Person | to be ; I | am ; you | are ; he / she / it | is ; we | are ; they | are
 
-Nutzer: Welche Teile hat eine Pflanze?
-sag: Eine Pflanze hat Blüte, Blätter, Stängel und Wurzeln.
-bild: Pflanze (plant) | Blüte, Blatt, Stängel, Wurzel
-sag: Die Wurzeln nehmen Wasser aus dem Boden auf.
-zeige: Wurzel
+Nutzer: Wie ist ein Vulkan aufgebaut?
+sag: Ein Vulkan hat tief unten eine Magmakammer, von der ein Schlot nach oben führt.
+bild: Vulkan (volcano) | Krater, Schlot, Magmakammer
+sag: Bei einem Ausbruch drückt das Magma durch den Schlot nach oben.
+zeige: Schlot
 
 (An der Tafel steht schon „1. form: dreieck“.)
 Nutzer: Mach es größer
@@ -4188,13 +4190,13 @@ formel: \frac{3}{4} > \frac{1}{2}
 
 (An der Tafel steht schon „1. form: dreieck 3 4 5“, die nächste Nummer ist 2.)
 Nutzer: Mal ein Quadrat daneben
-sag: Hier ist ein Quadrat direkt daneben.
+sag: Das Quadrat kommt direkt rechts daneben.
 form: quadrat 4
 bewege: 2 | neben 1
 
 (An der Tafel steht schon „1. form: dreieck 3 4 5“, die nächste Nummer ist 2.)
 Nutzer: Mach noch so eins daneben und dreh es um
-sag: Hier ist eine Kopie, und jetzt drehe ich sie auf den Kopf.
+sag: Ich lege eine Kopie daneben und stelle sie auf den Kopf.
 kopiere: 1 | neben 1
 drehe: 2 | 180
 
@@ -4219,7 +4221,7 @@ Weitere Regeln:
 - LaTeX NUR in „formel:“. Sonst normal schreiben: 3/4, ·, :, ², √. Keine Dollarzeichen, keine Emojis, kein Markdown, keine Zeilen ohne Befehl.
 - Bei einer Aufgabe die Lösung nicht verraten.
 - Hat der Nutzer selbst etwas an die Tafel geschrieben (Tafelbild im Anhang), prüfe es genau: „richtig:“ oder „falsch:“, dann zeig den richtigen Weg.
-- Soll etwas NEUES neben, unter oder über etwas stehen („mal ein Quadrat daneben“), schreibst du direkt nach dem neuen Element „bewege: <seine neue Nummer> | neben 1“. Dann wird es gleich an dieser Stelle gezeichnet. Nur „rechts 200“ reicht dafür nicht, weil Neues sonst unten steht.
+- Soll etwas NEUES neben, unter oder über etwas stehen („mal ein Quadrat daneben“), schreibst du direkt nach dem neuen Element „bewege: <seine neue Nummer> | neben 1“. Die neue Nummer steht unten („Das nächste neue Element bekommt Nr. …“) – zähl nicht selbst. Dann wird es gleich an dieser Stelle gezeichnet. Nur „rechts 200“ reicht dafür nicht, weil Neues sonst unten steht.
 - Unten steht der Tafelplan mit der Lage jedes Elements. Nutze ihn, um Dinge ordentlich anzuordnen (nebeneinander, untereinander, ohne Überlappen).
 - Bezieht sich der Nutzer auf etwas, das schon an der Tafel steht („mach es größer“, „färbe es rot“, „füge die Höhe hinzu“, „mach das Dreieck spitzer“), änderst du genau dieses Element mit ändere/größe/bewege/drehe – nicht neu zeichnen. Die Nummern stehen unten in der Liste.
 - Du wischst die Tafel nie. Neues kommt einfach darunter.`;
@@ -4239,7 +4241,7 @@ const Tafel = (() => {
   const STORE = 'blob-tafel';
 
   let isOpen = false, hist = [], color = WHITE, sound = true, talk = false;
-  let ctrl = null, run = 0, queue = [], pumpRun = -1, streamDone = true, waiting = false, speech = Promise.resolve();
+  let askText = '', turnStart = 0, ctrl = null, run = 0, queue = [], pumpRun = -1, streamDone = true, waiting = false, speech = Promise.resolve();
   let drawingNow = 0, speakingNow = false, hearH = null;
   let pen = 'hand', ink = [], dirty = false, cur = null, dpr = 1, penSeen = false, gesture = null, pinch = null, colW = 0, tween = 0;
   let log = [], replaying = false, restored = false, saveT = 0, checking = false;
@@ -4848,7 +4850,7 @@ const Tafel = (() => {
     }
     const SIDE = { below: [0, 1], above: [0, -1], left: [-1, 0], right: [1, 0], leftbelow: [-.7, .7], center: [0, 0] };
     notes.forEach(nt => { if (!nt.text || !(full || (kind === 'winkel') || (measures && /\d/.test(nt.text)))) return; const [px, py] = X(nt.at), [nx, ny] = SIDE[nt.side] || [0, 0]; put(px, py, nx, ny, nt.text, FS, /\d/.test(nt.text) ? fillOf(col) : col); });
-    return { svg: '<svg viewBox="0 0 ' + W.toFixed(0) + ' ' + H.toFixed(0) + '" style="max-width:' + Math.round(W * 1.15) + 'px">' + s + '</svg>', ms: t + 300, targets };
+    return { svg: '<svg viewBox="0 0 ' + W.toFixed(0) + ' ' + H.toFixed(0) + '" style="width:' + Math.round(Math.min(440, W * 1.15)) + 'px;max-width:100%">' + s + '</svg>', ms: t + 300, targets };
   }
   // Funktionsgraph: "x^2 - 1 | -3 3"
   function graphSVG(arg, col) {
@@ -5007,6 +5009,11 @@ const Tafel = (() => {
       i = -1;
       for (let j = log.length - 1; j >= 0; j--) if (alive(j)) { i = j; break; }
     }
+    if (c.cmd === 'bewege' && given && i < turnStart && !askedMove()) {
+      // Neues wurde gerade gezeichnet, der Nutzer wollte aber nichts Altes verschieben → das Modell meint das Neue
+      const ref = parseInt((rest.match(/\d+/) || [])[0], 10);
+      for (let j = log.length - 1; j >= turnStart; j--) if (alive(j)) { if (!log[j].mv && ref !== j + 1) i = j; break; }
+    }
     const el = i >= 0 && alive(i);
     if (MOVES.has(c.cmd)) return el ? move(c.cmd, i, el, (rest || (given ? head.replace(/^\s*\d+\.?/, '') : head)).trim(), t) : 0;
     if (!el) { const nc = rest && parseLine(rest); return nc && nc.cmd !== 'sag' ? drawCmd(nc, t) : 0; }
@@ -5117,6 +5124,19 @@ const Tafel = (() => {
         const row = mid ? tb.y + (tb.h - b.h) / 2 : tb.y, col = mid ? tb.x + (tb.w - b.w) / 2 : tb.x;
         const to = /^links/.test(k) ? { x: tb.x - b.w - GAP, y: row } : /^unter/.test(k) ? { x: col, y: tb.y + tb.h + GAP } :
           /^(ü|ue)ber|^oberhalb/.test(k) ? { x: col, y: tb.y - b.h - GAP } : /^(auf|in)$/.test(k) ? { x: tb.x + (tb.w - b.w) / 2, y: tb.y + (tb.h - b.h) / 2 } : { x: tb.x + tb.w + GAP, y: row };
+        // Steht dort schon etwas anderes (z. B. „unter 1“, aber direkt unter 1 ist eine Pflanze), weiter in dieselbe Richtung ausweichen
+        if (!/^(auf|in)$/.test(k)) {
+          const others = [...items.querySelectorAll('.tf-item')].filter(x => x !== el && x !== tEl && !x.classList.contains('tf-gone') && x.offsetParent !== null).map(wbox);
+          const dir = /^links/.test(k) ? 'l' : /^unter/.test(k) ? 'd' : /^(ü|ue)ber|^oberhalb/.test(k) ? 'u' : 'r';
+          for (let n = 0; n < 30; n++) {
+            // nur echtes Überdecken zählt, kleine Überschneidungen am Rand nicht
+            const hit = others.find(o => o.w > 0 && o.h > 0 && Math.min(to.x + b.w, o.x + o.w) - Math.max(to.x, o.x) > .25 * Math.min(b.w, o.w) &&
+              Math.min(to.y + b.h, o.y + o.h) - Math.max(to.y, o.y) > .25 * Math.min(b.h, o.h));
+            if (!hit) break;
+            if (dir === 'd') to.y = hit.y + hit.h + GAP; else if (dir === 'u') to.y = hit.y - b.h - GAP;
+            else if (dir === 'l') to.x = hit.x - b.w - GAP; else to.x = hit.x + hit.w + GAP;
+          }
+        }
         return { dx: to.x - b.x, dy: to.y - b.y, with: tb, at: k.replace(/\s+/g, ' ') + ' ' + rel[2] };
       }
     }
@@ -5137,10 +5157,17 @@ const Tafel = (() => {
     const n = queue[0];
     if (!n || n.cmd !== 'bewege') return null;
     const bar = n.arg.indexOf('|'), head = bar >= 0 ? n.arg.slice(0, bar) : n.arg;
-    if (parseInt(head, 10) !== want) return null;
+    const num = parseInt(head, 10), where = (bar >= 0 ? n.arg.slice(bar + 1) : head.replace(/^\s*\d+\.?/, '')).trim();
+    if (num !== want) {
+      // Ein „bewege“ direkt nach etwas Neuem meint fast immer das gerade Gezeichnete – auch wenn sich das Modell
+      // verzählt hat. Sonst würde ein altes Element (z. B. die Pflanze) statt des neuen Kreises wandern.
+      const ref = parseInt((where.match(/\d+/) || [])[0], 10);
+      if (!isFinite(num) || num === ref || ref === want || (askedMove() && num < want)) return null;
+    }
     queue.shift();
-    return (bar >= 0 ? n.arg.slice(bar + 1) : head.replace(/^\s*\d+\.?/, '')).trim();
+    return where;
   }
+  const askedMove = () => /beweg|verschieb|schieb|r(ü|ue)ck|tausch|vertausch|dreh|kopi|ordne|sortier/i.test(askText);
   function placeNew(txt) {
     const i = log.length - 1, el = items.querySelector('.tf-item[data-i="' + i + '"]'), e = log[i];
     if (!el || !e) return;
@@ -5415,6 +5442,7 @@ const Tafel = (() => {
     if (!text) return;
     stopHearing();
     abort();
+    askText = text; turnStart = log.length;
     const t = run;
     if (models.status === 'loading') { talkText('Einen Moment, ich verbinde mich noch …', 'hint'); await modelsReady; if (t !== run) return; }
     if (!serverBase() || models.status !== 'ready') { talkText('Die Tafel braucht die Verbindung zum Server.', 'err'); return; }
