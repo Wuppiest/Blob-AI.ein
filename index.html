@@ -1314,15 +1314,15 @@ const BLOB_CONFIG = {
 
 // Aufwand: steuert, wie ausführlich und gründlich Blob antwortet
 const EFFORTS = [
-  { id: 'gering', name: 'Gering', level: 1, description: 'Kurze, schnelle Antworten',
+  { id: 'gering', name: 'Gering', level: 1, description: 'Kurze, schnelle Antworten · Bilder schnell',
     prompt: 'Aufwand: GERING. Antworte so kurz wie möglich: direkt die Antwort in 1–3 Sätzen oder einer sehr kurzen Liste. ' +
             'Keine Einleitung, keine Wiederholung der Frage, keine Zusatzinfos, außer der Nutzer fragt ausdrücklich danach.' },
   { id: 'normal', name: 'Normal', level: 2, description: 'Ausgewogen für den Alltag', prompt: '' },
-  { id: 'hoch', name: 'Hoch', level: 3, description: 'Gründliche Erklärungen für komplexere Fragen',
+  { id: 'hoch', name: 'Hoch', level: 3, description: 'Gründliche Erklärungen · Bilder in bester Qualität',
     prompt: 'Aufwand: HOCH. Nimm dir Zeit für eine gründliche Antwort. Denke Schritt für Schritt, erkläre Zusammenhänge und das Warum, ' +
             'nutze passende Beispiele und strukturiere mit Überschriften und Listen. Prüfe Rechnungen und Fakten sorgfältig, ' +
             'bevor du antwortest, und schließe mit einer kurzen Zusammenfassung.' },
-  { id: 'ultra', name: 'Ultra', level: 4, description: 'Maximale Gründlichkeit für die schwersten Aufgaben',
+  { id: 'ultra', name: 'Ultra', level: 4, description: 'Maximale Gründlichkeit · Bilder in bester Qualität',
     prompt: 'Aufwand: ULTRA. Das ist eine sehr anspruchsvolle Aufgabe – arbeite maximal gründlich. Zerlege das Problem in Teilschritte ' +
             'und löse jeden Schritt nachvollziehbar. Prüfe Zwischenergebnisse und dein Endergebnis kritisch auf Fehler, betrachte ' +
             'Sonderfälle und, wo sinnvoll, alternative Lösungswege. Erkläre so, dass man alles vollständig verstehen und selbst ' +
@@ -2816,51 +2816,8 @@ async function annotateImage(c, cmds) {
   save(); renderHistory();
 }
 
-// Nach einer Bearbeitung: Nur was sich wirklich verändert hat, kommt aus dem neuen Bild.
-// Alles andere bleibt Pixel für Pixel das Original (Schrift bleibt scharf, nichts verschiebt sich heimlich).
-async function keepUnchanged(srcUrl, editUrl) {
-  const [A, B] = await Promise.all([dataUrlToImage(srcUrl), dataUrlToImage(editUrl)]);
-  const ar = A.naturalWidth / A.naturalHeight, br = B.naturalWidth / B.naturalHeight;
-  if (!ar || !br || Math.abs(ar - br) / ar > 0.05) return editUrl;          // anderer Ausschnitt → nicht mischen
-  const sc = Math.min(1, 2000 / Math.max(A.naturalWidth, A.naturalHeight));
-  const W = Math.round(A.naturalWidth * sc), H = Math.round(A.naturalHeight * sc);
-  const gw = 160, gh = Math.max(8, Math.round(gw * H / W)), N = gw * gh;
-  const grid = (img) => { const cv = document.createElement('canvas'); cv.width = gw; cv.height = gh; const g = cv.getContext('2d', { willReadFrequently: true }); g.filter = 'blur(1px)'; g.drawImage(img, 0, 0, gw, gh); return g.getImageData(0, 0, gw, gh).data; };
-  const a = grid(A), b = grid(B), d = new Float32Array(N);
-  for (let i = 0; i < N; i++) { const o = i * 4; d[i] = Math.hypot(a[o] - b[o], a[o + 1] - b[o + 1], a[o + 2] - b[o + 2]); }
-  const base = Float32Array.from(d).sort()[Math.floor(N / 2)];
-  const thr = Math.max(28, base * 2.2);
-  let m = new Uint8Array(N), hits = 0;
-  for (let i = 0; i < N; i++) if (d[i] > thr) { m[i] = 1; hits++; }
-  const frac = hits / N;
-  if (frac > 0.6 || frac < 0.0005) return editUrl;                            // alles neu (z. B. Stil) oder kaum etwas
-  // etwas großzügiger: Rand um die Änderung mitnehmen
-  for (let pass = 0; pass < 2; pass++) {
-    const n = new Uint8Array(N);
-    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
-      const i = y * gw + x;
-      n[i] = m[i] || (x > 0 && m[i - 1]) || (x < gw - 1 && m[i + 1]) || (y > 0 && m[i - gw]) || (y < gh - 1 && m[i + gw]) ? 1 : 0;
-    }
-    m = n;
-  }
-  const mc = document.createElement('canvas'); mc.width = gw; mc.height = gh;
-  const mg = mc.getContext('2d'), md = mg.createImageData(gw, gh);
-  for (let i = 0; i < N; i++) { md.data[i * 4 + 3] = m[i] ? 255 : 0; }
-  mg.putImageData(md, 0, 0);
-  const out = document.createElement('canvas'); out.width = W; out.height = H;
-  const og = out.getContext('2d');
-  og.drawImage(A, 0, 0, W, H);
-  const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
-  const tg = tmp.getContext('2d');
-  tg.drawImage(B, 0, 0, W, H);
-  tg.globalCompositeOperation = 'destination-in';
-  tg.imageSmoothingEnabled = true; tg.filter = 'blur(' + Math.round(W / gw) + 'px)';
-  tg.drawImage(mc, 0, 0, W, H);
-  og.drawImage(tmp, 0, 0);
-  return out.toDataURL('image/jpeg', 0.92);
-}
 // Bildqualität folgt dem gewählten Aufwand: gering = schnell, hoch = dauert länger und sieht besser aus
-const imageQuality = () => ({ gering: 'fast', hoch: 'high' })[state.effort] || 'normal';
+const imageQuality = () => ({ gering: 'fast', hoch: 'high', ultra: 'high' })[state.effort] || 'normal';
 // Wartet ms – oder kürzer, sobald der Nutzer zur App zurückkehrt (dann gleich nachsehen)
 function napVisible(ms, signal) {
   return new Promise(res => {
@@ -2922,7 +2879,6 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto', resume = nu
     else {
       const ref = mode === 'new' ? null : latestImage(c);
       msg.photo = !!(ref && ref.photo);
-      if (ref && ref.id) msg.srcId = ref.id;
       // Ausgangsbild für Bearbeitungen verkleinern (max. 1024 px) + kleine Fassung (unter 512 px)
       let image = null, size = null, small = null;
       if (ref) {
@@ -2950,10 +2906,8 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto', resume = nu
     if (!res.ok) throw new Error((j && j.error) || 'Server-Fehler (' + res.status + ')');
     // Ein Foto des Nutzers nie stillschweigend durch ein ganz neues Bild ersetzen
     if (msg.photo && /fallback/.test(res.headers.get('X-Blob-Mode') || '')) throw new Error(PHOTO_EDIT_MSG);
-    let url = pickImage(j);
+    const url = pickImage(j);
     const how = res.headers.get('X-Blob-Mode') || 'new';
-    // Bearbeitet: Was sich nicht ändern sollte, kommt gestochen scharf aus dem Original
-    if (how === 'edit' && msg.srcId) { try { const src = imageStore.get(msg.srcId); if (src) url = await keepUnchanged(src, url); } catch (e) { console.warn('Original behalten', e); } }
     const img = await dataUrlToImage(url);
     const thumb = encode(img, 768, 160000, 0.82);
     const id = uid();
