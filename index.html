@@ -817,7 +817,12 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 @keyframes tfDraw{to{stroke-dashoffset:0}}
 .tf-fade{opacity:0;animation:tfFade .35s ease var(--w,0ms) forwards}
 @keyframes tfFade{to{opacity:1}}
-.tf-items.wipe > *{animation:tfWipe .45s ease forwards}
+.tf-items.wipe > *{animation:tfWipe .45s ease forwards!important}
+.tf-plain{font-size:1.35em;letter-spacing:.02em}
+.tf-now,.tf-now *{animation:none!important}
+.tf-now.tf-write,.tf-now .tf-write{clip-path:none}
+.tf-now .tf-draw{stroke-dashoffset:0}
+.tf-now .tf-fade{opacity:1}
 @keyframes tfWipe{to{opacity:0;filter:blur(6px);transform:translateX(-14px)}}
 
 @media (max-width:760px),(max-aspect-ratio:1/1){
@@ -1204,7 +1209,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.7.1',
+  version: '0.7.2',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -1481,6 +1486,29 @@ function mathHTML(tex, display) {
 function rerenderMessages() {
   if (typeof thread === 'undefined') return;
   thread.querySelectorAll('.msg.bot').forEach(el => { if (el._msg) updateBotMessage(el, el.classList.contains('last')); });
+}
+
+// LaTeX → normale Schrift (für Tafel und Sprechblase), z. B. \frac{3}{4} → 3/4, x^2 → x²
+const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '+': '⁺', '-': '⁻', n: 'ⁿ', x: 'ˣ' };
+const SUB = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉' };
+const TEXSYM = { cdot: '·', times: '·', div: ':', pm: '±', mp: '∓', le: '≤', leq: '≤', ge: '≥', geq: '≥', neq: '≠', ne: '≠', approx: '≈', equiv: '≡',
+  pi: 'π', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', lambda: 'λ', mu: 'μ', rho: 'ρ', sigma: 'σ', Sigma: 'Σ', omega: 'ω', Omega: 'Ω', varphi: 'φ', phi: 'φ', theta: 'θ',
+  degree: '°', circ: '°', infty: '∞', to: '→', rightarrow: '→', Rightarrow: '⇒', leftarrow: '←', Leftrightarrow: '⇔', implies: '⇒', cdots: '…', ldots: '…', dots: '…',
+  in: '∈', notin: '∉', cup: '∪', cap: '∩', subset: '⊂', angle: '∠', perp: '⊥', parallel: '∥', triangle: '△', percent: '%', euro: '€', quad: ' ', qquad: ' ', left: '', right: '', displaystyle: '', limits: '' };
+function texPlain(src) {
+  let t = String(src || '').replace(/\$\$?|\\\(|\\\)|\\\[|\\\]/g, '');
+  if (!/[\\^_{}]/.test(t)) return t.replace(/\s{2,}/g, ' ');
+  const grp = (x) => /^[\w.,²³]+$/.test(x) ? x : '(' + x + ')';
+  for (let i = 0; i < 4; i++) {
+    t = t.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_, a, b) => grp(a.trim()) + '/' + grp(b.trim()))
+      .replace(/\\sqrt\s*\[([^\]]*)\]\s*\{([^{}]*)\}/g, '$1√$2')
+      .replace(/\\sqrt\s*\{([^{}]*)\}/g, (_, a) => '√' + grp(a.trim()))
+      .replace(/\\(?:text|mathrm|mathbf|mathit|textbf|textit|operatorname|boxed|overline|underline|vec)\s*\{([^{}]*)\}/g, '$1');
+  }
+  t = t.replace(/\\([A-Za-z]+)/g, (m, k) => (k in TEXSYM ? TEXSYM[k] : '')).replace(/\\[,;:! ]/g, ' ').replace(/\\%/g, '%').replace(/\\\\/g, ' ');
+  t = t.replace(/\^\{([^{}]*)\}|\^(\S)/g, (m, a, b) => { const e = a != null ? a : b; return [...e].every(ch => SUP[ch]) ? [...e].map(ch => SUP[ch]).join('') : '^' + e; });
+  t = t.replace(/_\{([^{}]*)\}|_(\d)/g, (m, a, b) => { const e = a != null ? a : b; return [...e].every(ch => SUB[ch]) ? [...e].map(ch => SUB[ch]).join('') : e; });
+  return t.replace(/[{}]/g, '').replace(/\s{2,}/g, ' ');
 }
 
 function mdInline(src) {
@@ -3526,8 +3554,8 @@ const TAFEL_PROMPT = `Du stehst gerade mit dem Nutzer an einer TAFEL. Erkläre w
 
 sag: was du laut sagst (kurz, 1–2 Sätze)
 überschrift: Titel
-text: kurze Zeile an der Tafel (Formeln als $LaTeX$)
-formel: LaTeX ohne Dollarzeichen (groß in der Mitte)
+text: kurze Zeile an der Tafel
+formel: eine Rechnung oder Formel in LaTeX ohne Dollarzeichen (groß in der Mitte)
 aufgabe: eine Aufgabe für den Nutzer
 kreis: 3/4  (Kreis/Pizza in Teile geteilt, Anteil ausgemalt)
 balken: 2/5  (Rechteck in Teile geteilt, Anteil ausgemalt)
@@ -3537,16 +3565,17 @@ markiere: genauer Text, der schon an der Tafel steht (wird eingekringelt)
 richtig: kurzer Kommentar
 falsch: was falsch ist
 farbe: weiß | gelb | grün | blau | rot | orange  (gilt für die folgenden Zeilen)
-wisch  (wischt die ganze Tafel)
 
 Regeln:
 - Immer abwechselnd: zuerst „sag:“, dann sofort die Tafel-Befehle, die genau dazu passen. So entsteht das Tafelbild live, während du sprichst.
 - An die Tafel kommen nur Stichworte, Formeln und Zeichnungen – nicht alles, was du sagst. Tafelzeilen höchstens etwa {N} Zeichen.
-- Zeichne, wo es hilft (Brüche als kreis/balken, Zahlen auf dem zahlenstrahl, Geometrie und Physik als skizze, Pfeile für Zusammenhänge).
+- Zeichne, wo es hilft: Brüche als kreis/balken, Zahlen auf dem zahlenstrahl.
+- „skizze“ NUR für echte Figuren, die zum Thema gehören (z. B. Dreieck mit beschrifteten Seiten, Rechteck mit Maßen, Kraftpfeile an einem Körper). Keine Deko, keine Symbole, keine Fantasie-Formen, keine Gesichter oder Gegenstände. Jede Figur sauber beschriften. Im Zweifel lieber keine Skizze.
+- LaTeX und Backslash-Befehle NUR in „formel:“. In sag, text, überschrift und aufgabe schreibst du normal: Brüche als 3/4, mal als ·, geteilt als :, Hochzahlen als ², ³, Wurzel als √. Keine Dollarzeichen, keine Emojis, kein Markdown.
 - Höchstens 16 Befehle pro Antwort. Kein Markdown, keine Aufzählungszeichen, keine Zeilen ohne Befehl.
 - Möchte der Nutzer eine Aufgabe: schreib sie mit „aufgabe:“ an, verrate die Lösung nicht und sag, dass er sie mit der Kreide an die Tafel schreiben und dann auf den Haken tippen kann.
 - Hat der Nutzer selbst etwas an die Tafel geschrieben (Tafelbild im Anhang, handschriftliche Kreide), schau genau hin und sag, ob es stimmt: „richtig:“ oder „falsch:“, dann zeig den richtigen Weg.
-- Beginnt ein ganz neues Thema und steht schon einiges an der Tafel, fang mit „wisch“ an.`;
+- Du wischst die Tafel NIE. Alles bleibt stehen, auch was der Nutzer geschrieben hat. Neues schreibst du einfach darunter.`;
 
 const Tafel = (() => {
   const root = $('#tafel'), items = $('#tfItems'), board = $('#tfBoard'), world = $('#tfWorld'), canvas = $('#tfCanvas'), zoomLbl = $('#tfZoomFit'),
@@ -3560,11 +3589,13 @@ const Tafel = (() => {
   const CMDS = { sag: 'sag', sage: 'sag', sprich: 'sag', 'überschrift': 'h', ueberschrift: 'h', titel: 'h', text: 'text', schreib: 'text', schreibe: 'text', formel: 'formel', mathe: 'formel',
     aufgabe: 'aufgabe', kreis: 'kreis', pizza: 'kreis', balken: 'balken', zahlenstrahl: 'zahlenstrahl', skizze: 'skizze', zeichne: 'skizze', zeichnung: 'skizze',
     markiere: 'markiere', markier: 'markiere', richtig: 'richtig', haken: 'richtig', falsch: 'falsch', kreuz: 'falsch', farbe: 'farbe', wisch: 'wisch', wische: 'wisch', wischen: 'wisch' };
+  const STORE = 'blob-tafel';
 
   let isOpen = false, hist = [], color = WHITE, sound = true, talk = false;
   let ctrl = null, run = 0, queue = [], pumpRun = -1, streamDone = true, waiting = false, speech = Promise.resolve();
   let drawingNow = 0, speakingNow = false, hearH = null;
   let pen = 'hand', ink = [], dirty = false, cur = null, dpr = 1, penSeen = false, gesture = null, pinch = null, colW = 0, tween = 0;
+  let log = [], replaying = false, restored = false, saveT = 0;   // log: alles, was Blob an die Tafel geschrieben hat (zum Speichern)
   const view = { x: 0, y: 0, s: 1 }, pointers = new Map();
   const MIN_S = .25, MAX_S = 3;
   const hasInk = () => ink.some(st => !st.erase);
@@ -3580,7 +3611,7 @@ const Tafel = (() => {
     Blob.setState(hearH ? 'listening' : drawingNow > 0 ? 'teaching' : speakingNow ? 'speaking' : waiting ? 'thinking' : 'idle', true);
   }
   function talkText(text, cls = '') {
-    bubble.textContent = text;
+    bubble.textContent = texPlain(text);
     bubble.className = 'tf-bubble show' + (cls ? ' ' + cls : '');
     bubble.scrollTop = 0;
   }
@@ -3592,6 +3623,18 @@ const Tafel = (() => {
     if (sound && Speaker.ok) await new Promise(res => { const safety = setTimeout(res, 4000 + text.length * 120); Speaker.say(toSpeech(text), { onEnd: () => { clearTimeout(safety); res(); } }); });
     else await sleep(Math.min(6000, 600 + text.length * 42));
     if (t === run) { speakingNow = false; mood(); }
+  }
+
+  /* ---------- Formeln lesbar machen ---------- */
+  // Formeln (in $…$) nur mit KaTeX setzen; alles andere wird zu normaler Schrift (3/4, ·, ², √ …)
+  function boardInline(src) {
+    return String(src).split(/(\$[^$\n]+\$|\\\([\s\S]+?\\\))/g).map((p, i) => i % 2 && katexState === 'ready'
+      ? mdInline(p)
+      : esc(texPlain(p)).replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>')).join('');
+  }
+  const fracHTML = (f) => katexState === 'ready' ? mathHTML('\\frac{' + f.n + '}{' + f.d + '}', false) : esc(f.n + '/' + f.d);
+  function formelHTML(tex) {
+    return katexState === 'ready' ? mathHTML(tex, true) : '<span class="tf-plain">' + esc(texPlain(tex)) + '</span>';
   }
 
   /* ---------- Befehle lesen ---------- */
@@ -3609,7 +3652,7 @@ const Tafel = (() => {
   }
   function addLine(line, t) {
     const c = parseLine(line);
-    if (!c || (!c.arg && c.cmd !== 'wisch')) return;
+    if (!c || c.cmd === 'wisch' || !c.arg) return;   // Blob darf die Tafel nicht selbst wischen
     if (waiting) { waiting = false; mood(); }
     queue.push(c);
     pump(t);
@@ -3640,7 +3683,8 @@ const Tafel = (() => {
     el.dataset.kind = c.word || c.cmd; el.dataset.src = c.arg;
     el.innerHTML = html;
     items.appendChild(el);
-    requestAnimationFrame(() => followItem(el));
+    if (replaying) el.classList.add('tf-now');
+    else requestAnimationFrame(() => followItem(el));
     return el;
   }
   const writeMs = (s) => clamp(350 + String(s).length * 38, 500, 2600);
@@ -3754,23 +3798,24 @@ const Tafel = (() => {
   }
   async function drawCmd(c, t) {
     const a = c.arg;
+    if (!replaying) { log.push({ cmd: c.cmd, word: c.word, arg: a, col: color }); saveSoon(); }
     switch (c.cmd) {
       case 'h': {
-        const el = newItem('tf-h', mdInline(a) + '<svg viewBox="0 0 100 10" preserveAspectRatio="none">' + P('M1 6 Q 50 2 99 5', YELLOW, 2.2, writeMs(a) - 200, 450, ' vector-effect="non-scaling-stroke"') + '</svg>', c);
+        const el = newItem('tf-h', boardInline(a) + '<svg viewBox="0 0 100 10" preserveAspectRatio="none">' + P('M1 6 Q 50 2 99 5', YELLOW, 2.2, writeMs(a) - 200, 450, ' vector-effect="non-scaling-stroke"') + '</svg>', c);
         write(el, writeMs(a)); return writeMs(a) + 300;
       }
-      case 'text': { const el = newItem('tf-t', mdInline(a), c); write(el, writeMs(a)); return writeMs(a); }
+      case 'text': { const el = newItem('tf-t', boardInline(a), c); write(el, writeMs(a)); return writeMs(a); }
       case 'formel': {
         const tex = a.replace(/^\$+|\$+$/g, '').replace(/^\\\[|\\\]$/g, '');
-        const el = newItem('tf-formel', mathHTML(tex, true), c); el._tex = tex;
+        const el = newItem('tf-formel', formelHTML(tex), c); el._tex = tex;
         const ms = clamp(500 + tex.length * 30, 800, 2400); write(el, ms); return ms;
       }
-      case 'aufgabe': { const el = newItem('tf-aufgabe', '<b>Aufgabe</b>' + mdInline(a), c); write(el, writeMs(a) + 300); return writeMs(a) + 300; }
+      case 'aufgabe': { const el = newItem('tf-aufgabe', '<b>Aufgabe</b>' + boardInline(a), c); write(el, writeMs(a) + 300); return writeMs(a) + 300; }
       case 'kreis': case 'balken': {
         const f = frac(a) || { n: 1, d: 2 };
         f.d = clamp(f.d, 1, 24); f.n = clamp(f.n, 0, f.d * 3);
         const fig = c.cmd === 'kreis' ? pieSVG(f, color) : barSVG(f, color);
-        const lbl = '<span class="tf-lbl tf-fade" style="--w:' + fig.ms + 'ms">' + mathHTML('\\frac{' + f.n + '}{' + f.d + '}', false) + '</span>';
+        const lbl = '<span class="tf-lbl tf-fade" style="--w:' + fig.ms + 'ms">' + fracHTML(f) + '</span>';
         newItem('tf-fig', fig.svg + lbl, c);
         return fig.ms + 300;
       }
@@ -3779,12 +3824,11 @@ const Tafel = (() => {
       case 'richtig': case 'falsch': {
         const ok = c.cmd === 'richtig', col = ok ? CHALK.gruen : CHALK.rot;
         const mark = ok ? P('M6 23 L17 34 L38 7', col, 4, 0, 450) : P('M8 8 L36 36', col, 4, 0, 260) + P('M36 8 L8 36', col, 4, 280, 260);
-        const el = newItem('tf-res', '<svg viewBox="0 0 44 44">' + mark + '</svg><span class="tf-write" style="--d:' + writeMs(a) + 'ms;animation-delay:450ms">' + mdInline(a) + '</span>', c);
+        const el = newItem('tf-res', '<svg viewBox="0 0 44 44">' + mark + '</svg><span class="tf-write" style="--d:' + writeMs(a) + 'ms;animation-delay:450ms">' + boardInline(a) + '</span>', c);
         el.style.color = col;
         return writeMs(a) + 500;
       }
       case 'markiere': return markItem(a);
-      case 'wisch': return wipe(true);
     }
     return 0;
   }
@@ -3802,15 +3846,51 @@ const Tafel = (() => {
     svg.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" style="overflow:visible">' +
       P('M' + (w / 2 + rx * .2) + ' ' + (h / 2 - ry) + ' A' + rx + ' ' + ry + ' 0 1 0 ' + (w / 2 + rx * .95) + ' ' + (h / 2 - ry * .35) + ' L' + (w / 2 + rx * 1.03) + ' ' + (h / 2 - ry * .55), YELLOW, 3, 0, 750) + '</svg>';
     svg.dataset.kind = 'markiert'; svg.dataset.src = q;
+    if (replaying) svg.classList.add('tf-mark', 'tf-now');
     items.appendChild(svg);
     return 800;
   }
   function wipe(animated) {
     if (!items.children.length && !ink.length) return 0;
     if (animated) items.classList.add('wipe');
-    const done = () => { items.classList.remove('wipe'); items.innerHTML = ''; ink = []; dirty = false; redraw(); color = WHITE; empty.style.opacity = 1; home(true); };
+    const done = () => { items.classList.remove('wipe'); items.innerHTML = ''; ink = []; log = []; dirty = false; redraw(); color = WHITE; empty.style.opacity = 1; home(true); saveSoon(); };
     if (animated) { setTimeout(done, 460); return 500; }
     done(); return 0;
+  }
+
+  /* ---------- Tafel bleibt stehen (auch nach Schließen und Neuladen) ---------- */
+  function saveSoon() {
+    clearTimeout(saveT);
+    saveT = setTimeout(() => {
+      const r1 = (k, v) => typeof v === 'number' ? Math.round(v * 10) / 10 : v;
+      const data = { log: log.slice(-250), ink: ink.map(({ t, ...st }) => st), view: { ...view }, colW };
+      try {
+        if (!log.length && !ink.length) localStorage.removeItem(STORE);
+        else localStorage.setItem(STORE, JSON.stringify(data, r1));
+      } catch (_) {
+        try { data.ink = data.ink.slice(-Math.ceil(data.ink.length / 2)); localStorage.setItem(STORE, JSON.stringify(data, r1)); } catch (__) {}
+      }
+    }, 500);
+  }
+  function restore() {
+    restored = true;
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (_) {}
+    if (!d || (!(d.log || []).length && !(d.ink || []).length)) return false;
+    if (d.colW) { colW = d.colW; items.style.width = colW + 'px'; }
+    replaying = true;
+    try {
+      for (const e of d.log || []) {
+        if (!e || !e.cmd || e.cmd === 'wisch') continue;
+        color = e.col || WHITE;
+        try { drawCmd({ cmd: e.cmd, word: e.word, arg: String(e.arg || '') }, run); log.push(e); } catch (err) { console.warn('Tafel', err); }
+      }
+    } finally { replaying = false; color = WHITE; }
+    ink = Array.isArray(d.ink) ? d.ink.filter(st => st && Array.isArray(st.pts)) : [];
+    if (items.children.length || hasInk()) empty.style.opacity = 0;
+    if (d.view && isFinite(d.view.x) && isFinite(d.view.y) && d.view.s > 0) { Object.assign(view, d.view); apply(); }
+    else home(false);
+    return true;
   }
 
   /* ---------- Fragen an Blob ---------- */
@@ -4022,7 +4102,7 @@ const Tafel = (() => {
   });
   const up = (e) => {
     if (!pointers.delete(e.pointerId)) return;
-    if (!pointers.size) { gesture = null; cur = null; pinch = null; board.classList.remove('panning'); }
+    if (!pointers.size) { gesture = null; cur = null; pinch = null; board.classList.remove('panning'); saveSoon(); }
     else if (gesture === 'pinch' && pointers.size === 1) gesture = 'pan';
   };
   board.addEventListener('pointerup', up);
@@ -4157,7 +4237,8 @@ const Tafel = (() => {
       Blob.place(true);
       loadKatex();
       try { document.fonts && document.fonts.load('600 24px "BlobChalk"').catch(() => {}); } catch (_) {}
-      requestAnimationFrame(() => { sizeCanvas(); if (!colW) { layoutColumn(); home(false); } });
+      if (!restored) { layoutColumn(); if (!restore()) home(false); }   // gespeicherte Tafel zurückholen
+      requestAnimationFrame(() => { sizeCanvas(); if (!colW) { layoutColumn(); home(false); } redraw(); });
       setPen(pen);
       if (!items.children.length && !first) talkText('Was soll ich an die Tafel schreiben? Du kannst auch einfach mit mir reden.', 'hint');
       mood();
@@ -4169,6 +4250,7 @@ const Tafel = (() => {
     if (!isOpen) return;
     abort(); stopHearing(); setTalk(false);
     isOpen = false;
+    saveSoon();
     app.classList.remove('board-on');
     Blob.lock(false);
     Blob.setState('idle');
@@ -4204,11 +4286,11 @@ const Tafel = (() => {
   // KaTeX ist da → Formeln an der Tafel neu setzen
   window.addEventListener('katex-ready', () => {
     items.querySelectorAll('.tf-item').forEach(el => {
-      if (el._tex) { el.innerHTML = mathHTML(el._tex, true); return; }
+      if (el._tex) { el.innerHTML = formelHTML(el._tex); return; }
       const k = el.dataset.kind;
-      if (/^(text|schreib|schreibe)$/.test(k)) el.innerHTML = mdInline(el.dataset.src);
-      else if (k === 'aufgabe') el.innerHTML = '<b>Aufgabe</b>' + mdInline(el.dataset.src);
-      else el.querySelectorAll('.tf-lbl').forEach(l => { const f = frac(el.dataset.src) || { n: 1, d: 2 }; l.innerHTML = mathHTML('\\frac{' + f.n + '}{' + f.d + '}', false); });
+      if (/^(text|schreib|schreibe)$/.test(k)) el.innerHTML = boardInline(el.dataset.src);
+      else if (k === 'aufgabe') el.innerHTML = '<b>Aufgabe</b>' + boardInline(el.dataset.src);
+      else el.querySelectorAll('.tf-lbl').forEach(l => { const f = frac(el.dataset.src) || { n: 1, d: 2 }; l.innerHTML = fracHTML(f); });
     });
   });
   return { open, close, tapBlob, active: () => isOpen };
