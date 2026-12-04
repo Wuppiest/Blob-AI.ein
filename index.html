@@ -356,6 +356,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .voice-top{width:100%;display:flex;justify-content:space-between;align-items:center;max-width:780px}
 .voice-top .vt-title{font-size:14px;color:var(--text-2);display:flex;align-items:center;gap:8px}
 .voice-top .vt-title svg{color:var(--accent)}
+.vt-model{font-size:12.5px;color:var(--text-3);border:1px solid var(--border-2);border-radius:999px;padding:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58vw}
+.vt-model:empty{display:none}
 .voice-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;width:100%;max-width:620px;min-height:0}
 .blob-slot-voice{width:190px;height:190px;flex:none}
 .voice-status{font-size:20px;font-weight:600;letter-spacing:-.01em;text-align:center}
@@ -848,7 +850,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
     <div class="voice" id="voice" hidden>
       <div class="voice-top">
-        <span class="vt-title"><svg class="i"><use href="#i-wave"/></svg>Sprachchat</span>
+        <span class="vt-title"><svg class="i"><use href="#i-wave"/></svg>Sprachchat<span class="vt-model" id="voiceModel"></span></span>
         <button class="icon-btn" id="voiceClose" aria-label="Sprachchat beenden"><svg class="i"><use href="#i-x"/></svg></button>
       </div>
       <div class="voice-stage">
@@ -961,7 +963,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.5.0',
+  version: '0.5.1',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -2471,6 +2473,11 @@ function toSpeech(md) {
 }
 
 // Sprachausgabe (Stimmen des Geräts)
+// iPhone: Solange der Audio-Modus auf "Aufnehmen" steht, kommt die Stimme leise aus der Hörmuschel.
+// Darum vor dem Sprechen wieder auf normale Wiedergabe (Lautsprecher) stellen.
+function audioMode(type) {
+  try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (_) {}
+}
 const Speaker = (() => {
   const synth = window.speechSynthesis;
   const ok = !!(synth && window.SpeechSynthesisUtterance);
@@ -2503,6 +2510,8 @@ const Speaker = (() => {
     if (v) u.voice = v;
     u.lang = v ? v.lang : 'de-DE';
     u.rate = 1.04;
+    u.volume = 1;
+    audioMode('playback');
     queue++;
     live.add(u);
     if (onEnd) endCb = onEnd;
@@ -2680,6 +2689,9 @@ const Mic = (() => {
       try { proc && (proc.onaudioprocess = null); proc && proc.disconnect(); src && src.disconnect(); sink && sink.disconnect(); } catch (_) {}
       if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
       stream = src = proc = sink = null;
+      // iPhone: Audio komplett freigeben, sonst bleibt es im leisen "Telefon"-Modus
+      if (isSafari && ctx) { const c = ctx; ctx = null; try { c.close().catch(() => {}); } catch (_) {} }
+      audioMode('playback');
       onLevel && onLevel(0);
     }
     function finish(wav) {
@@ -2690,6 +2702,7 @@ const Mic = (() => {
     }
     (async () => {
       try {
+        audioMode('play-and-record');
         stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
         if (done) return release();
         const c = await ready();
@@ -2855,6 +2868,8 @@ const Voice = (() => {
     Blob.place(true);
     try { navigator.wakeLock?.request('screen').then(l => { wakeLock = l; }).catch(() => {}); } catch (_) {}
     silentRounds = 0;
+    // Sprachchat benutzt dasselbe Modell wie der Chat (Blob-Modell, Aufwand, Hyperspeed)
+    $('#voiceModel').textContent = getModel(state.model).name + ' · ' + getEffort(state.effort).name + (state.hyper ? ' · Hyperspeed' : '');
     start();
   }
   function close() {
