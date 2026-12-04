@@ -587,6 +587,7 @@ async function runImage(env, body) {
   // Der Filter des Anbieters schlägt manchmal grundlos an – ein zweiter Versuch malt ein anderes Bild
   if (got.filtered) {
     console.log('Bild gefiltert, zweiter Versuch');
+    if (outMode === 'quota-fallback' && shortPrompt && shortPrompt !== prompt) prompt = shortPrompt;   // beim Nachmalen: mit der kurzen Beschreibung
     try { const r2 = await generateImage(env, prompt, width, height, q.timeout, null, q.steps); if (r2.ok && r2.status !== 202) got = await readImage(r2); } catch (_) {}
   }
   if (got.filtered) return fail(422, 'Dieses Bild kann ich leider nicht erstellen. Versuch eine andere Beschreibung.', meta());
