@@ -963,7 +963,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.5.1',
+  version: '0.5.2',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -2490,7 +2490,7 @@ const Speaker = (() => {
       if (!queue) { clearInterval(watch); return; }
       if (synth.speaking || synth.pending) { idleTicks = 0; return; }
       if (++idleTicks >= 4) { clearInterval(watch); live.clear(); queue = 0; current = null; const cb = endCb; endCb = null; if (cb) cb(); }
-    }, 500);
+    }, 300);
   }
   function voices() { return ok ? synth.getVoices().filter(v => /^de(-|_|$)/i.test(v.lang)) : []; }
   function voice() {
@@ -2712,7 +2712,7 @@ const Mic = (() => {
         sink = c.createGain(); sink.gain.value = 0;   // nichts hörbar ausgeben, aber Verarbeitung anstoßen
         src.connect(proc); proc.connect(sink); sink.connect(c.destination);
         const rate = c.sampleRate, chunkMs = 2048 / rate * 1000;
-        let t = 0, floor = 1, thr = 0.012, calibrated = false, loud = 0, speaking = false, speechAt = 0, quiet = 0;
+        let t = 0, floor = 1, thr = 0.012, calibrated = false, loud = 0, speaking = false, speechAt = 0, quiet = 0, lastLoud = 0;
         onStart && onStart();
         proc.onaudioprocess = (e) => {
           if (done) return;
@@ -2723,13 +2723,13 @@ const Mic = (() => {
           const rms = Math.sqrt(sum / d.length);
           if (!calibrated) {
             floor = Math.min(floor, rms);
-            if (t >= 350) { calibrated = true; floor = Math.min(floor, 0.03); thr = Math.max(0.008, floor * 2.5 + 0.003); }
+            if (t >= 250) { calibrated = true; floor = Math.min(floor, 0.03); thr = Math.max(0.008, floor * 2.5 + 0.003); }
           } else if (!speaking && rms < thr) {
             floor = floor * 0.97 + rms * 0.03; thr = Math.max(0.008, Math.min(floor, 0.03) * 2.5 + 0.003);
           }
           onLevel && onLevel(Math.min(1, rms / (thr * 4)));
           if (calibrated && rms > thr) {
-            quiet = 0;
+            quiet = 0; lastLoud = t;
             if (!speaking && ++loud >= 2) { speaking = true; speechAt = t; onSpeech && onSpeech(); }
           } else {
             loud = 0;
@@ -2747,7 +2747,8 @@ const Mic = (() => {
         const trimmed = () => {
           if (!speaking) return chunks;
           const skip = Math.max(0, Math.floor((speechAt - 500) / chunkMs));
-          return chunks.slice(skip);
+          const end = Math.min(chunks.length, Math.ceil((lastLoud + 350) / chunkMs));
+          return chunks.slice(skip, Math.max(skip + 1, end));
         };
       } catch (err) {
         const code = err && (err.code === 'audio-locked' ? 'audio-locked'
@@ -2929,7 +2930,7 @@ const Voice = (() => {
   // Selbst aufnehmen → Server schreibt mit (zuverlässig auch auf dem iPhone)
   function startMic(auto) {
     const self = rec = Mic.record({
-      silenceMs: 1300, noSpeechMs: auto ? 8000 : 10000, maxMs: 30000,
+      silenceMs: 1000, noSpeechMs: auto ? 8000 : 10000, maxMs: 30000,
       onStart: () => { if (rec === self) setPhase('listening', 'Ich höre zu …', ''); },
       onSpeech: () => { if (rec === self) textEl.textContent = '…'; },
       onLevel: (v) => { if (rec === self || !v) micBtn.style.setProperty('--lvl', v.toFixed(2)); },
@@ -2987,13 +2988,13 @@ const Voice = (() => {
       if (rest) speak(rest);
     }
     spokenTo = 0;
-    if (!Speaker.busy() && phase !== 'listening' && phase !== 'paused') setTimeout(() => { if (state.voice && !Speaker.busy() && phase !== 'listening' && phase !== 'paused') start(true); }, isSafari ? 700 : 300);
+    if (!Speaker.busy() && phase !== 'listening' && phase !== 'paused') setTimeout(() => { if (state.voice && !Speaker.busy() && phase !== 'listening' && phase !== 'paused') start(true); }, isSafari ? 350 : 150);
   }
   function speak(text) {
     if (!state.voice || !text) return;
     Speaker.say(text, {
       onStart: (t) => { if (state.voice) setPhase('speaking', 'Blob spricht …', t); },
-      onEnd: () => { if (state.voice && genDone && !state.generating) setTimeout(() => { if (state.voice && !Speaker.busy() && phase === 'speaking') start(true); }, isSafari ? 700 : 300); },
+      onEnd: () => { if (state.voice && genDone && !state.generating) setTimeout(() => { if (state.voice && !Speaker.busy() && phase === 'speaking') start(true); }, isSafari ? 350 : 150); },
     });
   }
 
