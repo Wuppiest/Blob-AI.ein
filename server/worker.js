@@ -456,7 +456,7 @@ async function generateImage(env, prompt, width, height, timeout = 60000, image 
     { prompt },
   ];
   const deadline = Date.now() + timeout;
-  let res;
+  let res, rejected = '';
   for (const body of bodies) {
     res = await fetch(IMAGE_MODEL.url, {
       method: 'POST',
@@ -474,7 +474,9 @@ async function generateImage(env, prompt, width, height, timeout = 60000, image 
       });
     }
     if (res.status !== 422 && res.status !== 400) { res.usedSteps = body.steps || 0; break; }
+    if (body.steps) rejected = 'steps ' + body.steps + ' abgelehnt: ' + (await res.clone().text().catch(() => '')).slice(0, 200);
   }
+  res.rejected = rejected;
   // Manche NVIDIA-Endpunkte arbeiten asynchron: 202 + Request-ID → nachfragen, bis das Bild fertig ist
   while (res.status === 202 && Date.now() < deadline) {
     const reqId = res.headers.get('NVCF-REQID');
@@ -565,7 +567,7 @@ async function runImage(env, body) {
   if (a?.finishReason === 'CONTENT_FILTERED' || a?.finish_reason === 'CONTENT_FILTERED') return fail(422, 'Dieses Bild kann ich leider nicht erstellen. Versuch eine andere Beschreibung.');
   const b64 = a?.base64 || a?.b64_json || a?.image || j?.image;
   if (!b64 || typeof b64 !== 'string') return fail(502, 'Der Bild-Anbieter hat kein Bild geliefert.');
-  return { status: 200, data: { image: b64 }, meta: { ...meta(), edit: res.usedSteps ? res.usedSteps + ' Schritte' : '' } };
+  return { status: 200, data: { image: b64 }, meta: { ...meta(), edit: res.usedSteps ? res.usedSteps + ' Schritte' : (res.rejected || '') } };
 }
 
 /* ---------------- Bild-Aufträge im Hintergrund ----------------
