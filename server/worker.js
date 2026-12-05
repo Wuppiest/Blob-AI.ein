@@ -612,6 +612,8 @@ async function runImage(env, body) {
     }
     if (best) { b64 = best.b64; prompt = best.prompt; note = (note ? note + ' · ' : '') + 'geprüft ' + best.score + '/10'; }
   }
+  // Beim Nachmalen steht im Kopf, warum das echte Bearbeiten nicht ging (zur Fehlersuche)
+  if (outMode === 'quota-fallback' && notes.length) note = (note ? note + ' · ' : '') + notes.join(' | ');
   return { status: 200, data: { image: b64 }, meta: { ...meta(), edit: note } };
 }
 async function readImage(res) {
