@@ -1379,7 +1379,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.25.0',
+  version: '0.25.1',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -7069,13 +7069,15 @@ Befehle im Block (eine Anweisung pro Zeile, Zahlen im Raster 0–1000):
   kreuz x y (Kästchen ankreuzen) · haken x y · falsch x y (rotes X) · kreis x y r (einkreisen) · linie x1 y1 x2 y2 (unterstreichen, verbinden) · pfeil x1 y1 x2 y2 · markiere x1 y1 x2 y2 (gelb hervorheben) · rahmen x1 y1 x2 y2 · farbe: blau | rot | grün | schwarz | bleistift · weg x y (nur beim Ändern: Eintrag an der Stelle löschen)
 
 Regeln:
-- Schreib wie ein Schüler: jede Antwort genau in ihre Lücke, auf ihre Linie oder in ihr Feld – nie über gedruckten Text. Bei Linien und Unterstrichen ist y genau die Höhe der Linie (die Schrift steht darauf). Gibt es zwei Linien für eine Antwort, nimm die erste. Die Schrifthöhe passt zur Zeile (kleine Lücken 16–22, normale Linien 24–30).
+- Schreib wie ein Schüler: jede Antwort genau in ihre Lücke, auf ihre Linie oder in ihr Feld – nie über gedruckten Text. Bei Linien und Unterstrichen ist y genau die Höhe der Linie (die Schrift steht darauf). Reicht eine Linie nicht, schreib auf der nächsten Linie mit einem eigenen text-Befehl weiter. Die Schrifthöhe passt zur Zeile (kleine Lücken 16–22, normale Linien 24–30).
+- Tabellen: ein text-Befehl pro Zelle, x knapp rechts vom linken Rand der Zelle, y etwa 1,5 Schrifthöhen unter der Oberkante der Zelle. Lange Antworten schreibst du in eine Zeile ohne \\n – die App bricht sie selbst passend in der Zelle um.
+- Was schon ausgefüllt ist (z. B. eine Beispielzeile oder gedruckte Lösungen), lässt du in Ruhe. Schreib nie über gedruckten oder schon geschriebenen Text.
 - Löse jede Aufgabe sorgfältig und richtig, rechne nach. Bei Rechenaufgaben nur das Ergebnis bzw. den Rechenweg, der in die Lücke passt.
 - Fülle alles aus, was der Nutzer will – nicht mehr, und erfinde nichts dazu.
 - Normale Farbe ist blau (wie ein Füller), zum Korrigieren rot. Nach roten Einträgen wieder „farbe: blau“.
 - Sagt der Nutzer, etwas sei falsch, prüf es nach. Ist es doch richtig, sag das freundlich und lass es stehen.
 - Will der Nutzer danach etwas ändern, schreib im neuen Block NUR die Änderungen: Ein Eintrag an derselben Stelle (gleiches x und y wie vorher) ersetzt den alten, „weg x y“ löscht den Eintrag an dieser Stelle. Alles andere bleibt automatisch stehen.`;
-  const ask = { src: null, msgs: [], cmds: '', answer: '', result: null, busy: false, ctrl: null, err: '' };
+  const ask = { src: null, prep: null, msgs: [], cmds: '', answer: '', result: null, busy: false, ctrl: null, err: '' };
   const ANNOT_BLOCK = /\[\[\s*(?:bild-beschriften|beschriften|bild-ausfüllen|bild-ausfuellen|ausfüllen)\s*:\s*([\s\S]*?)(?:\]\]|$)/i;
   const answerText = (t) => t.replace(/\[\[[\s\S]*?(\]\]|$)/g, '').replace(/\n{3,}/g, '\n\n').trim();
   // Änderungen auf die bisherigen Einträge legen: Neues an derselben Stelle ersetzt Altes, „weg x y“ löscht.
@@ -7143,33 +7145,178 @@ Regeln:
       const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
       const img = await dataUrlToImage(url), full = encode(img, 1600, 900000);
       if (ask.ctrl) { try { ask.ctrl.abort(); } catch (_) {} }
-      Object.assign(ask, { src: { url: full.url, w: full.w, h: full.h }, msgs: [], cmds: '', answer: '', result: null, busy: false, ctrl: null, err: '' });
+      Object.assign(ask, { src: { url: full.url, w: full.w, h: full.h }, prep: null, msgs: [], cmds: '', answer: '', result: null, busy: false, ctrl: null, err: '' });
       render();
     } catch (e) { toast('Das Bild konnte ich nicht öffnen', 'i-alert'); }
+  }
+  // ---- Blatt vorbereiten: nur die Seite ausschneiden (ohne App-Leisten und Rand) und gerade drehen ----
+  const PREP_PROMPT = `Du bekommst ein Bild (Bild 1) und dasselbe mit Raster 0–1000 (Bild 2, x von links nach rechts, y von oben nach unten). Darauf ist eine Seite Papier oder ein Arbeitsblatt – oft als Foto oder Screenshot mit App-Leisten, Menüs oder Hintergrund drumherum.
+Antworte NUR mit einer Zeile JSON, sonst nichts: {"seite":[x1,y1,x2,y2],"text":"normal"}
+seite = Rechteck um die Seite selbst (ohne App-Leisten, Menüs, Tisch, dunklen Rand). Ist das ganze Bild die Seite: [0,0,1000,1000].
+text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, normal lesbar), "aufwärts" (Seite liegt quer, die Schrift liest sich von unten nach oben), "abwärts" (Seite liegt quer, die Schrift liest sich von oben nach unten), "kopf" (steht auf dem Kopf).`;
+  // Rand der Seite an den Pixeln nachschärfen: Blob trifft ihn nur ungefähr
+  function refineBox(img, box) {
+    const iw = img.naturalWidth, ih = img.naturalHeight, k = Math.min(1, 700 / Math.max(iw, ih));
+    const w = Math.round(iw * k), h = Math.round(ih * k), cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data, br = (x, y) => { const i = (y * w + x) * 4; return d[i] + d[i + 1] + d[i + 2]; };
+    let x0 = Math.round(box[0] * k), y0 = Math.round(box[1] * k), x1 = Math.round((box[0] + box[2]) * k) - 1, y1 = Math.round((box[1] + box[3]) * k) - 1;
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w - 1, x1); y1 = Math.min(h - 1, y1);
+    const vals = [];
+    for (let y = Math.round(y0 + (y1 - y0) * .25); y < y0 + (y1 - y0) * .75; y += 3) for (let x = Math.round(x0 + (x1 - x0) * .25); x < x0 + (x1 - x0) * .75; x += 3) vals.push(br(x, y));
+    vals.sort((a, c) => a - c);
+    const paper = vals[Math.floor(vals.length * .6)] || 0;
+    if (paper < 360) return box;   // keine helle Seite erkennbar: so lassen
+    const lightRow = (y, a, c) => { let n = 0, l = 0; for (let x = a; x <= c; x += 2) { n++; if (br(x, y) > paper * .82) l++; } return l / n; };
+    const lightCol = (x, a, c) => { let n = 0, l = 0; for (let y = a; y <= c; y += 2) { n++; if (br(x, y) > paper * .82) l++; } return l / n; };
+    // dunkle Kanten (Hintergrund, Leisten) abschneiden
+    while (y1 - y0 > h * .2 && lightRow(y0, x0, x1) < .5) y0++;
+    while (y1 - y0 > h * .2 && lightRow(y1, x0, x1) < .5) y1--;
+    while (x1 - x0 > w * .2 && lightCol(x0, y0, y1) < .5) x0++;
+    while (x1 - x0 > w * .2 && lightCol(x1, y0, y1) < .5) x1--;
+    // nach außen wachsen, solange noch Papier kommt (dünne Linien wie Tabellenränder überspringen)
+    const grow = (get, at, dir, lim) => { for (;;) { let j = 0; for (let t = 1; t <= 6; t++) { const q = at + dir * t; if (q < 0 || q > lim) break; if (get(q) > .9) { j = t; break; } } if (!j) return at; at += dir * j; } };
+    y0 = grow(y => lightRow(y, x0, x1), y0, -1, h - 1); y1 = grow(y => lightRow(y, x0, x1), y1, 1, h - 1);
+    x0 = grow(x => lightCol(x, y0, y1), x0, -1, w - 1); x1 = grow(x => lightCol(x, y0, y1), x1, 1, w - 1);
+    const out = [x0 / k, y0 / k, (x1 - x0 + 1) / k, (y1 - y0 + 1) / k];
+    return out[2] * out[3] > iw * ih * .9 ? [0, 0, iw, ih] : out;
+  }
+  // Laufen die Textzeilen waagerecht ('h') oder senkrecht ('v')? Lange Linien (Tabellen) zählen nicht.
+  function textAxis(img, box) {
+    const [bx, by, bw, bh] = box, k = Math.min(1, 600 / Math.max(bw, bh));
+    const w = Math.max(1, Math.round(bw * k)), h = Math.max(1, Math.round(bh * k)), cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, bx, by, bw, bh, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data, br = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) br[i] = d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2];
+    const srt = Array.from(br).sort((a, c) => a - c), thr = srt[Math.floor(srt.length * .7)] * .7;
+    const on = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) on[i] = br[i] < thr ? 1 : 0;
+    const L = Math.max(25, Math.round(Math.min(w, h) * .12)), keep = on.slice();
+    for (let y = 0; y < h; y++) { let r = 0; for (let x = 0; x <= w; x++) { if (x < w && on[y * w + x]) r++; else { if (r > L) for (let t = x - r; t < x; t++) keep[y * w + t] = 0; r = 0; } } }
+    for (let x = 0; x < w; x++) { let r = 0; for (let y = 0; y <= h; y++) { if (y < h && on[y * w + x]) r++; else { if (r > L) for (let t = y - r; t < y; t++) keep[t * w + x] = 0; r = 0; } } }
+    const rows = new Float32Array(h), cols = new Float32Array(w);
+    let total = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (keep[y * w + x]) { rows[y]++; cols[x]++; total++; }
+    if (total < 200) return null;
+    // Anteil leerer Zeilen/Spalten zwischen Schrift: bei waagerechtem Text viele leere Zeilen, kaum leere Spalten
+    const gaps = (pr) => { const lo = pr.findIndex(v => v > 0), hi = pr.length - 1 - [...pr].reverse().findIndex(v => v > 0); if (lo < 0 || hi <= lo) return 0; let z = 0; for (let i = lo; i <= hi; i++) if (pr[i] === 0) z++; return z / (hi - lo + 1); };
+    const gr = gaps(rows), gc = gaps(cols);
+    console.log('Textrichtung', gr.toFixed(2), gc.toFixed(2));
+    if (gr > gc + .12) return 'h';
+    if (gc > gr + .12) return 'v';
+    return null;
+  }
+  // Zwei Drehungen nebeneinander zeigen und Blob fragen, welche richtig herum ist
+  async function pickUpright(img, box, a, b, signal) {
+    const A = makeWork(img, { rot: a, box }, 700).cv, B = makeWork(img, { rot: b, box }, 700).cv;
+    const cv = document.createElement('canvas'), pad = 60;
+    cv.width = A.width + B.width + pad * 3; cv.height = Math.max(A.height, B.height) + pad * 2;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#888'; g.fillRect(0, 0, cv.width, cv.height);
+    g.drawImage(A, pad, pad * 1.5); g.drawImage(B, A.width + pad * 2, pad * 1.5);
+    g.fillStyle = '#fff'; g.font = 'bold 40px sans-serif'; g.fillText('A', pad, 48); g.fillText('B', A.width + pad * 2, 48);
+    let acc = '';
+    for await (const ch of Providers.server({ model: getModel(state.model), messages: [{ role: 'user', content: [{ type: 'text', text: 'Zweimal dieselbe Seite, unterschiedlich gedreht: links A, rechts B. In welchem Bild steht die gedruckte Schrift richtig herum, also waagerecht und ganz normal von links nach rechts lesbar? Antworte nur mit A oder B.' }, { type: 'image_url', image_url: { url: cv.toDataURL('image/jpeg', .85) } }] }], signal, hyper: true })) acc += ch;
+    const all = [...stripThink(acc).matchAll(/\b([AB])\b/g)], m = all[all.length - 1];   // letzte Antwort zählt (manchmal kommt Nachdenken mit)
+    return m ? (m[1] === 'A' ? a : b) : null;
+  }
+  async function prepare(signal) {
+    const img = await dataUrlToImage(ask.src.url), iw = img.naturalWidth, ih = img.naturalHeight;
+    let rot = 0, box = [0, 0, iw, ih];
+    try {
+      const grid = await gridImage(ask.src.url);
+      let acc = '';
+      for await (const ch of Providers.server({ model: getModel(state.model), messages: [{ role: 'system', content: PREP_PROMPT }, { role: 'user', content: [{ type: 'text', text: 'Wo ist die Seite, und wie läuft die Schrift?' }, { type: 'image_url', image_url: { url: ask.src.url } }, { type: 'image_url', image_url: { url: grid } }] }], signal, hyper: true })) acc += ch;
+      const j = JSON.parse((stripThink(acc).match(/\{[\s\S]*?\}/) || ['{}'])[0]);
+      rot = ({ aufwärts: 90, aufwaerts: 90, abwärts: 270, abwaerts: 270, kopf: 180 })[String(j.text || '').toLowerCase().trim()] || 0;
+      const q = Array.isArray(j.seite) && j.seite.length === 4 ? j.seite.map(Number) : null;
+      if (q && q.every(Number.isFinite) && q[2] - q[0] > 150 && q[3] - q[1] > 150) {
+        const c = (v) => Math.max(0, Math.min(1000, v)) / 1000;
+        box = [c(q[0]) * iw, c(q[1]) * ih, (c(q[2]) - c(q[0])) * iw, (c(q[3]) - c(q[1])) * ih];
+      }
+    } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Blatt vorbereiten', e); }
+    try { box = refineBox(img, box); } catch (e) { console.warn('Seitenrand', e); }
+    // Drehung absichern: Blobs erste Schätzung ist bei quer liegenden Seiten unzuverlässig
+    try {
+      const ax = textAxis(img, box);
+      if (ax === 'v') { const r = await pickUpright(img, box, 90, 270, signal); rot = r != null ? r : (rot % 180 ? rot : 90); }
+      else if (ax === 'h' && rot % 180) rot = 0;
+    } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Drehung', e); }
+    return { rot, box };
+  }
+  // Seite ausgeschnitten und gerade gedreht als Leinwand
+  function makeWork(img, prep, maxSide) {
+    const [bx, by, bw, bh] = prep.box, side = prep.rot % 180 ? [bh, bw] : [bw, bh];
+    const s = Math.min(2, maxSide / Math.max(side[0], side[1]));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(side[0] * s)); cv.height = Math.max(1, Math.round(side[1] * s));
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    g.save(); g.translate(cv.width / 2, cv.height / 2); g.rotate(prep.rot * Math.PI / 180);
+    g.drawImage(img, bx, by, bw, bh, -bw * s / 2, -bh * s / 2, bw * s, bh * s); g.restore();
+    return { cv, g, s };
+  }
+  const isPlain = (prep, img) => !prep || (!prep.rot && prep.box[0] < 1 && prep.box[1] < 1 && prep.box[2] >= img.naturalWidth - 1 && prep.box[3] >= img.naturalHeight - 1);
+  // Breite eines Textes in der eigenen Schrift (Mittel über die Proben)
+  function labelWidth(str, sz) {
+    const m = profile.metrics || { letter: .12, word: .9 }, u = sz * .48;
+    let w = 0;
+    for (const ch of [...String(str)]) {
+      if (/\s/.test(ch)) { w += m.word * u; continue; }
+      const ss = profile.chars && profile.chars[ch];
+      if (!ss || !ss.length) { w += u * (/[.,:;'!|]/.test(ch) ? .45 : 1) + m.letter * u; continue; }
+      w += ss.reduce((a, sm) => { const e = extent(sm); return a + (e[1] - e[0]); }, 0) / ss.length * u + m.letter * u;
+    }
+    return w;
   }
   async function drawResult() {
     if (!ask.src || !ask.cmds) return;
     const img = await dataUrlToImage(ask.src.url);
-    const sc = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
-    const W = Math.round(img.naturalWidth * sc), H = Math.round(img.naturalHeight * sc);
-    const cv = document.createElement('canvas');
-    cv.width = W; cv.height = H;
-    const g = cv.getContext('2d');
-    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-    g.drawImage(img, 0, 0, W, H);
+    const prep = ask.prep || { rot: 0, box: [0, 0, img.naturalWidth, img.naturalHeight] };
+    const { cv: wk, g, s: ws } = makeWork(img, prep, 2000);
+    const W = wk.width, H = wk.height;
     // Linien und Unterstriche im Blatt finden: Die Schrift soll genau darauf stehen, auch wenn Blob die Höhe nur ungefähr trifft
     const px = g.getImageData(0, 0, W, H).data;
-    const dark = (x, y) => { const i = (y * W + x) * 4; return px[i] + px[i + 1] + px[i + 2] < 330; };
+    // „dunkel“ im Verhältnis zum Papier: dünne Linien sind nach dem Verkleinern oft nur grau
+    const sample = [];
+    for (let i = 0; i < px.length; i += 4 * 97) sample.push(px[i] + px[i + 1] + px[i + 2]);
+    sample.sort((a, c) => a - c);
+    const paper = sample[Math.floor(sample.length * .7)] || 765, thr = Math.max(240, Math.min(560, paper * .72));
+    const dark = (x, y) => { const i = (y * W + x) * 4; return px[i] + px[i + 1] + px[i + 2] < thr; };
+    const cl = (v, hi) => Math.max(0, Math.min(hi, Math.round(v)));
+    const rowDark = (yy, x0, x1) => { let c = 0, n = 0; for (let xx = cl(x0, W - 1); xx <= cl(x1, W - 1); xx += 2) { n++; if (dark(xx, yy)) c++; } return n ? c / n : 0; };
+    const colDark = (xx, y0, y1) => { let c = 0, n = 0; for (let yy = cl(y0, H - 1); yy <= cl(y1, H - 1); yy++) { n++; if (dark(xx, yy)) c++; } return n ? c / n : 0; };
     function onLine(x, y, w, sz) {
-      const x0 = Math.max(0, Math.round(x)), x1 = Math.min(W - 1, Math.round(x + w));
+      const x0 = cl(x, W - 1), x1 = cl(x + w, W - 1);
       if (x1 - x0 < 10) return null;
       let best = null;
-      for (let yy = Math.max(0, Math.round(y - sz * .55)); yy <= Math.min(H - 1, Math.round(y + sz * .7)); yy++) {
-        let c = 0, n = 0;
-        for (let xx = x0; xx <= x1; xx += 2) { n++; if (dark(xx, yy)) c++; }
-        if (c / n > .7 && (best == null || Math.abs(yy - y) < Math.abs(best - y))) best = yy;
+      for (let yy = cl(y - sz * .55, H - 1); yy <= cl(y + sz * .7, H - 1); yy++) {
+        if (rowDark(yy, x0, x1) > .7 && (best == null || Math.abs(yy - y) < Math.abs(best - y))) best = yy;
       }
       return best;
+    }
+    // erste waagerechte Linie zwischen ya und yb
+    const hLine = (x0, x1, ya, yb) => { if (cl(x1, W - 1) - cl(x0, W - 1) < 10) return null; for (let yy = cl(ya, H - 1); yy <= cl(yb, H - 1); yy++) if (rowDark(yy, x0, x1) > .7) return yy; return null; };
+    // nächste senkrechte Linie rechts (Zellenrand, Seitenrand)
+    const wallRight = (x, y0, y1) => { for (let xx = cl(x + 3, W); xx < W; xx++) if (colDark(xx, y0, y1) > .7) return xx; return W; };
+    // steht da schon etwas (gedruckter Text)? Linien zählen nicht
+    function inkAt(x0, y0, x1, y1) {
+      let c = 0, n = 0;
+      for (let yy = cl(y0, H - 1); yy <= cl(y1, H - 1); yy += 2) {
+        if (rowDark(yy, x0, x1) > .6) continue;
+        for (let xx = cl(x0, W - 1); xx <= cl(x1, W - 1); xx += 2) { n++; if (dark(xx, yy)) c++; }
+      }
+      return n ? c / n : 0;
+    }
+    function wrap(str, z, maxW) {
+      const words = str.split(/\s+/).filter(Boolean), rows = [];
+      let cur = '';
+      for (const wd of words) { const t = cur ? cur + ' ' + wd : wd; if (cur && labelWidth(t, z) > maxW) { rows.push(cur); cur = wd; } else cur = t; }
+      if (cur) rows.push(cur);
+      return rows.length ? rows : [str];
     }
     // Kästchen in der Nähe finden: Das Kreuz kommt genau hinein
     function findBox(cx, cy) {
@@ -7209,14 +7356,51 @@ Regeln:
       const U = Math.min(W, H) / 1000;
       return 'kreuz ' + (b.x / W * 1000).toFixed(1) + ' ' + (b.y / H * 1000).toFixed(1) + ' ' + Math.max(3, b.s * .42 / U).toFixed(1);
     }).join('\n');
-    // y ist hier die Schreiblinie: Schrift steht darauf (annotSVG rechnet sonst mit Zeilenmitte)
-    const ov = annotSVG(cmds, W, H, (ln, x, y, sz, col) => {
-      const Y = y - sz * .36, line = onLine(x, Y, Math.min(sz * 3, [...ln].length * sz * .45), sz);
-      return svgLabel(ln, x, line != null ? line - Math.max(2, sz * .1) : Y - sz * .08, sz, col);
-    });
+    // Schrift einpassen: auf die Linie stellen, in der Zelle umbrechen oder kleiner machen,
+    // nie über gedruckten Text oder über andere Einträge
+    const placed = [];
+    const label = (ln, x, y, sz, col) => {
+      const L = [...ln].length, probe = Math.min(sz * 3, L * sz * .45);
+      const Y = y - sz * .36, line = onLine(x, Y, probe, sz);
+      let base = line != null ? line - Math.max(2, sz * .1) : Y - sz * .08;
+      const cross = hLine(x, x + probe, base - sz * .95, base - sz * .3);   // Linie mitten durch die Schrift (Oberkante der Zelle)
+      if (cross != null) base = cross + sz * 1.05;
+      const wall = wallRight(x, base - sz * .85, base - sz * .2);
+      const maxW = Math.max(sz * 2, wall - x - sz * .25);
+      const below = hLine(x, x + Math.min(maxW, sz * 3), base + sz * .2, H - 1);
+      const room = (below == null ? H : below) - base;
+      let z = sz, rows = [ln];
+      const one = [1, .9, .82].find(f => labelWidth(ln, sz * f) <= maxW);
+      if (one) z = sz * one;
+      else for (const f of [1, .9, .8, .7, .6, .5]) { z = sz * f; rows = wrap(ln, z, maxW); if ((rows.length - 1) * z * 1.3 + z * .2 <= room) break; }
+      const rw = Math.max(...rows.map(r => labelWidth(r, z)));
+      const boxAt = (bb) => [x, bb - z * .95, x + rw, bb + (rows.length - 1) * z * 1.3 + z * .2];
+      const b0 = base;
+      for (let t = 0; t < 12; t++) {
+        const q = boxAt(base);
+        const hit = placed.find(p => q[0] < p[2] && q[2] > p[0] && q[1] < p[3] && q[3] > p[1]);
+        if (!hit && inkAt(q[0], q[1], q[2], q[3] - z * .4) < .05) break;
+        base = hit ? Math.max(base + z * .5, hit[3] + z * 1.0) : base + z * .5;
+        if (boxAt(base)[3] > (below == null ? H : below) + z * .1) { base = b0; break; }
+      }
+      placed.push(boxAt(base));
+      return rows.map((r, i) => svgLabel(r, x, base + i * z * 1.3, z, col)).join('');
+    };
+    const ov = annotSVG(cmds, W, H, label);
     if (!ov.n) throw new Error('Blob hat nichts zum Eintragen gefunden');
-    g.drawImage(await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ov.svg)), 0, 0, W, H);
-    ask.result = cv.toDataURL('image/jpeg', 0.9);
+    const ink = await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ov.svg));
+    if (isPlain(ask.prep, img)) { g.drawImage(ink, 0, 0, W, H); ask.result = wk.toDataURL('image/jpeg', 0.9); return; }
+    // zurück aufs ganze Bild: Schrift gedreht dorthin, wo die Seite im Original liegt
+    const sc = Math.min(1.25, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const out = document.createElement('canvas');
+    out.width = Math.round(img.naturalWidth * sc); out.height = Math.round(img.naturalHeight * sc);
+    const o = out.getContext('2d');
+    o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height);
+    o.drawImage(img, 0, 0, out.width, out.height);
+    const [bx, by, bw, bh] = prep.box;
+    o.translate((bx + bw / 2) * sc, (by + bh / 2) * sc); o.rotate(-prep.rot * Math.PI / 180); o.scale(sc / ws, sc / ws);
+    o.drawImage(ink, -W / 2, -H / 2, W, H);
+    ask.result = out.toDataURL('image/jpeg', 0.9);
   }
   async function askBlob() {
     const ta = $('#hwAskText');
@@ -7224,13 +7408,20 @@ Regeln:
     if (!ask.src || ask.busy) return;
     if (!text) text = ask.msgs.length ? 'Schau es dir nochmal genau an und verbessere Fehler.' : 'Füll das Arbeitsblatt aus.';
     if (!serverBase() || models.status !== 'ready') { await modelsReady; if (!serverBase() || models.status !== 'ready') { toast('Dafür braucht Blob die Verbindung zum Server', 'i-alert'); return; } }
-    if (!ask.msgs.length) {
-      let grid = null;
-      try { grid = await gridImage(ask.src.url); } catch (e) { console.warn('Raster', e); }
-      ask.msgs.push({ role: 'user', content: [{ type: 'text', text: text + '\n\n(Bild 1: das Bild. Bild 2: dasselbe mit Raster 0–1000.)' }, { type: 'image_url', image_url: { url: ask.src.url } }, ...(grid ? [{ type: 'image_url', image_url: { url: grid } }] : [])] });
-    } else ask.msgs.push({ role: 'user', content: text });
+    const first = !ask.msgs.length;
     ask.busy = true; ask.err = ''; ask.answer = ''; ask.ctrl = new AbortController();
     render();
+    if (first) {
+      let url = ask.src.url, grid = null;
+      try {
+        const el = $('#hwAnswer'); if (el) el.textContent = 'Blob schaut sich das Blatt an …';
+        if (!ask.prep) ask.prep = await prepare(ask.ctrl.signal);
+        const img = await dataUrlToImage(ask.src.url);
+        if (!isPlain(ask.prep, img)) url = encode(await dataUrlToImage(makeWork(img, ask.prep, 1600).cv.toDataURL('image/jpeg', .9)), 1600, 900000).url;
+      } catch (e) { if (e.name === 'AbortError') { ask.busy = false; ask.ctrl = null; render(); return; } console.warn('Blatt vorbereiten', e); ask.prep = null; }
+      try { grid = await gridImage(url); } catch (e) { console.warn('Raster', e); }
+      ask.msgs.push({ role: 'user', content: [{ type: 'text', text: text + '\n\n(Bild 1: das Blatt. Bild 2: dasselbe mit Raster 0–1000.)' }, { type: 'image_url', image_url: { url } }, ...(grid ? [{ type: 'image_url', image_url: { url: grid } }] : [])] });
+    } else ask.msgs.push({ role: 'user', content: text });
     const deep = state.effort === 'hoch' || state.effort === 'ultra';
     let acc = '';
     try {
@@ -7297,7 +7488,7 @@ Regeln:
     else if (a === 'stop') { if (ask.ctrl) ask.ctrl.abort(); }
     else if (a === 'askPng') { if (ask.result) saveDataUrl(ask.result, 'arbeitsblatt.jpg'); }
     else if (a === 'askMix') { try { await drawResult(); render(); } catch (err) { toast(err.message, 'i-alert'); } }
-    else if (a === 'askNew') { Object.assign(ask, { src: null, msgs: [], cmds: '', answer: '', result: null, err: '' }); pickFile(); render(); }
+    else if (a === 'askNew') { Object.assign(ask, { src: null, prep: null, msgs: [], cmds: '', answer: '', result: null, err: '' }); pickFile(); render(); }
     else if (a === 'wipe') { if (confirm('Deine ganze Handschrift löschen?')) { profile = fresh(); await save(); view = 'intro'; render(); } }
   });
   $('#hwClose').addEventListener('click', () => close());
@@ -7319,7 +7510,7 @@ Regeln:
     app.classList.remove('hw-on');
     setTimeout(() => { if (!isOpen) { root.hidden = true; body.innerHTML = ''; pads = []; sheet = null; } }, 260);
   }
-  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile };
+  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask };
 })();
 
 window.__blobOops = () => toast('Da ist kurz etwas schiefgelaufen – Blob-AI läuft weiter.', 'i-alert');
