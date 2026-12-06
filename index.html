@@ -1390,7 +1390,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.27.0',
+  version: '0.28.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -7313,23 +7313,64 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     if (gc > gr + .12) return 'v';
     return null;
   }
-  // Zwei Drehungen nebeneinander zeigen und Blob fragen, welche richtig herum ist
-  async function pickUpright(img, box, a, b, signal) {
-    const A = makeWork(img, { rot: a, box }, 700).cv, B = makeWork(img, { rot: b, box }, 700).cv;
-    const cv = document.createElement('canvas'), pad = 60;
-    cv.width = A.width + B.width + pad * 3; cv.height = Math.max(A.height, B.height) + pad * 2;
+  // Seite an den Pixeln finden: größte helle, rechteckige Fläche (Papier). Dünne Linien und Schrift zählen als Papier.
+  function pageByPixels(img) {
+    const iw = img.naturalWidth, ih = img.naturalHeight, k = Math.min(1, 480 / Math.max(iw, ih));
+    const w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k)), cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data, br = new Float32Array(w * h), lowSat = [];
+    for (let i = 0; i < w * h; i++) { const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2]; br[i] = r + gg + b; if (Math.max(r, gg, b) - Math.min(r, gg, b) < 40) lowSat.push(br[i]); }
+    if (lowSat.length < w * h * .1) return null;
+    lowSat.sort((a, c) => a - c);
+    const top = lowSat[Math.floor(lowSat.length * .95)];
+    if (top < 420) return null;
+    const bright = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) { const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2]; bright[i] = br[i] > top * .82 && Math.max(r, gg, b) - Math.min(r, gg, b) < 60 ? 1 : 0; }
+    // Lücken bis 3 px (Linien, Buchstaben) schließen: erst in x, dann in y
+    const fill = (m, horiz) => { const o = m.slice(), R = 3; const A = horiz ? h : w, B = horiz ? w : h, at = (a, bb) => horiz ? a * w + bb : bb * w + a;
+      for (let a = 0; a < A; a++) { let last = -1; for (let bb = 0; bb < B; bb++) if (m[at(a, bb)]) { if (last >= 0 && bb - last > 1 && bb - last <= R + 1) for (let t = last + 1; t < bb; t++) o[at(a, t)] = 1; last = bb; } }
+      return o; };
+    const m = fill(fill(bright, true), false);
+    const lab = new Int32Array(w * h).fill(-1), st = [];
+    let best = null;
+    for (let s0 = 0; s0 < w * h; s0++) {
+      if (!m[s0] || lab[s0] >= 0) continue;
+      let n = 0, x0 = w, y0 = h, x1 = 0, y1 = 0; lab[s0] = s0; st.push(s0);
+      while (st.length) { const q = st.pop(), x = q % w, y = (q - x) / w; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (const nb of [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1]) if (nb >= 0 && m[nb] && lab[nb] < 0) { lab[nb] = s0; st.push(nb); } }
+      if (!best || n > best.n) best = { n, x0, y0, x1, y1 };
+    }
+    if (!best) return null;
+    const bw = best.x1 - best.x0 + 1, bh = best.y1 - best.y0 + 1;
+    // Zellen innerhalb der Seite sind eigene Flächen: Füllgrad über alles Helle im Rechteck messen
+    let inside = 0;
+    for (let y = best.y0; y <= best.y1; y++) for (let x = best.x0; x <= best.x1; x++) if (m[y * w + x]) inside++;
+    if (bw * bh < w * h * .08 || inside / (bw * bh) < .85) return null;
+    return [best.x0 / k, best.y0 / k, bw / k, bh / k];
+  }
+  // Dieselbe Seite in mehreren Drehungen zeigen (A, B, …) und Blob fragen, welche richtig herum ist
+  async function pickUpright(img, box, rots, signal) {
+    const views = rots.map(r => makeWork(img, { rot: r, box }, rots.length > 2 ? 560 : 700).cv);
+    const pad = 60, cols = 2, rows = Math.ceil(views.length / cols);
+    const cw = Math.max(...views.map(v => v.width)), ch = Math.max(...views.map(v => v.height));
+    const cv = document.createElement('canvas');
+    cv.width = cols * cw + pad * (cols + 1); cv.height = rows * (ch + pad * 1.5) + pad;
     const g = cv.getContext('2d');
     g.fillStyle = '#888'; g.fillRect(0, 0, cv.width, cv.height);
-    g.drawImage(A, pad, pad * 1.5); g.drawImage(B, A.width + pad * 2, pad * 1.5);
-    g.fillStyle = '#fff'; g.font = 'bold 40px sans-serif'; g.fillText('A', pad, 48); g.fillText('B', A.width + pad * 2, 48);
+    g.fillStyle = '#fff'; g.font = 'bold 40px sans-serif';
+    const L = 'ABCD';
+    views.forEach((v, i) => { const x = pad + (i % cols) * (cw + pad), y = pad * 1.5 + Math.floor(i / cols) * (ch + pad * 1.5); g.drawImage(v, x, y); g.fillText(L[i], x, y - 14); });
+    const names = L.slice(0, views.length).split('').join(', ').replace(/, (\w)$/, ' oder $1');
     let acc = '';
-    for await (const ch of Providers.server({ model: getModel(state.model), messages: [{ role: 'user', content: [{ type: 'text', text: 'Zweimal dieselbe Seite, unterschiedlich gedreht: links A, rechts B. In welchem Bild steht die gedruckte Schrift richtig herum, also waagerecht und ganz normal von links nach rechts lesbar? Antworte nur mit A oder B.' }, { type: 'image_url', image_url: { url: cv.toDataURL('image/jpeg', .85) } }] }], signal, hyper: true })) acc += ch;
-    const all = [...stripThink(acc).matchAll(/\b([AB])\b/g)], m = all[all.length - 1];   // letzte Antwort zählt (manchmal kommt Nachdenken mit)
-    return m ? (m[1] === 'A' ? a : b) : null;
+    for await (const ch2 of Providers.server({ model: getModel(state.model), messages: [{ role: 'user', content: [{ type: 'text', text: views.length + 'mal dieselbe Seite, unterschiedlich gedreht, beschriftet mit ' + names + '. In welchem Bild steht die gedruckte Schrift richtig herum, also waagerecht und ganz normal von links nach rechts lesbar (nicht seitlich, nicht auf dem Kopf)? Antworte nur mit ' + names + '.' }, { type: 'image_url', image_url: { url: cv.toDataURL('image/jpeg', .85) } }] }], signal, hyper: true })) acc += ch2;
+    const re = new RegExp('\\b([' + L.slice(0, views.length) + '])\\b', 'g');
+    const all = [...stripThink(acc).matchAll(re)], m = all[all.length - 1];   // letzte Antwort zählt (manchmal kommt Nachdenken mit)
+    return m ? rots[L.indexOf(m[1])] : null;
   }
   async function prepare(pic, signal) {
     const img = await dataUrlToImage(pic.url), iw = img.naturalWidth, ih = img.naturalHeight;
-    let rot = 0, box = [0, 0, iw, ih];
+    let rot = 0, box = [0, 0, iw, ih], mbox = null;
     try {
       const grid = await gridImage(pic.url);
       let acc = '';
@@ -7339,15 +7380,25 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
       const q = Array.isArray(j.seite) && j.seite.length === 4 ? j.seite.map(Number) : null;
       if (q && q.every(Number.isFinite) && q[2] - q[0] > 150 && q[3] - q[1] > 150) {
         const c = (v) => Math.max(0, Math.min(1000, v)) / 1000;
-        box = [c(q[0]) * iw, c(q[1]) * ih, (c(q[2]) - c(q[0])) * iw, (c(q[3]) - c(q[1])) * ih];
+        mbox = [c(q[0]) * iw, c(q[1]) * ih, (c(q[2]) - c(q[0])) * iw, (c(q[3]) - c(q[1])) * ih];
       }
     } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Blatt vorbereiten', e); }
+    // Seite: Blobs Rechteck nur nehmen, wenn es in der hellen Papierfläche liegt – sonst die Papierfläche selbst
+    try {
+      const pbox = pageByPixels(img);
+      const inter = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+      if (mbox && pbox) box = inter(mbox, pbox) / (mbox[2] * mbox[3]) > .9 && mbox[2] * mbox[3] > pbox[2] * pbox[3] * .5 ? mbox : pbox;
+      else box = mbox || pbox || box;
+    } catch (e) { console.warn('Seite suchen', e); box = mbox || box; }
     try { box = refineBox(img, box); } catch (e) { console.warn('Seitenrand', e); }
     // Drehung absichern: Blobs erste Schätzung ist bei quer liegenden Seiten unzuverlässig
     try {
       const ax = textAxis(img, box);
-      if (ax === 'v') { const r = await pickUpright(img, box, 90, 270, signal); rot = r != null ? r : (rot % 180 ? rot : 90); }
-      else if (ax === 'h' && rot % 180) rot = 0;
+      let r = null;
+      if (ax === 'v') { r = await pickUpright(img, box, [90, 270], signal); rot = r != null ? r : (rot % 180 ? rot : 90); }
+      else if (ax === 'h') { if (rot === 180) { r = await pickUpright(img, box, [0, 180], signal); rot = r != null ? r : 180; } else rot = 0; }
+      else { r = await pickUpright(img, box, [0, 90, 180, 270], signal); if (r != null) rot = r; }   // unklar: alle vier Drehungen zeigen
+      if (window.__hwdbg) console.log('HWDBG drehung', ax, r, rot, JSON.stringify(box.map(Math.round)));
     } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Drehung', e); }
     return { rot, box };
   }
@@ -7390,12 +7441,20 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     if (paper < 360) return [];
     const dk = new Uint8Array(N); for (let i = 0; i < N; i++) dk[i] = br[i] < paper * .9 ? 1 : 0;
     const L = Math.max(24, Math.round(Math.min(w, h) * .04)), T = 3;
+    // für Linien empfindlicher: auch sehr helles Grau zählt, wenn es sich vom Papier daneben abhebt (nicht bei Schatten-Flächen)
+    const dh = new Uint8Array(N), dv = new Uint8Array(N);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, v = br[i]; if (dk[i]) { dh[i] = dv[i] = 1; continue; } if (v >= paper * .96) continue;
+      const u = y >= T ? br[i - T * w] : v, o = y + T < h ? br[i + T * w] : v, l = x >= T ? br[i - T] : v, r = x + T < w ? br[i + T] : v;
+      if (v < Math.max(u, o) * .975) dh[i] = 1;
+      if (v < Math.max(l, r) * .975) dv[i] = 1;
+    }
     const hl = new Uint8Array(N), vl = new Uint8Array(N);
     // lange, dünne Läufe dunkler Pixel = Linien (eine Seite daneben muss hell sein, sonst ist es eine Fläche)
     // Läufe mit kleinen Lücken (bis 2 Pixel) gelten als durchgehend
     const runs = (len, at, on, done) => { let a = -1, last = -1; for (let t = 0; t <= len; t++) { if (t < len && on(at, t)) { if (a < 0) a = t; last = t; continue; } if (a >= 0 && (t === len || t - last > 2)) { if (last - a + 1 >= L) done(at, a, last + 1); a = -1; } } };
-    for (let y = 0; y < h; y++) runs(w, y, (yy, x) => dk[yy * w + x], (yy, a, b) => { let up = 0, dn = 0, n = 0; for (let t = a; t < b; t += 2) { n++; if (yy - T >= 0 && dk[(yy - T) * w + t]) up++; if (yy + T < h && dk[(yy + T) * w + t]) dn++; } if (up / n < .5 || dn / n < .5) for (let t = a; t < b; t++) hl[yy * w + t] = 1; });
-    for (let x = 0; x < w; x++) runs(h, x, (xx, y) => dk[y * w + xx], (xx, a, b) => { let lf = 0, rt = 0, n = 0; for (let t = a; t < b; t += 2) { n++; if (xx - T >= 0 && dk[t * w + xx - T]) lf++; if (xx + T < w && dk[t * w + xx + T]) rt++; } if (lf / n < .5 || rt / n < .5) for (let t = a; t < b; t++) vl[t * w + xx] = 1; });
+    for (let y = 0; y < h; y++) runs(w, y, (yy, x) => dh[yy * w + x], (yy, a, b) => { let up = 0, dn = 0, n = 0; for (let t = a; t < b; t += 2) { n++; if (yy - T >= 0 && dh[(yy - T) * w + t]) up++; if (yy + T < h && dh[(yy + T) * w + t]) dn++; } if (up / n < .5 || dn / n < .5) for (let t = a; t < b; t++) hl[yy * w + t] = 1; });
+    for (let x = 0; x < w; x++) runs(h, x, (xx, y) => dv[y * w + xx], (xx, a, b) => { let lf = 0, rt = 0, n = 0; for (let t = a; t < b; t += 2) { n++; if (xx - T >= 0 && dv[t * w + xx - T]) lf++; if (xx + T < w && dv[t * w + xx + T]) rt++; } if (lf / n < .5 || rt / n < .5) for (let t = a; t < b; t++) vl[t * w + xx] = 1; });
     // Linien etwas verdicken, damit kleine Lücken (JPEG, helle Linien) sich schließen
     const wall = new Uint8Array(N);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (hl[y * w + x] || vl[y * w + x]) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && xx >= 0 && yy < h && xx < w) wall[yy * w + xx] = 1; }
@@ -7433,7 +7492,7 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
       for (let yy = y; yy <= yb; yy++) for (let xx = x; xx <= b; xx++) seen[yy * w + xx] = 1;
       if (b - x + 1 < Math.max(L, w * .06)) continue;
       // echte Schreiblinie: durchgehend dunkel (Textzeilen haben Lücken zwischen den Buchstaben)
-      { let c = 0; for (let t = x; t <= b; t++) { let any = 0; for (let yy = y; yy <= yb; yy++) if (dk[yy * w + t]) { any = 1; break; } c += any; } if (c / (b - x + 1) < .95 || yb - y > 6) continue;
+      { let c = 0; for (let t = x; t <= b; t++) { let any = 0; for (let yy = y; yy <= yb; yy++) if (dh[yy * w + t]) { any = 1; break; } c += any; } if (c / (b - x + 1) < .95 || yb - y > 6) continue;
         let up = 0, dn = 0, n = 0; for (let t = x; t <= b; t += 2) { n++; if (y - 3 >= 0 && dk[(y - 3) * w + t]) up++; if (yb + 3 < h && dk[(yb + 3) * w + t]) dn++; } if (up / n > .25 || dn / n > .25) continue; }
       // an mehreren Stellen prüfen, ob direkt darüber oder darunter eine Zelle liegt (dann ist es ein Zellenrand)
       let border = false;
@@ -7486,7 +7545,7 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
   }
   async function drawAll() {
     const res = [];
-    for (let i = 0; i < ask.pics.length; i++) { const c = cmdsFor(i + 1); res.push(c ? await drawPic(ask.pics[i], c) : null); }
+    for (let i = 0; i < ask.pics.length; i++) { const c = cmdsFor(i + 1); ask.pics[i].view = null; res.push(c ? await drawPic(ask.pics[i], c) : null); }
     if (!res.some(Boolean)) throw new Error('Blob hat nichts zum Eintragen gefunden');
     ask.results = res;
   }
@@ -7667,7 +7726,9 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     if (!ov.n && !fn) return null;
     const svgAll = fn ? ov.svg.replace(/<\/svg>\s*$/, fsvg + '</svg>') : ov.svg;
     const ink = await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgAll));
-    if (isPlain(pic.prep, img)) { g.drawImage(ink, 0, 0, W, H); return wk.toDataURL('image/jpeg', 0.9); }
+    g.drawImage(ink, 0, 0, W, H);
+    { const k = Math.min(1, 1400 / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(wk, 0, 0, c.width, c.height); pic.view = c.toDataURL('image/jpeg', .85); }   // gerade gedreht, zum Nachprüfen
+    if (isPlain(pic.prep, img)) return wk.toDataURL('image/jpeg', 0.9);
     // zurück aufs ganze Bild: Schrift gedreht dorthin, wo die Seite im Original liegt
     const sc = Math.min(1.25, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
     const out = document.createElement('canvas');
@@ -7679,6 +7740,49 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     o.translate((bx + bw / 2) * sc, (by + bh / 2) * sc); o.rotate(-prep.rot * Math.PI / 180); o.scale(sc / ws, sc / ws);
     o.drawImage(ink, -W / 2, -H / 2, W, H);
     return out.toDataURL('image/jpeg', 0.9);
+  }
+  // Selbstkontrolle: Blob schaut sich das fertige Blatt an, bevor der Nutzer es sieht
+  const CHECK_PROMPT = `Du bist Blob. Die App hat gerade Antworten in der Handschrift des Nutzers auf sein Blatt geschrieben (die blaue bzw. rote Handschrift ist das Eingetragene). Bevor der Nutzer das Ergebnis sieht, prüfst du es genau.
+Du bekommst den Auftrag des Nutzers, die Befehle, die eingetragen wurden, und je Blatt ein Bild vom ausgefüllten Blatt und dasselbe mit Raster 0–1000 (x von links nach rechts, y von oben nach unten) und grünen Feldnummern.
+Prüfe:
+1. Steht jede Antwort in der richtigen Lücke, auf der richtigen Linie, in der richtigen Zelle? Bei Tabellen: Passen Zeile UND Spalte zu den Überschriften (oben und links)?
+2. Steht Schrift über gedrucktem Text oder über anderer Schrift, oder ragt sie aus ihrem Feld?
+3. Fehlt etwas? Geh jede Zeile und jede Spalte durch: Ist jede Lücke, Linie oder leere Zelle, die laut Auftrag ausgefüllt werden soll, jetzt wirklich beschrieben? Leere Tabellenzellen und leere Linien sind fast immer zum Ausfüllen da. Steht etwas doppelt?
+4. Stimmen die Antworten inhaltlich?
+So antwortest du:
+1. Zuerst je eingetragenem Feld eine kurze Zeile: „Feld N: <Zeile/Spalte laut Überschrift> – <Eintrag> – passt / passt nicht“. Dann je fehlender Lücke eine Zeile „fehlt: …“.
+2. Ist alles in Ordnung, schreib als letzte Zeile nur: OK
+3. Sonst schreib am Ende genau einen Block NUR mit den Korrekturen, z. B.:
+[[bild-beschriften:
+weg feld 8
+feld 9 | richtige Antwort
+]]
+Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht ihn) · kreuz feld N · haken feld N · text x y | Antwort und weg x y (Koordinaten im Raster). Jeder Befehl in eine eigene Zeile. Bei mehreren Bildern vorher eine Zeile „bild: N“. Nimm die grüne Nummer, die IN dem Feld steht.
+Ändere nichts, was schon stimmt, und erfinde keine Fehler – im Zweifel ist es OK.`;
+  const taskText = () => ask.msgs.filter(m => m.role === 'user').map(m => typeof m.content === 'string' ? m.content : (m.content[0] && m.content[0].text) || '').filter(Boolean).join('\nDanach: ');
+  async function checkResult(signal) {
+    const idx = ask.pics.map((p, i) => p.view && ask.results[i] ? i : -1).filter(i => i >= 0);
+    if (!idx.length) return null;
+    const many = ask.pics.length > 1, parts = [];
+    for (const i of idx) {
+      const pc = ask.pics[i], n = many ? 'Bild ' + (i + 1) : 'Das Blatt';
+      parts.push({ type: 'text', text: n + ', ausgefüllt:' }, { type: 'image_url', image_url: { url: pc.view } });
+      try { parts.push({ type: 'text', text: n + ' mit Raster und Feldnummern:' }, { type: 'image_url', image_url: { url: await gridImage(pc.view, pc.fields || []) } }); } catch (e) { parts.pop(); }
+    }
+    const msg = 'Auftrag des Nutzers: „' + taskText() + '“\n\nEingetragen wurde:\n' + ask.cmds;
+    let out = '';
+    for (let tries = 0; tries < 2 && !out; tries++) {   // leere Antwort (zu lange nachgedacht): einmal neu
+      let acc = '';
+      for await (const ch of Providers.server({ model: getModel(state.model), messages: [{ role: 'system', content: CHECK_PROMPT }, { role: 'user', content: [{ type: 'text', text: msg }, ...parts] }], signal, hyper: false, long: true })) acc += ch;
+      out = stripThink(acc).trim();
+      if (window.__hwdbg) console.log('HWDBG prüfen', acc.length, out.slice(-1500));
+    }
+    if (!out) throw new Error('Keine Antwort beim Nachprüfen');
+    // Block nehmen (auch wenn Blob ihn anders nennt); sonst einzelne Befehlszeilen
+    let blocks = [...out.matchAll(/\[\[\s*[\wäöüß-]+\s*:\s*([\s\S]*?)(?:\]\]|$)/gi)].map(b => b[1].trim()).filter(Boolean);
+    if (!blocks.length) blocks = out.split('\n').map(l => l.trim().replace(/^[-*•]\s*/, '')).filter(l => /^(?:(?:weg|kreuz|haken|falsch)\s+feld\s*\d+\s*$|feld\s*\d+\s*\|\s*\S|bild:\s*\d+\s*$|farbe:\s*\S+\s*$)/i.test(l));
+    const cmd = blocks.join('\n').split('\n').filter(l => !/^\s*ok\s*$/i.test(l)).join('\n').trim();
+    return /feld|text|kreuz|haken|weg/i.test(cmd) ? cmd : null;
   }
   async function askBlob() {
     const ta = $('#hwAskText');
@@ -7714,7 +7818,17 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
         const el = $('#hwAnswer');
         if (el && view === 'ask') { const t = answerText(stripThink(acc)); el.textContent = t || 'Blob liest dein Blatt …'; }
       }
-      const out = stripThink(acc), blocks = [...out.matchAll(ANNOT_BLOCK)].map(b => b[1].trim()).filter(Boolean), m = blocks.length ? [null, blocks.join('\n')] : null;
+      let out = stripThink(acc), blocks = [...out.matchAll(ANNOT_BLOCK)].map(b => b[1].trim()).filter(Boolean);
+      // Block vergessen (passiert manchmal beim ersten Mal): einmal kurz nachfragen
+      if (!blocks.length && first && out.trim()) {
+        const el = $('#hwAnswer'); if (el && view === 'ask') el.textContent = 'Blob schreibt die Einträge auf …';
+        let acc2 = '';
+        for await (const ch of Providers.server({ model: getModel(state.model), messages: [{ role: 'system', content: ASK_PROMPT }, ...ask.msgs, { role: 'assistant', content: out }, { role: 'user', content: 'Du hast den Block vergessen. Schreib jetzt NUR den Block [[bild-beschriften: …]] mit allen Einträgen (feld-Befehle, wo es Felder gibt).' }], signal: ask.ctrl.signal, hyper: state.hyper || !deep, long: true })) acc2 += ch;
+        const o2 = stripThink(acc2);
+        blocks = [...o2.matchAll(ANNOT_BLOCK)].map(b => b[1].trim()).filter(Boolean);
+        if (blocks.length) out = out.trim() + '\n\n[[bild-beschriften:\n' + blocks.join('\n') + '\n]]';
+      }
+      const m = blocks.length ? [null, blocks.join('\n')] : null;
       ask.answer = answerText(out);
       ask.msgs.push({ role: 'assistant', content: out || '…' });
       // Nachfrage ohne Änderung (z. B. „ist doch richtig“): Blatt bleibt, wie es ist
@@ -7722,6 +7836,23 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
       if (!m || !m[1].trim()) throw new Error(ask.answer ? 'Blob hat nicht gesagt, wo die Antworten hinkommen. Versuch es nochmal.' : 'Keine Antwort bekommen. Versuch es nochmal.');
       ask.cmds = mergeCmds(ask.msgs.length > 2 ? ask.cmds : '', m[1].trim());
       await drawAll();
+      // nachprüfen und verbessern (höchstens zweimal), erst dann zeigen
+      // gründlich (mit Nachdenken) – ohne Nachdenken „verbessert“ Blob sonst auch Richtiges. Bei Aufwand „gering“ nicht.
+      let fixed = 0, checked = false;
+      const rounds = state.effort === 'gering' ? 0 : deep ? 2 : 1;
+      for (let round = 0; round < rounds; round++) {
+        const el = $('#hwAnswer'); if (el && view === 'ask') el.textContent = (ask.answer ? ask.answer + '\n\n' : '') + 'Blob prüft, ob alles richtig auf dem Blatt steht … Das dauert etwa ½–1 Minute. Mit „Stopp“ siehst du das Ergebnis sofort (dann ungeprüft).';
+        let fix = null;
+        try { fix = await checkResult(ask.ctrl.signal); checked = true; } catch (e) { if (e.name === 'AbortError') break; console.warn('Nachprüfen', e); break; }
+        if (!fix) break;
+        const before = ask.cmds, next = mergeCmds(ask.cmds, fix);
+        if (next === before) break;
+        ask.cmds = next;
+        try { await drawAll(); } catch (e) { console.warn('Nachprüfen zeichnen', e); ask.cmds = before; await drawAll(); break; }
+        fixed++;
+        ask.msgs[ask.msgs.length - 1].content += '\n\n(Beim Nachprüfen geändert:\n[[bild-beschriften:\n' + fix + '\n]])';
+      }
+      if (rounds) ask.answer = (ask.answer ? ask.answer + '\n\n' : '') + (!checked ? 'Nicht nachgeprüft – schau bitte selbst kurz drüber.' : fixed ? '✓ Nachgeprüft – Blob hat dabei noch etwas verbessert.' : '✓ Nachgeprüft.');
     } catch (e) {
       if (e.name !== 'AbortError') ask.err = e.message || 'Da ist etwas schiefgelaufen.';
       if (ask.msgs.length && ask.msgs[ask.msgs.length - 1].role === 'user') ask.msgs.pop();
@@ -7808,7 +7939,7 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     app.classList.remove('hw-on');
     setTimeout(() => { if (!isOpen) { root.hidden = true; body.innerHTML = ''; pads = []; sheet = null; } }, 260);
   }
-  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask, _draw: () => drawAll().then(render), _fields: (c) => detectFields(c) };
+  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask, _draw: () => drawAll().then(render), _fields: (c) => detectFields(c), _check: () => checkResult() };
 })();
 
 window.__blobOops = () => toast('Da ist kurz etwas schiefgelaufen – Blob-AI läuft weiter.', 'i-alert');
