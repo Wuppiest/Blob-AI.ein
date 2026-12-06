@@ -94,7 +94,7 @@ const LIMITS = {
   maxTokens: 8192,     // maximale Länge einer Antwort (inkl. "Nachdenken")
   hyperMaxTokens: 2048, // Hyperspeed: kürzere Obergrenze
   longMaxTokens: 16384, // Tafel: Zeichnungen ausrechnen braucht mehr Platz zum Nachdenken
-  maxImages: 4,         // Bilder pro Nachricht
+  maxImages: 8,         // Bilder pro Nachricht (Blob fragen: bis zu 4 Blätter, je einmal mit Raster)
   maxImageChars: 2000000, // max. Größe eines Bildes (base64-Zeichen, ca. 1,5 MB)
 };
 
