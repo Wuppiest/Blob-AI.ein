@@ -130,7 +130,11 @@ Die Tafel ist ein eigener Bildschirm: Tippe im Eingabefeld auf **Tafel** oder li
 - **Sicherheitsnetz:** Fehler werden abgefangen, Blob-AI läuft weiter. Unter Einstellungen gibt es dann ein Fehlerprotokoll zum Kopieren. Startet die App gar nicht, erscheint ein Rettungs-Bildschirm („Neu laden“ / „Reparieren“: Chats bleiben, die Tafel wird geleert).
 - **Technik:** Blob antwortet an der Tafel mit kurzen Zeilen-Befehlen (`sag:`, `text:`, `formel:`, `kreis: 3/4`, `zahlenstrahl: 0 2 | 3/4`, `bild: …`, `form: …`, `zeige: …`, `ändere: …`, `größe: …`, `lösche: …`, `bewege: …`, `drehe: …`, `kopiere: …`, `graph: …`, `skizze: …`, `markiere: …`, `richtig:`/`falsch:`). Die App zeichnet jede Zeile, sobald sie ankommt. Beim Prüfen schickt die App ein Bild der Tafel mit, dann antwortet automatisch Blob Vision.
 
-- **Handschrift (bald):** Links in der Seitenleiste steht schon der Eintrag Handschrift. Der kommt später.
+- **Eigene Handschrift anlernen:** Unter „Handschrift“ in der Seitenleiste bringst du Blob deine Schrift bei. Zuerst schreibst du jedes Zeichen 5-mal in Felder mit Schulheft-Linien: a–z, ä ö ü ß, A–Z, Ä Ö Ü, 0–9 und 37 Satzzeichen und Zeichen (106 Zeichen). Fünfmal, damit der Text später nicht aussieht, als wäre jeder Buchstabe gestempelt. Danach schreibst du den Satz „Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.“ ab. Daraus misst die App, wie viel Abstand deine Buchstaben und Wörter haben und wie groß du im Fluss schreibst.
+  - Mit Apple Pencil (Druck wird gespeichert, der Handballen wird ignoriert) oder mit dem Finger.
+  - Du kannst jederzeit aufhören, Zeichen überspringen und später weitermachen oder einzelne Zeichen nachbessern (Übersicht „Alle Zeichen“).
+  - Gespeichert wird nur auf diesem Gerät (IndexedDB), nicht auf dem Server.
+  - Erste Vorschau: Text eintippen → er erscheint in deiner Schrift. Jedes Zeichen wird zufällig aus deinen 5 Proben gewählt, leicht in Größe und Höhe variiert. Fehlende Zeichen sind grau. „Als Bild“ speichert oder teilt das Ergebnis als PNG.
 
 ## Sprache
 - **Diktieren:** Das Mikrofon im Eingabefeld schreibt mit, was du sagst. Du kannst den Text danach noch ändern und dann senden.

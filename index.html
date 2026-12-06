@@ -762,6 +762,51 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .blob[data-state="teaching"] .b-gaze{transform:translate(4px,3px)}
 .blob[data-state="teaching"] .b-move{animation:blobBob 1.2s ease-in-out infinite}
 
+/* ============ Handschrift: jedes Zeichen 5× schreiben, dann einen Satz ============ */
+.hw{position:absolute;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;opacity:0;transition:opacity .25s;
+  --bw:clamp(86px,calc((100vw - 80px) / 5.3),160px)}
+.hw[hidden]{display:none}
+.app.hw-on .hw{opacity:1}
+.hw-top{display:flex;align-items:center;gap:12px;padding:calc(10px + var(--safe-t)) 14px 10px 18px;border-bottom:1px solid var(--border);flex:none}
+.hw-title{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.hw-title svg{color:var(--accent)}
+.hw-prog{flex:1;font-size:13px;color:var(--text-2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hw-body{flex:1;overflow:auto;padding:22px 16px calc(28px + var(--safe-b));display:flex;flex-direction:column;align-items:center;-webkit-overflow-scrolling:touch}
+.hw-card{width:100%;max-width:880px;display:flex;flex-direction:column;gap:16px}
+.hw-h{font-size:22px;font-weight:650;letter-spacing:-.01em}
+.hw-p{color:var(--text-2);line-height:1.55;font-size:15px}
+.hw-p b{color:var(--text)}
+.hw-warn{color:#f3c26b}
+.hw-steps{margin-left:20px;color:var(--text-2);line-height:1.55;font-size:15px;display:flex;flex-direction:column;gap:8px}
+.hw-steps b{color:var(--text)}
+.hw-char{display:flex;align-items:center;gap:16px}
+.hw-big{font-size:60px;font-weight:600;line-height:1;min-width:64px;height:72px;display:grid;place-items:center;border-radius:14px;background:var(--surface-2);border:1px solid var(--border-2);padding:0 10px}
+.hw-name{color:var(--text);font-size:17px;font-weight:550;line-height:1.35}
+.hw-name small{color:var(--text-3);font-size:13px;font-weight:400}
+.hw-boxes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.hw-box,.hw-sheet{position:relative;background:#fbfaf5;border-radius:10px;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+.hw-box{width:var(--bw);height:calc(var(--bw) * 1.3)}
+.hw-sheet{width:100%;height:calc(var(--bw) * 1.3 * var(--rows,4))}
+.hw-box canvas,.hw-sheet canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.hw-x{position:absolute;top:4px;right:4px;z-index:2;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#7d8291;background:rgba(0,0,0,.05)}
+.hw-x svg{width:14px;height:14px}
+.hw-x:hover{background:rgba(0,0,0,.1)}
+.hw-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hw-bar .btn{display:inline-flex;align-items:center;gap:6px}
+.hw-bar .btn svg{width:16px;height:16px}
+.hw-bar .btn:disabled{opacity:.4;pointer-events:none}
+.hw-sp{flex:1}
+.hw-model{font-size:20px;line-height:1.45;padding:12px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border-2)}
+.hw-all summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:4px 0}
+.hw-grp{font-size:12.5px;color:var(--text-3);margin:12px 0 6px}
+.hw-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hw-chip{min-width:36px;height:36px;padding:0 6px;border-radius:9px;border:1px solid var(--border-2);font-size:17px;color:var(--text-2)}
+.hw-chip.done{background:var(--accent-soft);border-color:rgba(60,207,176,.4);color:var(--accent)}
+.hw-chip.cur{outline:2px solid var(--text);outline-offset:1px}
+.hw-text{width:100%;resize:vertical;border-radius:12px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);padding:12px 14px;font:inherit;font-size:16px;line-height:1.5}
+.hw-out{width:100%;border-radius:12px;overflow:hidden;background:#fbfaf5}
+.hw-out canvas{display:block}
+
 /* ============ Tafel-Bildschirm: schwarze, unendliche Tafel – Blob schreibt und zeichnet live ============ */
 .tafel{position:absolute;inset:0;z-index:50;background:#050505;opacity:0;transition:opacity .25s;overflow:hidden}
 .tafel[hidden]{display:none}
@@ -950,7 +995,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <button class="tool" data-tool="learn"><svg class="i"><use href="#i-book"/></svg>Lernstoff<span class="badge">Bald</span></button>
       <button class="tool" data-tool="board"><svg class="i"><use href="#i-board"/></svg>Tafel</button>
       <button class="tool" data-tool="voice"><svg class="i"><use href="#i-wave"/></svg>Sprachchat</button>
-      <button class="tool" data-tool="handwriting"><svg class="i"><use href="#i-pencil"/></svg>Handschrift<span class="badge">Bald</span></button>
+      <button class="tool" data-tool="handwriting"><svg class="i"><use href="#i-pencil"/></svg>Handschrift</button>
 
       <div id="history"></div>
     </div>
@@ -1061,6 +1106,16 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       </div>
       <div class="thread" id="thread" hidden></div>
     </section>
+
+    <!-- Handschrift: eigene Schrift anlernen -->
+    <div class="hw" id="hw" hidden>
+      <div class="hw-top">
+        <span class="hw-title"><svg class="i"><use href="#i-pencil"/></svg>Handschrift</span>
+        <span class="hw-prog" id="hwProg"></span>
+        <button class="icon-btn" id="hwClose" aria-label="Handschrift schließen"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="hw-body" id="hwBody"></div>
+    </div>
 
     <!-- Tafel: eigener Bildschirm, schwarze unendliche Tafel – Blob schreibt und zeichnet live -->
     <div class="tafel" id="tafel" hidden>
@@ -1305,7 +1360,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.23.0',
+  version: '0.24.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -1901,6 +1956,8 @@ $('#history').addEventListener('keydown', (e) => {
 $('#searchInput').addEventListener('input', (e) => { state.query = e.target.value; renderHistory(); });
 
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.tool === 'handwriting') { HW.open(); return; }
+  if (HW.isOpen && !b.querySelector('.badge')) HW.close();
   if (b.dataset.tool === 'chat') { newChat(); setImageMode(false); return; }
   if (b.dataset.tool === 'board') { Tafel.open(); return; }
   if (b.dataset.tool === 'images') { newChat(); setImageMode(true); return; }
@@ -2399,6 +2456,7 @@ function newChat() {
 }
 
 function openChat(id) {
+  try { if (HW.isOpen) HW.close(); } catch (_) {}
   if (state.activeId === id) { if (isMobile()) app.classList.remove('sb-open'); return; }
   if (state.generating) stopGeneration();
   state.activeId = id;
@@ -6552,6 +6610,445 @@ modelsReady.then(() => {
   if (modelMenu.classList.contains('open')) renderModelList();
   if (models.status === 'offline') toast('Server nicht erreichbar – Demo-Modus aktiv', 'i-alert');
 });
+/* ---------- Handschrift: eigene Schrift anlernen (jedes Zeichen 5×, dann ein Satz) und Text in dieser Schrift ausgeben ---------- */
+const HW = (() => {
+  const root = $('#hw'), body = $('#hwBody'), prog = $('#hwProg');
+  const LOWER = [...'abcdefghijklmnopqrstuvwxyzäöüß'], UPPER = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ'], DIGITS = [...'0123456789'];
+  const MARKS = ['.', ',', ';', ':', '!', '?', '-', '–', '_', '(', ')', '[', ']', '{', '}', '„', '“', '"', "'", '/', '\\', '|', '+', '=', '*', '%', '&', '€', '$', '§', '@', '#', '<', '>', '~', '^', '°'];
+  const GROUPS = [['Kleinbuchstaben', LOWER], ['Großbuchstaben', UPPER], ['Zahlen', DIGITS], ['Satzzeichen und Zeichen', MARKS]];
+  const CHARS = GROUPS.flatMap(g => g[1]);
+  const N = 5;
+  const SENTENCE = 'Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.';
+  const NAMES = { '.': 'Punkt', ',': 'Komma', ';': 'Semikolon', ':': 'Doppelpunkt', '!': 'Ausrufezeichen', '?': 'Fragezeichen', '-': 'Bindestrich', '–': 'langer Gedankenstrich', '_': 'Unterstrich',
+    '(': 'runde Klammer auf', ')': 'runde Klammer zu', '[': 'eckige Klammer auf', ']': 'eckige Klammer zu', '{': 'geschweifte Klammer auf', '}': 'geschweifte Klammer zu',
+    '„': 'Anführungszeichen unten', '“': 'Anführungszeichen oben', '"': 'gerades Anführungszeichen', "'": 'Apostroph', '/': 'Schrägstrich', '\\': 'umgekehrter Schrägstrich', '|': 'senkrechter Strich',
+    '+': 'Plus', '=': 'Gleichheitszeichen', '*': 'Stern', '%': 'Prozent', '&': 'Und-Zeichen', '€': 'Euro', '$': 'Dollar', '§': 'Paragraf', '@': 'At-Zeichen', '#': 'Raute', '<': 'kleiner als', '>': 'größer als',
+    '~': 'Tilde', '^': 'Dach', '°': 'Grad', 'ß': 'scharfes s' };
+  const nameOf = (c) => NAMES[c] || (DIGITS.includes(c) ? 'Ziffer ' + c : c === c.toLowerCase() ? 'kleines ' + c : 'großes ' + c);
+  const groupOf = (c) => (GROUPS.find(g => g[1].includes(c)) || ['', []])[0];
+  // Lineatur wie im Schulheft (Anteile der Feldhöhe): Oberlinie, Mittellinie, Grundlinie, Unterlinie
+  const ASC = .14, XL = .40, BASE = .66, DESC = .90, U = BASE - XL;
+  const INK = '#1b2340', PAPER = '#fbfaf5';
+
+  /* Speicher: IndexedDB (Schriftproben sind zu groß für localStorage) */
+  let dbP = null;
+  const db = () => dbP || (dbP = new Promise((res, rej) => {
+    const r = indexedDB.open('blobai-handschrift', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const dbGet = async (k) => { const d = await db(); return new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); };
+  const dbSet = async (k, v) => { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); };
+
+  let profile = null, view = 'intro', idx = 0, pads = [], lastPad = null, sheet = null, isOpen = false, penSeen = false;
+  const fresh = () => ({ v: 1, chars: {}, sentence: null, metrics: null, updated: 0 });
+  async function load() {
+    if (profile) return profile;
+    try { profile = (await dbGet('profil')) || fresh(); } catch (e) { console.warn('Handschrift laden', e); profile = fresh(); }
+    return profile;
+  }
+  async function save() {
+    profile.updated = Date.now();
+    try { await dbSet('profil', profile); } catch (e) { console.warn('Handschrift speichern', e); toast('Konnte deine Schrift nicht speichern', 'i-alert'); }
+  }
+  const hasChar = (c) => Array.isArray(profile.chars[c]) && profile.chars[c].length >= N;
+  const doneCount = () => CHARS.filter(hasChar).length;
+  const firstMissing = () => Math.max(0, CHARS.findIndex(c => !hasChar(c)));
+  const complete = () => doneCount() === CHARS.length && !!profile.metrics;
+
+  /* ---------- Schreibfeld: Finger oder Stift, Punkte in Feld-Einheiten (1 = Feldhöhe bzw. Zeilenhöhe) ---------- */
+  function guides(g, w, h, rowH) {
+    for (let y0 = 0; y0 < h - 1; y0 += rowH) {
+      const line = (f, col, lw, dash) => { g.beginPath(); g.setLineDash(dash || []); g.strokeStyle = col; g.lineWidth = lw; g.moveTo(0, y0 + f * rowH); g.lineTo(w, y0 + f * rowH); g.stroke(); };
+      line(ASC, '#dfe3ec', 1); line(XL, '#c3cde3', 1, [5, 5]); line(BASE, '#86a7e0', 1.5); line(DESC, '#dfe3ec', 1);
+    }
+    g.setLineDash([]);
+  }
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  // Ein Strich wie mit dem Stift: weich gerundet, Breite folgt dem Druck
+  function ink(g, s, w, col = INK) {
+    g.strokeStyle = col; g.fillStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
+    if (s.length < 2) { g.beginPath(); g.arc(s[0][0], s[0][1], w * (.45 + .5 * s[0][2]), 0, Math.PI * 2); g.fill(); return; }
+    for (let i = 1; i < s.length; i++) {
+      const a = s[i - 1], b = s[i], m0 = i > 1 ? mid(s[i - 2], a) : a, m1 = mid(a, b);
+      g.lineWidth = w * (.55 + .9 * (a[2] + b[2]) / 2);
+      g.beginPath(); g.moveTo(m0[0], m0[1]); g.quadraticCurveTo(a[0], a[1], m1[0], m1[1]); g.stroke();
+    }
+    const a = s[s.length - 2], b = s[s.length - 1], m = mid(a, b);
+    g.beginPath(); g.moveTo(m[0], m[1]); g.lineTo(b[0], b[1]); g.stroke();
+  }
+  function makePad(host, rows = 1) {
+    const cv = document.createElement('canvas');
+    host.appendChild(cv);
+    const g = cv.getContext('2d');
+    const P = { strokes: [], host, rows };   // Punkte: [x, y, Druck] in Einheiten der Zeilenhöhe
+    let cur = null, pid = null, W = 0, H = 0;
+    const rowH = () => H / rows;
+    function size() {
+      const r = host.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+      if (!r.width || !r.height) return;
+      W = r.width; H = r.height;
+      cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+      draw();
+    }
+    function draw() {
+      if (!W) return;
+      const d = cv.width / W, k = rowH();
+      g.setTransform(d, 0, 0, d, 0, 0);
+      g.clearRect(0, 0, W, H);
+      guides(g, W, H, k);
+      const lw = Math.max(1.4, k * U * .075);
+      for (const s of P.strokes) ink(g, s.map(p => [p[0] * k, p[1] * k, p[2]]), lw);
+    }
+    const pt = (e) => { const r = cv.getBoundingClientRect(), k = rowH(); return [(e.clientX - r.left) / k, (e.clientY - r.top) / k, e.pointerType === 'pen' ? (e.pressure || .5) : .5]; };
+    cv.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'pen') penSeen = true;
+      else if (penSeen && e.pointerType === 'touch') return;   // mit Stift geschrieben → Handballen ignorieren
+      if (cur || e.button > 0) return;
+      e.preventDefault();
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      pid = e.pointerId; cur = [pt(e)]; P.strokes.push(cur); lastPad = P;
+      draw();
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!cur || e.pointerId !== pid) return;
+      e.preventDefault();
+      const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+      for (const x of (evs.length ? evs : [e])) cur.push(pt(x));
+      draw();
+    });
+    const end = (e) => { if (!cur || e.pointerId !== pid) return; cur = null; pid = null; P.onChange && P.onChange(); };
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', end);
+    P.clear = () => { P.strokes = []; draw(); P.onChange && P.onChange(); };
+    P.undo = () => { P.strokes.pop(); draw(); P.onChange && P.onChange(); };
+    P.size = size; P.draw = draw;
+    P.empty = () => !P.strokes.length;
+    new ResizeObserver(size).observe(host);
+    return P;
+  }
+
+  /* ---------- Umrechnen: Feld ↔ gespeicherte Schriftprobe ---------- */
+  // Gespeichert wird je Strich eine flache Liste aus ganzen Zahlen: x, y, Druck (× 100), mit der Grundlinie bei y = 0 und 1 = Mittelband (x-Höhe)
+  function simplify(s, eps) {
+    if (s.length < 3) return s;
+    const keep = new Uint8Array(s.length); keep[0] = keep[s.length - 1] = 1;
+    const st = [[0, s.length - 1]];
+    while (st.length) {
+      const [a, b] = st.pop();
+      let best = 0, at = -1;
+      const [ax, ay] = s[a], [bx, by] = s[b], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1e-9;
+      for (let i = a + 1; i < b; i++) { const d = Math.abs(dy * s[i][0] - dx * s[i][1] + bx * ay - by * ax) / L; if (d > best) { best = d; at = i; } }
+      if (best > eps && at > 0) { keep[at] = 1; st.push([a, at], [at, b]); }
+    }
+    return s.filter((_, i) => keep[i]);
+  }
+  const toSample = (strokes) => strokes.map(s => simplify(s, .004).flatMap(p => [Math.round(p[0] / U * 100), Math.round((p[1] - BASE) / U * 100), Math.round(p[2] * 100)]));
+  const fromSample = (sm) => sm.map(f => { const s = []; for (let i = 0; i + 2 < f.length + 0; i += 3) s.push([f[i] / 100 * U, f[i + 1] / 100 * U + BASE, f[i + 2] / 100]); return s; });
+  // Ausdehnung einer Probe (in x-Höhen): links, rechts
+  function extent(sm) {
+    let a = Infinity, b = -Infinity;
+    for (const f of sm) for (let i = 0; i < f.length; i += 3) { a = Math.min(a, f[i]); b = Math.max(b, f[i]); }
+    return a === Infinity ? [0, 0] : [a / 100, b / 100];
+  }
+  const widthOf = (c) => { const L = profile.chars[c]; if (!L || !L.length) return null; return L.reduce((s, sm) => { const e = extent(sm); return s + e[1] - e[0]; }, 0) / L.length; };
+
+  /* ---------- Ansichten ---------- */
+  function setProg() {
+    const d = doneCount();
+    prog.textContent = view === 'chars' ? 'Zeichen ' + (idx + 1) + ' von ' + CHARS.length + ' · ' + d + ' fertig'
+      : view === 'sentence' ? 'Fast geschafft: der Satz' : d + ' von ' + CHARS.length + ' Zeichen' + (profile.metrics ? ' · Satz fertig' : '');
+  }
+  function render() {
+    pads = []; sheet = null; lastPad = null;
+    if (view === 'chars') renderChar();
+    else if (view === 'sentence') renderSentence();
+    else if (view === 'done') renderDone();
+    else renderIntro();
+    setProg();
+    body.scrollTop = 0;
+  }
+  function renderIntro() {
+    const d = doneCount(), started = d > 0 || profile.metrics;
+    body.innerHTML = '<div class="hw-card">' +
+      '<h2 class="hw-h">Bring Blob deine Handschrift bei</h2>' +
+      '<p class="hw-p">Später kannst du einen Text eingeben, und er kommt in <b>deiner</b> Handschrift wieder heraus. Dafür schreibst du einmal alles auf, was es an Zeichen gibt:</p>' +
+      '<ol class="hw-steps"><li><b>Jedes Zeichen 5-mal</b> – alle kleinen und großen Buchstaben, ä ö ü ß, Zahlen und Satzzeichen (' + CHARS.length + ' Zeichen). Fünfmal, weil man jeden Buchstaben ein bisschen anders schreibt – so wirkt es später echt.</li>' +
+      '<li><b>Einen Satz abschreiben</b> – daran sieht Blob, wie viel Abstand deine Buchstaben und Wörter haben und wie deine Schrift im Fluss aussieht.</li></ol>' +
+      '<p class="hw-p">Am besten mit Stift auf dem iPad, mit dem Finger geht es auch. Du kannst jederzeit aufhören – alles wird auf diesem Gerät gespeichert und du machst später weiter.</p>' +
+      (started ? '<p class="hw-p">Schon geschafft: <b>' + d + ' von ' + CHARS.length + '</b> Zeichen' + (profile.metrics ? ' und der Satz' : '') + '.</p>' : '') +
+      '<div class="hw-bar"><span class="hw-sp"></span>' + (started ? '<button class="btn" data-a="restart">Von vorn</button>' : '') +
+      '<button class="btn solid" data-a="start">' + (started ? 'Weitermachen' : 'Los geht’s') + '</button></div></div>';
+  }
+  function chipsHTML() {
+    return GROUPS.map(([t, L]) => '<div class="hw-grp">' + t + '</div><div class="hw-chips">' +
+      L.map(c => { const i = CHARS.indexOf(c); return '<button class="hw-chip' + (hasChar(c) ? ' done' : '') + (view === 'chars' && i === idx ? ' cur' : '') + '" data-go="' + i + '" title="' + esc(nameOf(c)) + '">' + esc(c) + '</button>'; }).join('') + '</div>').join('');
+  }
+  function renderChar() {
+    const c = CHARS[idx];
+    body.innerHTML = '<div class="hw-card">' +
+      '<div class="hw-char"><span class="hw-big">' + esc(c) + '</span><span class="hw-name">' + esc(nameOf(c)) + '<br><small>' + groupOf(c) + '</small></span></div>' +
+      '<p class="hw-p">Schreib das Zeichen in jedes Feld einmal, so wie du normal schreibst. Kleine Buchstaben gehen von der gestrichelten Linie bis zur blauen Grundlinie, große bis zur oberen Linie; g, j, p, q, y reichen nach unten.</p>' +
+      '<div class="hw-boxes">' + Array.from({ length: N }, (_, i) => '<div class="hw-box" data-k="' + i + '"><button class="hw-x" data-clear="' + i + '" aria-label="Feld leeren"><svg class="i"><use href="#i-x"/></svg></button></div>').join('') + '</div>' +
+      '<div class="hw-bar"><button class="btn" data-a="back"' + (idx ? '' : ' disabled') + '>Zurück</button><button class="btn" data-a="undo">Rückgängig</button><span class="hw-sp"></span>' +
+      '<button class="btn" data-a="skip">Überspringen</button><button class="btn solid" data-a="next" disabled>Weiter</button></div>' +
+      '<details class="hw-all"><summary>Alle Zeichen (' + doneCount() + ' von ' + CHARS.length + ' fertig)</summary>' + chipsHTML() + '</details></div>';
+    const old = profile.chars[c];
+    body.querySelectorAll('.hw-box').forEach((el, i) => {
+      const P = makePad(el, 1);
+      if (old && old[i]) P.strokes = fromSample(old[i]);
+      P.onChange = updateNext;
+      pads.push(P);
+    });
+    updateNext();
+  }
+  function updateNext() {
+    const b = body.querySelector('[data-a="next"]');
+    if (b) b.disabled = pads.some(p => p.empty());
+  }
+  // Fünf volle Felder → speichern. Gibt false zurück, wenn angefangen, aber nicht fertig.
+  async function keepChar() {
+    if (view !== 'chars' || !pads.length) return true;
+    const full = pads.every(p => !p.empty()), any = pads.some(p => !p.empty());
+    if (!full) return !any;
+    profile.chars[CHARS[idx]] = pads.map(p => toSample(p.strokes));
+    await save();
+    return true;
+  }
+  async function go(i) {
+    if (!(await keepChar())) { toast('Erst alle 5 Felder ausfüllen – oder leeren', 'i-alert'); return; }
+    idx = Math.max(0, Math.min(CHARS.length - 1, i));
+    view = 'chars'; render();
+  }
+  let revisit = false;   // true: der Nutzer bessert gezielt nach → einfach zum nächsten Zeichen, auch wenn es schon fertig ist
+  function advance(n) {
+    if (n >= CHARS.length) view = profile.metrics && doneCount() === CHARS.length ? 'done' : 'sentence';
+    else { idx = n; view = 'chars'; }
+    render();
+  }
+  async function next() {
+    if (!(await keepChar())) { toast('Erst alle 5 Felder ausfüllen', 'i-alert'); return; }
+    let n = idx + 1;
+    if (!revisit) while (n < CHARS.length && hasChar(CHARS[n])) n++;
+    if (n >= CHARS.length && !revisit) { const miss = CHARS.findIndex(c => !hasChar(c)); if (miss >= 0 && miss !== idx) n = miss; }
+    advance(n);
+  }
+
+  function renderSentence() {
+    const miss = CHARS.filter(c => !hasChar(c));
+    body.innerHTML = '<div class="hw-card">' +
+      '<h2 class="hw-h">Jetzt ein ganzer Satz</h2>' +
+      '<p class="hw-p">Schreib diesen Satz auf die Linien ab – ganz normal, wie du sonst schreibst, und so groß wie bei den Zeichen. Wenn eine Zeile voll ist, schreib in der nächsten weiter.</p>' +
+      '<div class="hw-model">' + esc(SENTENCE) + '</div>' +
+      (miss.length ? '<p class="hw-p hw-warn">Es fehlen noch ' + miss.length + ' Zeichen (' + esc(miss.slice(0, 12).join(' ')) + (miss.length > 12 ? ' …' : '') + '). Du kannst sie später nachholen.</p>' : '') +
+      '<div class="hw-sheet"><button class="hw-x" data-a="clear" aria-label="Alles löschen"><svg class="i"><use href="#i-x"/></svg></button></div>' +
+      '<div class="hw-bar"><button class="btn" data-a="toChars">Zurück zu den Zeichen</button><button class="btn" data-a="undo">Rückgängig</button><span class="hw-sp"></span>' +
+      '<button class="btn solid" data-a="finish" disabled>Fertig</button></div></div>';
+    const host = body.querySelector('.hw-sheet');
+    const rows = 4;
+    host.style.setProperty('--rows', rows);
+    sheet = makePad(host, rows);
+    if (profile.sentence) sheet.strokes = profile.sentence.map(f => { const s = []; for (let i = 0; i + 2 < f.length; i += 3) s.push([f[i] / 1000, f[i + 1] / 1000, f[i + 2] / 100]); return s; });
+    sheet.onChange = () => { const b = body.querySelector('[data-a="finish"]'); if (b) b.disabled = sheet.empty(); };
+    sheet.onChange();
+  }
+  // Aus dem Satz die Abstände ablesen: Wortlücken = die größten Lücken in einer Zeile, Buchstabenabstand = was übrig bleibt
+  function measure(strokes, rows) {
+    const rowsOf = Array.from({ length: rows }, () => []);
+    for (const s of strokes) {
+      const ys = s.map(p => p[1]).sort((a, b) => a - b), r = Math.min(rows - 1, Math.max(0, Math.floor(ys[ys.length >> 1])));
+      let a = Infinity, b = -Infinity;
+      for (const p of s) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); }
+      rowsOf[r].push([a, b]);
+    }
+    const used = rowsOf.filter(r => r.length);
+    const gaps = []; let inkW = 0;
+    for (const r of used) {
+      r.sort((x, y) => x[0] - y[0]);
+      let cl = [r[0][0], r[0][1]];
+      inkW += Math.max(...r.map(x => x[1])) - r[0][0];
+      for (let i = 1; i < r.length; i++) {
+        if (r[i][0] <= cl[1] + .004) { cl[1] = Math.max(cl[1], r[i][1]); continue; }
+        gaps.push(r[i][0] - cl[1]); cl = [r[i][0], r[i][1]];
+      }
+    }
+    const words = SENTENCE.split(/\s+/).length, letters = SENTENCE.replace(/\s/g, '').length;
+    const wantGaps = Math.max(0, words - used.length);
+    const big = gaps.slice().sort((a, b) => b - a).slice(0, wantGaps);
+    const med = (L) => { const s = L.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 1] : null; };
+    const toU = (v) => v / U;   // Zeilenhöhe → x-Höhen
+    let word = big.length ? toU(med(big)) : .9;
+    let glyphs = 0, known = 0;
+    for (const ch of SENTENCE.replace(/\s/g, '')) { const w = widthOf(ch); if (w != null) { glyphs += w; known++; } }
+    if (known < letters) glyphs += (known ? glyphs / known : .8) * (letters - known);
+    const segments = big.length + used.length, letterGaps = Math.max(1, letters - segments), bigU = big.reduce((s, v) => s + toU(v), 0);
+    let letter, scale = 1;
+    const small = gaps.slice().sort((a, b) => b - a).slice(wantGaps);
+    if (gaps.length + used.length >= letters * .6 && small.length) {
+      // Druckschrift: Buchstaben stehen einzeln → Abstand direkt messbar; was übrig bleibt, sagt, wie groß im Satz geschrieben wurde
+      letter = toU(med(small));
+      scale = (toU(inkW) - bigU - letter * letterGaps) / glyphs;
+    } else {
+      // Schreibschrift: Buchstaben hängen zusammen → Abstand aus der Gesamtbreite
+      letter = (toU(inkW) - bigU - glyphs) / letterGaps;
+    }
+    letter = Math.max(-.35, Math.min(.8, isFinite(letter) ? letter : .12));
+    scale = Math.max(.6, Math.min(1.4, isFinite(scale) ? scale : 1));
+    word = Math.max(.35, Math.min(3, word));
+    return { letter: +letter.toFixed(3), word: +word.toFixed(3), scale: +scale.toFixed(3), rows: used.length, gaps: gaps.length };
+  }
+  async function finishSentence() {
+    if (!sheet || sheet.empty()) return;
+    profile.sentence = sheet.strokes.map(s => simplify(s, .004).flatMap(p => [Math.round(p[0] * 1000), Math.round(p[1] * 1000), Math.round(p[2] * 100)]));
+    profile.metrics = measure(sheet.strokes, sheet.rows);
+    await save();
+    view = 'done'; render();
+  }
+
+  /* ---------- Fertig: Vorschau, Text → Handschrift ---------- */
+  const lastPick = {};
+  function pick(c) {
+    const L = profile.chars[c];
+    if (!L || !L.length) return null;
+    let i = Math.floor(Math.random() * L.length);
+    if (L.length > 1 && i === lastPick[c]) i = (i + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length;
+    lastPick[c] = i;
+    return L[i];
+  }
+  // Text in deiner Schrift auf eine Leinwand schreiben. u = Pixel pro x-Höhe
+  function write(cv, text, maxW, u = 20) {
+    const m = profile.metrics || { letter: .12, word: .9 };
+    const sc = m.scale || 1;   // so groß wie im Satz geschrieben
+    const lineH = u * 3.6, pad = u * 1.2, jit = () => (Math.random() - .5);
+    // erst setzen (Zeilenumbruch bei Wörtern), dann zeichnen
+    const lines = [[]];
+    let x = 0;
+    const place = (word) => {
+      const glyphs = [...word].map(c => {
+        const sm = pick(c) || (c.toLowerCase() !== c ? pick(c.toLowerCase()) : null);
+        if (!sm) return { miss: c, w: .9 };
+        const e = extent(sm);
+        return { sm, e, w: e[1] - e[0], s: sc * (1 + jit() * .06), dy: jit() * .12 };
+      });
+      const w = glyphs.reduce((s, g) => s + g.w * (g.s || 1), 0) + m.letter * Math.max(0, glyphs.length - 1);
+      return { glyphs, w };
+    };
+    const avail = (maxW - pad * 2) / u;
+    for (const para of String(text).split('\n')) {
+      if (lines[lines.length - 1].length || x) { lines.push([]); x = 0; }
+      for (const wd of para.split(/ +/)) {
+        if (!wd) continue;
+        const pw = place(wd);
+        if (x > 0 && x + m.word + pw.w > avail) { lines.push([]); x = 0; }
+        if (x > 0) x += m.word * (1 + jit() * .25);
+        lines[lines.length - 1].push({ ...pw, x });
+        x += pw.w;
+      }
+    }
+    const d = window.devicePixelRatio || 1, H = Math.ceil(pad * 2 + lines.length * lineH);
+    cv.width = Math.round(maxW * d); cv.height = Math.round(H * d);
+    cv.style.width = maxW + 'px'; cv.style.height = H + 'px';
+    const g = cv.getContext('2d');
+    g.setTransform(d, 0, 0, d, 0, 0);
+    g.fillStyle = PAPER; g.fillRect(0, 0, maxW, H);
+    const lw = Math.max(1.2, u * .075);
+    lines.forEach((ln, li) => {
+      const base = pad + li * lineH + u * 2.3;
+      for (const wd of ln) {
+        let gx = pad + wd.x * u;
+        for (const gl of wd.glyphs) {
+          if (gl.miss) {
+            g.fillStyle = '#9aa0ad'; g.font = Math.round(u * 1.4) + 'px ' + getComputedStyle(document.body).fontFamily; g.fillText(gl.miss, gx, base);
+            gx += (gl.w + m.letter) * u; continue;
+          }
+          const k = u * gl.s, ox = gx - gl.e[0] * k, oy = base + gl.dy * u;
+          for (const f of gl.sm) {
+            const s = [];
+            for (let i = 0; i + 2 < f.length; i += 3) s.push([ox + f[i] / 100 * k, oy + f[i + 1] / 100 * k, f[i + 2] / 100]);
+            if (s.length) ink(g, s, lw);
+          }
+          gx += (gl.w * gl.s + m.letter) * u;
+        }
+      }
+    });
+  }
+  function renderDone() {
+    const d = doneCount(), m = profile.metrics;
+    body.innerHTML = '<div class="hw-card">' +
+      '<h2 class="hw-h">' + (complete() ? 'Deine Handschrift ist angelernt' : 'Deine Handschrift (noch nicht ganz fertig)') + '</h2>' +
+      '<p class="hw-p">' + d + ' von ' + CHARS.length + ' Zeichen' + (m ? ' · Abstand zwischen Buchstaben: ' + m.letter.toFixed(2) + ' · zwischen Wörtern: ' + m.word.toFixed(2) + ' · Größe im Satz: ' + Math.round((m.scale || 1) * 100) + ' %' : ' · Satz fehlt noch') + '</p>' +
+      '<p class="hw-p">Erste Vorschau – tipp einen Text ein, er erscheint in deiner Schrift. Fehlende Zeichen sind grau.</p>' +
+      '<textarea class="hw-text" id="hwText" rows="3">Hallo! Das hier ist meine eigene Handschrift. 1, 2, 3 – los geht’s?</textarea>' +
+      '<div class="hw-out" id="hwOut"><canvas></canvas></div>' +
+      '<div class="hw-bar"><button class="btn" data-a="again">Neu mischen</button><button class="btn" data-a="png"><svg class="i"><use href="#i-download"/></svg> Als Bild</button><span class="hw-sp"></span></div>' +
+      '<div class="hw-bar"><button class="btn" data-a="fix">Zeichen ansehen und nachbessern</button><button class="btn" data-a="redoSentence">Satz neu schreiben</button><span class="hw-sp"></span><button class="btn danger" data-a="wipe">Alles löschen</button></div>' +
+      '</div>';
+    const ta = $('#hwText');
+    ta.addEventListener('input', preview);
+    requestAnimationFrame(preview);
+  }
+  function preview() {
+    const out = $('#hwOut'), ta = $('#hwText');
+    if (!out || !ta) return;
+    write(out.querySelector('canvas'), ta.value, out.clientWidth || 600, out.clientWidth < 500 ? 15 : 20);
+  }
+  async function exportPng() {
+    const cv = $('#hwOut canvas');
+    if (!cv) return;
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    if (!blob) return;
+    const file = new File([blob], 'handschrift.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'handschrift.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  /* ---------- Bedienung ---------- */
+  body.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-a],[data-go],[data-clear]');
+    if (!t || t.disabled) return;
+    if (t.dataset.clear != null) { const P = pads[+t.dataset.clear]; P && P.clear(); return; }
+    if (t.dataset.go != null) { revisit = true; go(+t.dataset.go); return; }
+    const a = t.dataset.a;
+    if (a === 'start') { revisit = false; idx = firstMissing(); view = doneCount() === CHARS.length ? 'sentence' : 'chars'; render(); }
+    else if (a === 'restart') { if (confirm('Wirklich von vorn? Alles, was du schon geschrieben hast, wird gelöscht.')) { profile = fresh(); await save(); revisit = false; idx = 0; view = 'chars'; render(); } }
+    else if (a === 'next') next();
+    else if (a === 'skip') { if (pads.length && pads.every(p => !p.empty())) await keepChar(); pads = []; advance(idx + 1); }
+    else if (a === 'back') go(idx - 1);
+    else if (a === 'undo') { const P = lastPad && (pads.includes(lastPad) || lastPad === sheet) ? lastPad : sheet || [...pads].reverse().find(p => !p.empty()); P && P.undo(); }
+    else if (a === 'clear') { sheet && sheet.clear(); }
+    else if (a === 'toChars') { revisit = true; idx = firstMissing(); view = 'chars'; render(); }
+    else if (a === 'finish') finishSentence();
+    else if (a === 'again') preview();
+    else if (a === 'png') exportPng();
+    else if (a === 'fix') { revisit = true; idx = 0; view = 'chars'; render(); const det = body.querySelector('.hw-all'); if (det) det.open = true; }
+    else if (a === 'redoSentence') { profile.sentence = null; view = 'sentence'; render(); }
+    else if (a === 'wipe') { if (confirm('Deine ganze Handschrift löschen?')) { profile = fresh(); await save(); view = 'intro'; render(); } }
+  });
+  $('#hwClose').addEventListener('click', () => close());
+
+  async function open() {
+    if (state.voice) Voice.close();
+    await load();
+    isOpen = true;
+    root.hidden = false;
+    app.classList.add('hw-on');
+    if (isMobile()) app.classList.remove('sb-open');
+    view = complete() ? 'done' : 'intro';
+    render();
+  }
+  async function close() {
+    if (!isOpen) return;
+    await keepChar().catch(() => {});
+    isOpen = false;
+    app.classList.remove('hw-on');
+    setTimeout(() => { if (!isOpen) { root.hidden = true; body.innerHTML = ''; pads = []; sheet = null; } }, 260);
+  }
+  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile };
+})();
+
 window.__blobOops = () => toast('Da ist kurz etwas schiefgelaufen – Blob-AI läuft weiter.', 'i-alert');
 window.__blobReady = true;
 // Bilder, die der Server beim letzten Mal noch gemalt hat, jetzt abholen
