@@ -205,13 +205,16 @@ async function handleChat(request, env, cors) {
   if (messages[0] && messages[0].role === 'system' && typeof messages[0].content === 'string') messages[0] = { ...messages[0], content: who + '\n\n' + messages[0].content };
   else messages.unshift({ role: 'system', content: who });
   // … und Fragen nach der Herkunft beantwortet das Modell, das sich zuverlässig an die Regel hält (Name bleibt gleich)
+  // Ohne Nachdenken: langes Überlegen bei „Wer bist du?“ wäre auffällig
+  let quickWho = false;
   if (!model.vision && isIdentityQuestion(lastUserText(messages))) {
     const keeper = availableModels(env).find(m => m.id === IDENTITY_MODEL);
     if (keeper && keeper.id !== model.id) model = { ...keeper, id: model.id, name: model.name };
+    quickWho = true;
   }
 
   const provider = PROVIDERS[model.provider];
-  const hyper = body.hyper === true;
+  const hyper = body.hyper === true || quickWho;
   // Hyperspeed: "Nachdenken" abschalten (bei Modellen, die das unterstützen)
   let extras = hyper ? { chat_template_kwargs: { enable_thinking: false, thinking: false } } : {};
   const send = () => fetch(provider.url, {
