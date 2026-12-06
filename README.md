@@ -147,6 +147,13 @@ Die Tafel ist ein eigener Bildschirm: Tippe im Eingabefeld auf **Tafel** oder li
   - **Mehrere Bilder:** Bis zu 4 Bilder auf einmal, z. B. mehrere Seiten oder dazu die Buchseite, auf die sich das Blatt bezieht. Blob trägt nur auf den Blättern ein, die ausgefüllt werden sollen. Buchseiten und Texte nutzt er als Quelle. Im Block wechselt er mit `bild: 2` zum zweiten Bild.
   - **Bild entfernen:** Jedes Bild hat oben rechts ein ×. Mit „+ Bild“ kommen weitere dazu. Ändern sich die Bilder, fängt Blob mit den übrigen Bildern neu an.
   - „Speichern“ teilt oder lädt alle fertigen Blätter, „Neu schreiben“ schreibt dieselben Antworten nochmal, „Neu anfangen“ fängt mit neuen Bildern von vorn an.
+  - **Auf extra Blatt lösen:** Über dem Eingabefeld wählst du „Aufs Blatt schreiben“ oder „Auf extra Blatt lösen“. Die App merkt sich die Wahl.
+    - Beim extra Blatt schreibt Blob die Lösungen nicht ins Bild, sondern wie ins Heft auf ein eigenes Blatt in deiner Handschrift.
+    - Das Blatt hat Überschrift, „Aufgabe 1“, a), b) … und ganze Sätze. Für Mathe ist es kariert, sonst liniert.
+    - Lange Texte bricht die App passend um und verteilt sie auf mehrere Seiten. Das ist gut für Aufsätze, Fragen zum Text oder Zusammenfassungen.
+    - Es klappt auch mit dem Satz „Löse es auf einem extra Blatt“. Sagst du das nach dem Ausfüllen, löst Blob dieselben Bilder nochmal aufs extra Blatt.
+    - Nachfragen wie „Aufgabe 2 als ganzer Satz“ ändern das Blatt.
+    - **Nachprüfen:** Blob vergleicht seine Lösung mit dem Arbeitsblatt. Er schaut, ob jede Aufgabe da ist, die Nummern stimmen und alles richtig ist, und bessert es wenn nötig aus.
   - Fragt man nach („1c ist falsch“) und es stimmt doch, sagt Blob das, und das Blatt bleibt, wie es ist.
 
 ## Clips (Erklärvideos)

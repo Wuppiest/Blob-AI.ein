@@ -864,6 +864,10 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hw-add{width:96px;height:96px;border-radius:10px;border:1.5px dashed var(--border-2);background:none;color:var(--text-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit;font-size:13px;cursor:pointer}
 .hw-add span{font-size:28px;line-height:1}
 .hw-add:hover{border-color:var(--accent);color:var(--text)}
+.hw-mode{display:flex;width:max-content;max-width:100%;gap:2px;padding:3px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);margin-top:12px;overflow-x:auto}
+.hw-seg{height:32px;padding:0 13px;border-radius:8px;font-size:13.5px;color:var(--text-2);white-space:nowrap}
+.hw-seg.on{background:var(--surface-3);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.hw-seg[disabled]{opacity:.6}
 .hw-rlabel{font-size:13px;font-weight:600;color:var(--text-2);margin:14px 0 6px}
 .hw-rlabel:first-child{margin-top:0}
 .hw-ask{display:flex;gap:8px;align-items:flex-end}
@@ -1439,7 +1443,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.30.0',
+  version: '0.31.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -7220,7 +7224,169 @@ Regeln:
 - Sagt der Nutzer, etwas sei falsch, prüf es nach. Ist es doch richtig, sag das freundlich und lass es stehen (dann brauchst du keinen Block).
 - Will der Nutzer danach etwas ändern, schreib im neuen Block NUR die Änderungen: Ein Eintrag an derselben Stelle (gleiches x und y wie vorher) ersetzt den alten, „weg x y“ löscht den Eintrag an dieser Stelle. Alles andere bleibt automatisch stehen.
 - Mehrere Bilder: Sie sind nummeriert (Bild 1, Bild 2 …), jedes kommt einmal so und einmal mit Raster. Im Block wechselst du mit einer Zeile „bild: 2“ zu Bild 2; die Zahlen danach gelten für dieses Bild (am Anfang gilt Bild 1). Bilder, auf denen nichts einzutragen ist – z. B. eine Buchseite oder ein Text zum Nachlesen –, lässt du im Block weg, nutzt sie aber als Quelle für die Antworten. Vergiss kein Blatt: Jedes Blatt, das ausgefüllt werden soll, bekommt seinen eigenen Abschnitt mit „bild: N“.`;
-  const ask = { pics: [], msgs: [], cmds: '', answer: '', results: [], busy: false, ctrl: null, err: '' };
+  const ask = { pics: [], msgs: [], cmds: '', answer: '', results: [], busy: false, ctrl: null, err: '', sheet: false, sheetRun: false, sheetText: '' };
+  // „Auf extra Blatt lösen“: Blob schreibt die Lösungen nicht aufs Bild, sondern auf ein eigenes Blatt (gut bei Texten)
+  const SHEET_PROMPT = `Du bist Blob, ein freundlicher Lernhelfer für Schüler. Der Nutzer schickt dir ein Bild (meist ein Arbeitsblatt) und sagt, was du tun sollst. Er will die Lösungen auf einem EXTRA BLATT – nicht auf dem Arbeitsblatt. Die App schreibt deinen Text in SEINER eigenen Handschrift auf ein liniertes oder kariertes Blatt, wie in ein Heft.
+
+So antwortest du:
+1. Zuerst ganz kurz als normaler Text (1–2 Sätze), was du gemacht hast.
+2. Dann genau EIN Block mit allem, was aufs Blatt kommt:
+[[extra-blatt:
+papier: liniert
+# Überschrift
+## Aufgabe 1
+a) Antwort
+b) Antwort
+## Aufgabe 2
+Ein ganzer Absatz steht in einer einzigen Zeile, die App bricht ihn passend um.
+]]
+
+Zeilen im Block:
+- „papier: liniert“ oder „papier: kariert“ als erste Zeile: kariert für Mathe, Rechnen und Geometrie, sonst liniert.
+- „# …“ ist die Überschrift oben, z. B. Thema oder Titel des Arbeitsblatts. Höchstens eine.
+- „## …“ ist eine Aufgabe, z. B. „## Aufgabe 1“ oder „## Nr. 3“. Nummerier so wie auf dem Blatt.
+- Jede andere Zeile wird so geschrieben, wie sie ist. Lange Zeilen bricht die App selbst um.
+- Eine leere Zeile lässt eine Zeile frei.
+- „rot: …“ schreibt die Zeile rot, aber nur für Korrekturen oder wenn der Nutzer es will.
+
+Regeln:
+- Schreib wie ein guter Schüler ins Heft. Teilaufgaben bekommen a), b), c) wie auf dem Blatt.
+- Textaufgaben beantwortest du in ganzen Sätzen.
+- Rechenaufgaben bekommen den Rechenweg, eine Rechnung pro Zeile, und bei Sachaufgaben am Ende einen Antwortsatz („A: …“).
+- Aufsatz, Brief, Zusammenfassung, Stellungnahme: Schreib den ganzen Text in der Länge, die die Aufgabe verlangt, in Absätzen.
+- Mathe schreibst du so, wie man es mit der Hand schreibt, ohne LaTeX: 3/4, x², √16, 5 · 3, 12 : 4, ≈, ≤, π, Grad als °.
+- Kein Markdown außer # und ##. Keine Sternchen, keine Tabellen. Eine Aufzählung schreibst du mit „-“ am Zeilenanfang.
+- Nennt der Nutzer Name, Klasse oder Datum, schreib sie als erste Zeile nach der Überschrift, z. B. „Name: Ben  Datum: 3.5.“.
+- Löse jede Aufgabe sorgfältig und richtig und rechne nach. Erfinde nichts dazu und lass nichts weg, was der Nutzer will.
+- Mehrere Bilder: Buchseiten und Texte nutzt du als Quelle. Haben mehrere Blätter Aufgaben, schreib z. B. „## Blatt 2 – Aufgabe 1“.
+- Will der Nutzer danach etwas ändern, schreib den KOMPLETTEN neuen Block mit allem, nicht nur die Änderung.
+- Sagt der Nutzer, etwas sei falsch, prüf es nach. Ist es doch richtig, sag das freundlich und lass den Block weg.`;
+  const SHEET_BLOCK = /\[\[\s*(?:extra-blatt|extrablatt|blatt|heft|lösungsblatt|loesungsblatt|lösung|loesung)\s*:\s*([\s\S]*?)(?:\]\]|$)/gi;
+  const wantsSheet = (t) => /\b(extra|eigene[mns]?|separate[mns]?|gesondert\w*|neue[mns]?|leere[mns]?|zweite[mns]?)\s+(blatt|papier|seite)|\bins\s+heft\b|\bin\s+mein\s+heft\b|nicht\s+(aufs|auf\s+das)\s+(blatt|bild|arbeitsblatt)/i.test(t);
+  // Lösungsblatt zeichnen: liniert oder kariert, in der eigenen Handschrift, bei Bedarf mehrere Seiten
+  async function renderSheet(text) {
+    const PW = 1240, PH = 1754, LH = 60, TOP = 170, BOT = PH - 110, LEFT = 165, RIGHT = PW - 90;
+    const lines = String(text).replace(/\r/g, '').split('\n');
+    let paper = 'liniert';
+    const rows = [];   // { t, x, col, big, line }
+    const sz = LH * .62;
+    const blue = PENS.blau, red = PENS.rot;
+    let lastBlank = true;
+    const push = (r) => rows.push(r);
+    for (let raw of lines) {
+      let l = raw.replace(/\s+$/, '');
+      const pm = l.trim().match(/^papier\s*:\s*(\S+)/i);
+      if (pm) { paper = /kar/i.test(pm[1]) ? 'kariert' : 'liniert'; continue; }
+      if (!l.trim()) { if (!lastBlank) push({ blank: true }); lastBlank = true; continue; }
+      l = texPlain(l.trim()).replace(/\*\*([^*]+)\*\*/g, '$1').replace(/(^|\s)\*([^*\s][^*]*)\*/g, '$1$2').replace(/`/g, '');
+      let col = blue;
+      const rm = l.match(/^rot\s*:\s*([\s\S]*)$/i); if (rm) { col = red; l = rm[1]; }
+      if (/^#\s+/.test(l)) { push({ head: 1, t: l.replace(/^#\s+/, ''), col }); push({ blank: true }); lastBlank = true; continue; }
+      if (/^##+\s+/.test(l)) { if (!lastBlank && rows.length) push({ blank: true }); push({ head: 2, t: l.replace(/^##+\s+/, ''), col }); lastBlank = false; continue; }
+      lastBlank = false;
+      // Einrückung für a) / 1. / - : Folgezeilen beginnen unter dem Text
+      const lab = l.match(/^((?:[a-zA-Z]\)|\d{1,2}[.)]|[-–•])\s+)/);
+      push({ t: l, col, hang: lab ? lab[1] : '' });
+    }
+    while (rows.length && rows[rows.length - 1].blank) rows.pop();
+    if (!rows.length) throw new Error('Blob hat nichts für das Blatt geschrieben');
+    // in Zeilen umbrechen
+    const out = [];   // { t, x, col, z, under }
+    const wrapW = (str, z, maxW) => {
+      const words = str.split(/\s+/).filter(Boolean), res = []; let cur = '';
+      for (let wd of words) {
+        while (labelWidth(wd, z) > maxW && wd.length > 1) {   // überlanges Wort teilen
+          let k = wd.length - 1; while (k > 1 && labelWidth(wd.slice(0, k) + '-', z) > maxW) k--;
+          if (cur) { res.push(cur); cur = ''; }
+          res.push(wd.slice(0, k) + '-'); wd = wd.slice(k);
+        }
+        const t = cur ? cur + ' ' + wd : wd;
+        if (cur && labelWidth(t, z) > maxW) { res.push(cur); cur = wd; } else cur = t;
+      }
+      if (cur) res.push(cur);
+      return res;
+    };
+    for (const r of rows) {
+      if (r.blank) { out.push({ blank: true }); continue; }
+      if (r.head === 1) { const z = sz * 1.2, ws = wrapW(r.t, z, RIGHT - LEFT); ws.forEach((w, i) => out.push({ t: w, x: Math.max(LEFT, (LEFT + RIGHT) / 2 - labelWidth(w, z) / 2), col: r.col, z, under: i === ws.length - 1 })); continue; }
+      if (r.head === 2) { const z = sz * 1.02; wrapW(r.t, z, RIGHT - LEFT).forEach((w, i, a) => out.push({ t: w, x: LEFT, col: r.col, z, under: i === a.length - 1 })); continue; }
+      const ind = r.hang ? Math.min(labelWidth(r.hang.trim(), sz) + profileWordGap(sz), (RIGHT - LEFT) * .3) : 0;
+      const first = wrapW(r.t, sz, RIGHT - LEFT);
+      if (!ind || first.length === 1) { first.forEach(w => out.push({ t: w, x: LEFT, col: r.col, z: sz })); continue; }
+      // erste Zeile normal, danach eingerückt
+      const head = wrapW(r.t, sz, RIGHT - LEFT)[0], restT = r.t.slice(head.length).trim();
+      out.push({ t: head, x: LEFT, col: r.col, z: sz });
+      wrapW(restT, sz, RIGHT - LEFT - ind).forEach(w => out.push({ t: w, x: LEFT + ind, col: r.col, z: sz }));
+    }
+    // auf Seiten verteilen (Leerzeile am Seitenanfang weglassen)
+    const per = Math.floor((BOT - TOP) / LH) + 1, pages = [[]];
+    for (const o of out) {
+      let pg = pages[pages.length - 1];
+      if (pg.length >= per) { pg = []; pages.push(pg); }
+      if (o.blank && !pg.length) continue;
+      pg.push(o);
+    }
+    const urls = [];
+    for (let pi = 0; pi < pages.length; pi++) {
+      let svg = '';
+      pages[pi].forEach((o, i) => {
+        if (o.blank) return;
+        const base = TOP + i * LH - 5;
+        svg += svgLabel(o.t, o.x, base, o.z, o.col);
+        if (o.under) {   // Überschrift mit der Hand unterstrichen
+          const w = labelWidth(o.t, o.z), y = base + 8, j = () => (Math.random() - .5) * 3;
+          svg += '<path d="M' + (o.x - 4).toFixed(1) + ' ' + (y + j()).toFixed(1) + 'Q' + (o.x + w / 2).toFixed(1) + ' ' + (y + 2 + j()).toFixed(1) + ' ' + (o.x + w + 6).toFixed(1) + ' ' + (y + j()).toFixed(1) + '" fill="none" stroke="' + o.col + '" stroke-width="2.6" stroke-linecap="round"/>';
+        }
+      });
+      if (pages.length > 1) svg += svgLabel((pi + 1) + '/' + pages.length, RIGHT - labelWidth((pi + 1) + '/' + pages.length, sz * .7), PH - 50, sz * .7, '#64748b');
+      const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#fdfdf8'; g.fillRect(0, 0, PW, PH);
+      if (paper === 'kariert') {
+        g.strokeStyle = 'rgba(120,150,190,.35)'; g.lineWidth = 1.2;
+        for (let x = LEFT - 4 * (LH / 2); x < PW - 40; x += LH / 2) { g.beginPath(); g.moveTo(x, 70); g.lineTo(x, PH - 70); g.stroke(); }
+        for (let y = TOP - 3 * (LH / 2); y < PH - 60; y += LH / 2) { g.beginPath(); g.moveTo(40, y); g.lineTo(PW - 40, y); g.stroke(); }
+      } else {
+        g.strokeStyle = 'rgba(110,145,200,.55)'; g.lineWidth = 1.6;
+        for (let y = TOP; y <= BOT + 1; y += LH) { g.beginPath(); g.moveTo(40, y); g.lineTo(PW - 40, y); g.stroke(); }
+        g.strokeStyle = 'rgba(220,80,80,.55)'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(LEFT - 22, 40); g.lineTo(LEFT - 22, PH - 40); g.stroke();
+      }
+      g.fillStyle = '#e9e9e2';   // Lochung
+      for (const y of [PH * .3, PH * .7]) { g.beginPath(); g.arc(52, y, 15, 0, Math.PI * 2); g.fill(); }
+      const ink = await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + PW + '" height="' + PH + '" viewBox="0 0 ' + PW + ' ' + PH + '">' + svg + '</svg>'));
+      g.drawImage(ink, 0, 0, PW, PH);
+      urls.push(cv.toDataURL('image/jpeg', .9));
+    }
+    return urls;
+  }
+  const profileWordGap = (sz) => ((profile.metrics && profile.metrics.word) || .9) * sz * .48;
+  // Lösungsblatt nachprüfen: stimmt der Inhalt, fehlt eine Aufgabe? Antwort „OK“ oder der ganze verbesserte Block
+  const SHEET_CHECK = `Du bist Blob. Du hast für den Nutzer die Aufgaben auf seinem Blatt gelöst. Die Lösungen kommen auf ein extra Blatt in seiner Handschrift. Bevor er es sieht, prüfst du deine Lösung genau anhand des Arbeitsblatts.
+Prüfe:
+1. Ist jede Aufgabe beantwortet, die der Nutzer will? Fehlt eine Teilaufgabe?
+2. Stimmen die Nummern (Aufgabe 1, a), b) …) mit dem Blatt überein?
+3. Ist alles inhaltlich richtig? Rechne jede Rechnung nach.
+4. Passt die Form? Ganze Sätze bei Textaufgaben, Rechenweg bei Rechnungen, die verlangte Länge bei Texten, kein LaTeX, kein Markdown außer # und ##.
+So antwortest du:
+- Erst je Aufgabe eine kurze Zeile: „Aufgabe N: passt“ oder „Aufgabe N: <was falsch ist>“.
+- Ist alles in Ordnung, schreib als letzte Zeile nur: OK
+- Sonst schreib am Ende den KOMPLETTEN verbesserten Block [[extra-blatt: …]] mit allem (gleiches Format, auch die papier-Zeile).
+Ändere nichts, was schon stimmt, und erfinde keine Fehler – im Zweifel ist es OK.`;
+  async function checkSheet(signal) {
+    const parts = [];
+    ask.pics.forEach((pc, i) => { if (pc.sent) parts.push({ type: 'text', text: ask.pics.length > 1 ? 'Bild ' + (i + 1) + ':' : 'Das Arbeitsblatt:' }, { type: 'image_url', image_url: { url: pc.sent } }); });
+    const msg = 'Auftrag des Nutzers: „' + taskText() + '“\n\nDeine Lösung (kommt so aufs extra Blatt):\n[[extra-blatt:\n' + ask.sheetText + '\n]]';
+    let out = '';
+    for (let tries = 0; tries < 2 && !out; tries++) {
+      let acc = '';
+      for await (const ch of Providers.server({ model: getModel(state.model), messages: [{ role: 'system', content: SHEET_CHECK }, { role: 'user', content: [{ type: 'text', text: msg }, ...parts] }], signal, hyper: false, long: true })) acc += ch;
+      out = stripThink(acc).trim();
+    }
+    if (!out) throw new Error('Keine Antwort beim Nachprüfen');
+    const b = [...out.matchAll(SHEET_BLOCK)].map(x => x[1].trim()).filter(Boolean);
+    return b.length ? b[b.length - 1] : null;
+  }
   const MAX_PICS = 4;
   const ANNOT_BLOCK = /\[\[\s*(?:bild-beschriften|beschriften|bild-ausfüllen|bild-ausfuellen|ausfüllen)\s*:\s*([\s\S]*?)(?:\]\]|$)/gi;
   const answerText = (t) => t.replace(/\[\[[\s\S]*?(\]\]|$)/g, '').replace(/\n{3,}/g, '\n\n').trim();
@@ -7273,7 +7439,7 @@ Regeln:
     const d = doneCount();
     const note = !d ? '<p class="hw-p hw-warn">Du hast deine Schrift noch nicht angelernt – bis dahin schreibt Blob in seiner eigenen Handschrift.</p>'
       : d < CHARS.length ? '<p class="hw-p">Zeichen, die du noch nicht angelernt hast, schreibt Blob in seiner eigenen Handschrift.</p>' : '';
-    const many = ask.pics.length > 1, has = ask.results.some(Boolean);
+    const many = ask.sheetRun ? ask.results.length > 1 : ask.pics.length > 1, has = ask.results.some(Boolean), lab = ask.sheetRun ? 'Seite ' : 'Bild ';
     body.innerHTML = '<div class="hw-card">' +
       '<h2 class="hw-h">Blob fragen</h2>' +
       '<p class="hw-p">Lade ein Bild hoch, z. B. ein Arbeitsblatt. Blob löst es und schreibt die Antworten in <b>deiner</b> Handschrift hinein. Bis zu ' + MAX_PICS + ' Bilder auf einmal – z. B. mehrere Seiten oder dazu die Buchseite, auf die sich das Blatt bezieht.</p>' + note +
@@ -7282,10 +7448,11 @@ Regeln:
             '<button class="hw-rm" data-a="rm" data-i="' + i + '" aria-label="Bild ' + (i + 1) + ' entfernen"' + (ask.busy ? ' disabled' : '') + '>×</button></div>').join('') +
           (ask.pics.length < MAX_PICS ? '<button class="hw-add" data-a="pick"' + (ask.busy ? ' disabled' : '') + ' aria-label="Bild hinzufügen"><span>+</span>Bild</button>' : '') + '</div>'
         : '<div class="hw-drop" id="hwDrop"><div>Fotos oder Dateien von deinem Arbeitsblatt</div><button class="btn solid" data-a="pick"><svg class="i"><use href="#i-image"/></svg> Bilder auswählen</button></div>') +
-      '<div class="hw-ask"><textarea class="hw-text" id="hwAskText" rows="2" placeholder="' + (ask.msgs.length ? 'Noch etwas ändern? z. B. „Aufgabe 3 ist falsch“' : 'Was soll Blob tun? z. B. „Füll das Arbeitsblatt aus“') + '"></textarea>' +
+      '<div class="hw-mode" role="radiogroup" aria-label="Wohin schreibt Blob?"><button role="radio" class="hw-seg' + (!ask.sheet ? ' on' : '') + '" aria-checked="' + !ask.sheet + '" data-a="mode" data-v="bild"' + (ask.busy ? ' disabled' : '') + '>Aufs Blatt schreiben</button><button role="radio" class="hw-seg' + (ask.sheet ? ' on' : '') + '" aria-checked="' + ask.sheet + '" data-a="mode" data-v="blatt"' + (ask.busy ? ' disabled' : '') + '>Auf extra Blatt lösen</button></div>' +
+      '<div class="hw-ask"><textarea class="hw-text" id="hwAskText" rows="2" placeholder="' + (ask.msgs.length ? 'Noch etwas ändern? z. B. „Aufgabe 3 ist falsch“' : ask.sheet ? 'Was soll Blob tun? z. B. „Beantworte die Fragen zum Text“' : 'Was soll Blob tun? z. B. „Füll das Arbeitsblatt aus“') + '"></textarea>' +
       '<button class="btn solid" data-a="' + (ask.busy ? 'stop' : 'ask') + '"' + (ask.pics.length ? '' : ' disabled') + '>' + (ask.busy ? 'Stopp' : ask.msgs.length ? 'Ändern' : 'Los') + '</button></div>' +
       '<div class="hw-answer' + (ask.busy ? ' busy' : '') + (ask.err ? ' err' : '') + '" id="hwAnswer">' + esc(ask.err || ask.answer || (ask.busy ? 'Blob liest dein Blatt …' : '')) + '</div>' +
-      '<div class="hw-result" id="hwResult">' + (has ? ask.results.map((r, i) => r ? (many ? '<div class="hw-rlabel">Bild ' + (i + 1) + '</div>' : '') + '<img alt="Ausgefülltes Blatt ' + (i + 1) + '" src="' + r + '">' : '').join('') +
+      '<div class="hw-result" id="hwResult">' + (has ? ask.results.map((r, i) => r ? (many ? '<div class="hw-rlabel">' + lab + (i + 1) + '</div>' : '') + '<img alt="' + (ask.sheetRun ? 'Lösungsblatt, Seite ' : 'Ausgefülltes Blatt ') + (i + 1) + '" src="' + r + '">' : '').join('') +
         '<div class="hw-bar" style="margin-top:10px"><button class="btn" data-a="askPng"><svg class="i"><use href="#i-download"/></svg> Speichern</button><button class="btn" data-a="askMix">Neu schreiben</button><span class="hw-sp"></span><button class="btn" data-a="askNew">Neu anfangen</button></div>' : '') + '</div>' +
       '</div>';
     const drop = $('#hwDrop');
@@ -7307,7 +7474,7 @@ Regeln:
   // Neue oder weniger Bilder: Blob fängt mit diesen Bildern von vorn an
   function resetTalk() {
     if (ask.ctrl) { try { ask.ctrl.abort(); } catch (_) {} }
-    Object.assign(ask, { msgs: [], cmds: '', answer: '', results: [], busy: false, ctrl: null, err: '' });
+    Object.assign(ask, { msgs: [], cmds: '', answer: '', results: [], busy: false, ctrl: null, err: '', sheetRun: false, sheetText: '' });
   }
   async function addFiles(files) {
     const room = MAX_PICS - ask.pics.length;
@@ -7624,6 +7791,7 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     return out.slice(0, 90);
   }
   async function drawAll() {
+    if (ask.sheetRun) { ask.results = await renderSheet(ask.sheetText); return; }
     const res = [];
     for (let i = 0; i < ask.pics.length; i++) { const c = cmdsFor(i + 1); ask.pics[i].view = null; res.push(c ? await drawPic(ask.pics[i], c) : null); }
     if (!res.some(Boolean)) throw new Error('Blob hat nichts zum Eintragen gefunden');
@@ -7864,13 +8032,48 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
     const cmd = blocks.join('\n').split('\n').filter(l => !/^\s*ok\s*$/i.test(l)).join('\n').trim();
     return /feld|text|kreuz|haken|weg/i.test(cmd) ? cmd : null;
   }
+  // Ergebnis im Modus „Auf extra Blatt lösen“: Block lesen, Blatt schreiben, nachprüfen
+  async function finishSheet(out, first, deep) {
+    let blocks = [...out.matchAll(SHEET_BLOCK)].map(b => b[1].trim()).filter(Boolean);
+    if (!blocks.length && first && out.trim()) {
+      const el = $('#hwAnswer'); if (el && view === 'ask') el.textContent = 'Blob schreibt die Lösungen auf …';
+      let acc2 = '';
+      for await (const ch of Providers.server({ model: getModel(state.model), messages: [{ role: 'system', content: SHEET_PROMPT }, ...ask.msgs, { role: 'assistant', content: out }, { role: 'user', content: 'Du hast den Block vergessen. Schreib jetzt NUR den Block [[extra-blatt: …]] mit allem, was aufs Blatt kommt.' }], signal: ask.ctrl.signal, hyper: state.hyper || !deep, long: true })) acc2 += ch;
+      blocks = [...stripThink(acc2).matchAll(SHEET_BLOCK)].map(b => b[1].trim()).filter(Boolean);
+      if (blocks.length) out = out.trim() + '\n\n[[extra-blatt:\n' + blocks[blocks.length - 1] + '\n]]';
+    }
+    ask.answer = answerText(out);
+    ask.msgs.push({ role: 'assistant', content: out || '…' });
+    if (!blocks.length && !first && ask.answer && ask.results.some(Boolean)) return;   // nur eine Antwort, Blatt bleibt
+    if (!blocks.length) throw new Error(ask.answer ? 'Blob hat die Lösungen nicht fürs Blatt aufgeschrieben. Versuch es nochmal.' : 'Keine Antwort bekommen. Versuch es nochmal.');
+    ask.sheetText = blocks[blocks.length - 1];
+    await drawAll();
+    let fixed = 0, checked = false;
+    const rounds = state.effort === 'gering' ? 0 : deep ? 2 : 1;
+    for (let round = 0; round < rounds; round++) {
+      const el = $('#hwAnswer'); if (el && view === 'ask') el.textContent = (ask.answer ? ask.answer + '\n\n' : '') + 'Blob prüft seine Lösungen … Das dauert etwa ½–1 Minute. Mit „Stopp“ siehst du das Blatt sofort (dann ungeprüft).';
+      let fix = null;
+      try { fix = await checkSheet(ask.ctrl.signal); checked = true; } catch (e) { if (e.name === 'AbortError') break; console.warn('Nachprüfen', e); break; }
+      if (!fix || fix.replace(/\s+/g, ' ') === ask.sheetText.replace(/\s+/g, ' ')) break;
+      const before = ask.sheetText;
+      ask.sheetText = fix;
+      try { await drawAll(); } catch (e) { console.warn('Nachprüfen zeichnen', e); ask.sheetText = before; await drawAll(); break; }
+      fixed++;
+      ask.msgs[ask.msgs.length - 1].content = ask.msgs[ask.msgs.length - 1].content.replace(SHEET_BLOCK, '').trim() + '\n\n[[extra-blatt:\n' + fix + '\n]]';
+    }
+    if (rounds) ask.answer = (ask.answer ? ask.answer + '\n\n' : '') + (!checked ? 'Nicht nachgeprüft – schau bitte selbst kurz drüber.' : fixed ? '✓ Nachgeprüft – Blob hat dabei noch etwas verbessert.' : '✓ Nachgeprüft.');
+  }
   async function askBlob() {
     const ta = $('#hwAskText');
     let text = (ta && ta.value.trim()) || '';
     if (!ask.pics.length || ask.busy) return;
     if (!text) text = ask.msgs.length ? 'Schau es dir nochmal genau an und verbessere Fehler.' : 'Füll das Arbeitsblatt aus.';
     if (!serverBase() || models.status !== 'ready') { await modelsReady; if (!serverBase() || models.status !== 'ready') { toast('Dafür braucht Blob die Verbindung zum Server', 'i-alert'); return; } }
+    // „Schreib es auf ein extra Blatt“ nach dem Ausfüllen: mit denselben Bildern neu, diesmal aufs extra Blatt
+    if (ask.msgs.length && !ask.sheetRun && wantsSheet(text)) { resetTalk(); ask.sheet = true; }
     const first = !ask.msgs.length;
+    if (first) { ask.sheetRun = ask.sheet || wantsSheet(text); if (ask.sheetRun) ask.sheet = true; }
+    const sheetRun = ask.sheetRun, SYS = sheetRun ? SHEET_PROMPT : ASK_PROMPT;
     ask.busy = true; ask.err = ''; ask.answer = ''; ask.ctrl = new AbortController();
     render();
     if (first) {
@@ -7882,22 +8085,25 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
           if (!pc.prep) { try { pc.prep = await prepare(pc, ask.ctrl.signal); } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Blatt vorbereiten', e); } }
           let url = pc.url, grid = null;
           try { const img = await dataUrlToImage(pc.url); if (!isPlain(pc.prep, img)) url = encode(await dataUrlToImage(makeWork(img, pc.prep, 1600).cv.toDataURL('image/jpeg', .9)), many ? 1400 : 1600, many ? 650000 : 900000).url; } catch (e) { console.warn('Blatt drehen', e); pc.prep = null; }
+          pc.sent = url;
+          const n = i + 1;
+          if (sheetRun) return [{ type: 'text', text: many ? 'Bild ' + n + ':' : 'Das Blatt:' }, { type: 'image_url', image_url: { url } }];
           try { const im = await dataUrlToImage(url), c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); pc.fields = detectFields(c); } catch (e) { console.warn('Felder', e); pc.fields = []; }
           try { grid = await gridImage(url, pc.fields); } catch (e) { console.warn('Raster', e); }
-          const n = i + 1;
           return [{ type: 'text', text: many ? 'Bild ' + n + ':' : 'Das Blatt:' }, { type: 'image_url', image_url: { url } }, ...(grid ? [{ type: 'text', text: (many ? 'Bild ' + n : 'Dasselbe') + ' mit Raster 0–1000:' }, { type: 'image_url', image_url: { url: grid } }] : [])];
         }));
       } catch (e) { ask.busy = false; ask.ctrl = null; render(); return; }
-      ask.msgs.push({ role: 'user', content: [{ type: 'text', text: text + (many ? '\n\n(' + ask.pics.length + ' Bilder, jeweils einmal so und einmal mit Raster.)' : '') }, ...parts.flat()] });
+      ask.msgs.push({ role: 'user', content: [{ type: 'text', text: text + (many ? '\n\n(' + ask.pics.length + ' Bilder' + (sheetRun ? '.)' : ', jeweils einmal so und einmal mit Raster.)') : '') }, ...parts.flat()] });
     } else ask.msgs.push({ role: 'user', content: text });
     const deep = state.effort === 'hoch' || state.effort === 'ultra';
     let acc = '';
     try {
-      for await (const ch of Providers.server({ model: getModel(state.model), messages: [{ role: 'system', content: ASK_PROMPT }, ...ask.msgs], signal: ask.ctrl.signal, hyper: state.hyper || !deep, long: true })) {
+      for await (const ch of Providers.server({ model: getModel(state.model), messages: [{ role: 'system', content: SYS }, ...ask.msgs], signal: ask.ctrl.signal, hyper: state.hyper || !deep, long: true })) {
         acc += ch;
         const el = $('#hwAnswer');
-        if (el && view === 'ask') { const t = answerText(stripThink(acc)); el.textContent = t || 'Blob liest dein Blatt …'; }
+        if (el && view === 'ask') { const t = answerText(stripThink(acc)); el.textContent = t || (sheetRun && /\[\[/.test(acc) ? 'Blob schreibt die Lösungen …' : 'Blob liest dein Blatt …'); }
       }
+      if (sheetRun) { await finishSheet(stripThink(acc), first, deep); return; }
       let out = stripThink(acc), blocks = [...out.matchAll(ANNOT_BLOCK)].map(b => b[1].trim()).filter(Boolean);
       // Block vergessen (passiert manchmal beim ersten Mal): einmal kurz nachfragen
       if (!blocks.length && first && out.trim()) {
@@ -7995,7 +8201,8 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
     else if (a === 'ask') askBlob();
     else if (a === 'stop') { if (ask.ctrl) ask.ctrl.abort(); }
     else if (a === 'rm') removePic(+t.dataset.i);
-    else if (a === 'askPng') { const r = ask.results.map((u, i) => u && { u, name: 'arbeitsblatt' + (ask.pics.length > 1 ? '-' + (i + 1) : '') + '.jpg' }).filter(Boolean); if (r.length) saveDataUrls(r); }
+    else if (a === 'askPng') { const base = ask.sheetRun ? 'loesung' : 'arbeitsblatt', n = ask.results.filter(Boolean).length; const r = ask.results.map((u, i) => u && { u, name: base + (n > 1 ? '-' + (i + 1) : '') + '.jpg' }).filter(Boolean); if (r.length) saveDataUrls(r); }
+    else if (a === 'mode') { if (ask.busy) return; const v = t.dataset.v === 'blatt'; if (v === ask.sheet) return; ask.sheet = v; try { state.settings.hwSheet = v; window.save(); } catch (_) {} if (ask.msgs.length) resetTalk(); render(); }
     else if (a === 'askMix') { try { await drawAll(); render(); } catch (err) { toast(err.message, 'i-alert'); } }
     else if (a === 'askNew') { resetTalk(); ask.pics = []; render(); pickFile(); }
     else if (a === 'wipe') { if (confirm('Deine ganze Handschrift löschen?')) { profile = fresh(); await save(); view = 'intro'; render(); } }
@@ -8005,6 +8212,7 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
   async function open() {
     if (state.voice) Voice.close();
     await load();
+    if (!ask.msgs.length && !ask.busy) ask.sheet = !!(state.settings && state.settings.hwSheet);
     isOpen = true;
     root.hidden = false;
     app.classList.add('hw-on');
@@ -8019,7 +8227,7 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
     app.classList.remove('hw-on');
     setTimeout(() => { if (!isOpen) { root.hidden = true; body.innerHTML = ''; pads = []; sheet = null; } }, 260);
   }
-  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask, _draw: () => drawAll().then(render), _fields: (c) => detectFields(c), _check: () => checkResult() };
+  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask, _draw: () => drawAll().then(render), _fields: (c) => detectFields(c), _check: () => checkResult(), _sheet: (t) => renderSheet(t) };
 })();
 
 /* ===================== Clips: kurze Erklärvideos =====================
