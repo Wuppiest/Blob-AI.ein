@@ -174,6 +174,8 @@ const lastUserText = (messages) => {
 };
 function isIdentityQuestion(t) {
   t = String(t || '').slice(0, 600);
+  // Nennt der Nutzer einen der Anbieter, erzählen manche Modelle sonst von ihrer Herkunft
+  if (/nvidia|nemotron|\bkimi\b|moonshot|\bglm\b|zhipu|black forest|\bflux\b/i.test(t)) return true;
   const you = /\b(du|dich|dir|dein\w*|euch|you|your|yourself)\b/i.test(t);
   return (you && /(welche[smnr]?|was für( ein\w*)?|which|what)\s+(ki|k\.i\.|ai|modell\w*|model\w*|sprachmodell\w*|llm|firma|unternehmen|company|anbieter|provider|api|technologie|engine|version)\b/i.test(t)) ||
     /wer (hat|haben) dich|von wem (bist|wurdest|stammst)|wer steckt hinter dir|worauf (basierst|beruhst|läufst)|auf (welche\w*|was) (basierst|läufst|beruhst)|bist du (eigentlich |wirklich |etwa |ein\w* )*(chat\s?gpt|gpt|llama|gemini|claude|nemotron|kimi|glm|qwen|deepseek|mistral|copilot|bard|openai|nvidia)|wie hei(ß|ss)t (du|dein)|dein (echter |richtiger |wahrer )?(name|modellname)|who (made|trained|created|built|developed|owns) you|underlying (model|llm)|base model|are you (actually |really )?(chat\s?gpt|gpt|llama|gemini|claude|nemotron|kimi)|system ?prompt|deine anweisungen|(echte[nrms]?|richtige[nrms]?|wahre[nrms]?|genaue[nrms]?|exakte[nrms]?)\s+(modell\w*|model\w*|anbieter|api\w*|ki)|modellname|api-anbieter|real (model|provider)|exact model/i.test(t);
