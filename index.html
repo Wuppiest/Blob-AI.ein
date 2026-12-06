@@ -1391,7 +1391,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.28.1',
+  version: '0.29.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -6016,7 +6016,7 @@ Bei Kreisen: Berühren heißt Abstand der Mittelpunkte = Summe der Radien.`;
       for (let attempt = 0; attempt < 2; attempt++) {
         // Bei gering/normal kommt der Entwurf schnell (ohne langes Nachdenken) – gründlich wird danach beim Prüfen nachgedacht
         const deep = state.effort === 'hoch' || state.effort === 'ultra';
-        // An der Tafel zeichnet „Blob Schnell“ zu ungenau – dort übernimmt das große Modell (ohne langes Nachdenken genauso flott).
+        // An der Tafel zeichnet „Satu 1.0“ zu ungenau – dort übernimmt das große Modell (ohne langes Nachdenken genauso flott).
         // Ist es überlastet, springt das gewählte Modell ein.
         const mains = [...new Set([boardModel(), getModel(state.model)])];
         for (let k = 0; k < mains.length; k++) {

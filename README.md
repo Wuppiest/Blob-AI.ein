@@ -46,7 +46,6 @@ Die Adresse deines Workers steht oben im Dashboard, z. B. `https://blob-ai.DEIN-
 
 Weitere Prüfseiten:
 - `/check` testet jedes Modell mit einer Mini-Anfrage und zeigt, welches funktioniert (`"ok": true`).
-- `/catalog` listet alle Modell-IDs, die NVIDIA gerade anbietet.
 
 ### 5. Server in der App eintragen
 In `index.html` ganz oben im Script:
@@ -71,6 +70,8 @@ Das ist kein perfekter Schutz, hält aber andere Webseiten fern. Da es Gratis-Ke
 ## Modelle ändern
 Welche Modelle es gibt und wie sie heißen, steht oben in `server/worker.js` (`MODELS`). Nach einem Push wird der Server automatisch neu gebaut.
 
+In der App heißen die Modelle **Satu 1.0** (blitzschnell), **Lua 1.0** (denkt gründlich), **Galax 1.0** (das stärkste) und **Ery 1.0** (kompakt, gut zum Schreiben), dazu **Blob Vision** für Bilder. Der Server gibt jeder Unterhaltung eine feste Regel mit: Fragt jemand, welches Modell, welche Firma oder welche API dahintersteckt, sagt Blob nur, dass er Blob-AI ist und gerade als z. B. „Satu 1.0“ läuft. Andere Modell- oder Firmennamen nennt er nicht als seine Grundlage, auch nicht, wenn man drängt. Der Server schickt außerdem keine echten Modellnamen mehr an die App (keine Modell-IDs in `/check`, keine Bearbeitungs-Details in den Kopfzeilen, kein `/catalog` mehr).
+
 ## Bilder verstehen
 Mit dem **+** im Eingabefeld kannst du Fotos anhängen: Arbeitsblätter, Tafelbilder oder Screenshots. Auf dem Handy geht auch direkt die Kamera, am Computer klappen Einfügen (Strg/⌘ + V) und Drag & Drop. Pro Nachricht gehen bis zu 4 Bilder.
 
@@ -82,7 +83,7 @@ Mit dem **+** im Eingabefeld kannst du Fotos anhängen: Arbeitsblätter, Tafelbi
 Tippe im Eingabefeld auf **Bild** (oder links auf **Bilder**) und beschreibe, was Blob malen soll. Daneben wählst du das Format: 1:1, 3:4, 4:3, 9:16 oder 16:9. Auch ohne den Knopf klappt es mit Sätzen wie „Mal mir ein Bild von …“.
 
 - Modell: **Blob Bild** (`black-forest-labs/flux-3-image-klein` bei NVIDIA). Das steht in `IMAGE_MODEL` in `server/worker.js` und nutzt denselben `NVIDIA_API_KEY`.
-- Der Server macht aus deiner Beschreibung zuerst mit Blob Schnell einen ausführlichen englischen Bild-Prompt. Das gibt bessere Bilder.
+- Der Server macht aus deiner Beschreibung zuerst mit Satu 1.0 einen ausführlichen englischen Bild-Prompt. Das gibt bessere Bilder.
 - „Mach es blauer“ o. Ä. bezieht sich auf das letzte Bild im Chat.
 - `/check` testet auch das Bild-Modell (erstellt dafür ein Testbild).
 
@@ -107,7 +108,7 @@ Die Tafel ist ein eigener Bildschirm: Tippe im Eingabefeld auf **Tafel** oder li
 - **Blob sieht die Tafel:** Blob bekommt bei jeder Frage einen Tafelplan, also die Lage jedes Elements in Pixeln und eine kleine Karte aus Zeichen. Geht es um Lage oder Anordnung (z. B. „daneben“, „verschieb“, „links“), bekommt er zusätzlich ein Bild der Tafel mit den Element-Nummern. Diese Fragen beantwortet dann Blob Vision. Soll etwas Neues neben etwas stehen, zeichnet Blob es gleich an dieser Stelle. „Neben“ heißt in einer geraden Reihe, oben bündig.
 - **Schnell und mit Sprechen:** Blob fängt sofort an zu reden und zeichnet Schritt für Schritt mit. Jede Zeichnung wird geprüft, während er schon weiterredet. Er wartet nicht mehr, bis die ganze Antwort fertig ist. Eine Aufgabe wie „Kreis, daneben ein Quadrat, darunter ein Dreieck“ ist in etwa 5–10 Sekunden fertig statt in rund einer Minute.
 - **Erst messen, dann malen:** Bevor eine Zeichnung an die Tafel kommt, misst die App an den echten Kreidelinien nach: ob sie etwas anderes berührt, überlappt oder knapp daneben liegt, ob sie Text übermalt, aus der Tafel ragt oder sehr klein ist. Nur wenn dabei etwas auffällt, prüft Blob die Zeile nochmal mit den Messwerten und verbessert sie (das große Modell ohne langes Nachdenken, meist 1–3 Sekunden). Wie gründlich, hängt vom Aufwand ab: *Gering* malt sofort, *Normal* prüft bei Auffälligkeiten, *Hoch* prüft jede Zeichnung mit Bild und Nachdenken, *Ultra* zweimal.
-- **Großes Modell an der Tafel:** Ist „Blob Schnell“ gewählt, zeichnet und erklärt an der Tafel „Blob Ultra“ (ohne langes Nachdenken, also genauso flott). Es zeichnet viel genauer. Ist es überlastet, springt das gewählte Modell ein.
+- **Großes Modell an der Tafel:** Ist „Satu 1.0“ gewählt, zeichnet und erklärt an der Tafel „Galax 1.0“ (ohne langes Nachdenken, also genauso flott). Es zeichnet viel genauer. Ist es überlastet, springt das gewählte Modell ein.
 - **Besser erklären:** Blob erklärt wie ein Lehrer: erst in einem Satz, worum es geht, dann ein Bild mit Zeigen auf die Teile, ein Beispiel mit echten Zahlen Schritt für Schritt, wofür man es braucht und zum Schluss ein Merksatz. Zu jeder Zeichnung und Formel sagt er etwas.
 - **Mehrere Wünsche auf einmal:** Blob zerlegt die Bitte in ihre Teile, arbeitet sie der Reihe nach ab und rechnet Lagen („daneben“, „darunter“, „berührt“) aus den Zahlen der anderen Teile aus. Farben und Größen gehören genau zu dem Ding, bei dem sie genannt wurden.
 - **Keine festen Regeln:** Blob entscheidet selbst, was er an der Tafel anfasst. Es gibt keine Wortfilter mehr, die Änderungen an schon gezeichneten Sachen nur bei bestimmten Wörtern erlauben. Verschoben wird um genaue Pixel (`bewege: 2 | um -110 0`).
