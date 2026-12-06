@@ -806,6 +806,24 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hw-text{width:100%;resize:vertical;border-radius:12px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);padding:12px 14px;font:inherit;font-size:16px;line-height:1.5}
 .hw-out{width:100%;border-radius:12px;overflow:hidden;background:#fbfaf5}
 .hw-out canvas{display:block}
+.hw-tabs{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border)}
+.hw-tab{height:30px;padding:0 12px;border-radius:8px;font-size:13.5px;color:var(--text-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.hw-tab svg{width:14px;height:14px}
+.hw-tab.on{background:var(--surface-3);color:var(--text)}
+@media (max-width:620px){.hw-tt{display:none}.hw-prog{font-size:12px}}
+@media (max-width:420px){.hw-prog{display:none}}
+.hw-drop{border:1.5px dashed var(--border-2);border-radius:14px;padding:26px 16px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:var(--text-2)}
+.hw-drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.hw-src{display:flex;gap:12px;align-items:center}
+.hw-src img{width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid var(--border-2);background:#fff}
+.hw-ask{display:flex;gap:8px;align-items:flex-end}
+.hw-ask textarea{flex:1;min-height:46px}
+.hw-ask .btn{height:46px}
+.hw-answer{white-space:pre-wrap;line-height:1.55;font-size:15px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.hw-answer:empty{display:none}
+.hw-answer.busy{color:var(--text-2)}
+.hw-answer.err{color:var(--danger);border-color:rgba(242,102,92,.35)}
+.hw-result img{display:block;width:100%;height:auto;border-radius:12px;background:#fff;border:1px solid var(--border-2)}
 
 /* ============ Tafel-Bildschirm: schwarze, unendliche Tafel – Blob schreibt und zeichnet live ============ */
 .tafel{position:absolute;inset:0;z-index:50;background:#050505;opacity:0;transition:opacity .25s;overflow:hidden}
@@ -1110,7 +1128,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
     <!-- Handschrift: eigene Schrift anlernen -->
     <div class="hw" id="hw" hidden>
       <div class="hw-top">
-        <span class="hw-title"><svg class="i"><use href="#i-pencil"/></svg>Handschrift</span>
+        <span class="hw-title"><svg class="i"><use href="#i-pencil"/></svg><span class="hw-tt">Handschrift</span></span>
+        <div class="hw-tabs" role="tablist"><button class="hw-tab" data-tab="learn" role="tab">Anlernen</button><button class="hw-tab" data-tab="ask" role="tab"><svg class="i"><use href="#i-sparkle"/></svg>Blob fragen</button></div>
         <span class="hw-prog" id="hwProg"></span>
         <button class="icon-btn" id="hwClose" aria-label="Handschrift schließen"><svg class="i"><use href="#i-x"/></svg></button>
       </div>
@@ -1360,7 +1379,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.24.0',
+  version: '0.25.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -2782,7 +2801,7 @@ async function gridImage(url) {
 
 const PENS = { blau: '#1d4ed8', blue: '#1d4ed8', rot: '#dc2626', red: '#dc2626', 'grün': '#15803d', gruen: '#15803d', green: '#15803d', schwarz: '#111111', black: '#111111', bleistift: '#4b4b4b', grau: '#4b4b4b', orange: '#ea580c', lila: '#7e22ce', violett: '#7e22ce', purple: '#7e22ce', gelb: '#eab308', yellow: '#eab308', pink: '#db2777', rosa: '#f472b6', braun: '#92400e', brown: '#92400e', 'weiß': '#ffffff', weiss: '#ffffff', white: '#ffffff', 'türkis': '#0d9488' };
 // Anweisungen → SVG über dem Bild (W × H Pixel)
-function annotSVG(cmds, W, H) {
+function annotSVG(cmds, W, H, label = null) {   // label(text, x, grundlinie, größe, farbe) → SVG, z. B. die eigene Handschrift
   const X = (v) => clampA(+v, -50, 1050) / 1000 * W, Y = (v) => clampA(+v, -50, 1050) / 1000 * H;
   const U = Math.min(W, H) / 1000, sw = Math.max(2, U * 3.2);
   let pen = PENS.blau, s = '', n = 0;
@@ -2804,7 +2823,7 @@ function annotSVG(cmds, W, H) {
         if (nums.length < 2 || !str) continue;
         const size = clampA(nums[2] || 26, 8, 120) / 1000 * H, sz = Math.max(10, size);
         const lines = texPlain(str).split(/\\n|\n/).slice(0, 6);
-        lines.forEach((ln, i) => { s += '<g color="' + pen + '">' + HAND.label(ln, X(nums[0]), Y(nums[1]) + sz * .36 + i * sz * 1.2, sz, 0, 'start') + '</g>'; });
+        lines.forEach((ln, i) => { const y = Y(nums[1]) + sz * .36 + i * sz * 1.2; s += label ? label(ln, X(nums[0]), y, sz, pen) : '<g color="' + pen + '">' + HAND.label(ln, X(nums[0]), y, sz, 0, 'start') + '</g>'; });
       } else if (k === 'kreuz' || k === 'x' || k === 'ankreuzen') {
         const r = clampA(nums[2] || 10, 3, 60) * U, x = X(nums[0]), y = Y(nums[1]);
         line('M' + (x - r) + ' ' + (y - r) + 'L' + (x + r) + ' ' + (y + r) + 'M' + (x + r) + ' ' + (y - r) + 'L' + (x - r) + ' ' + (y + r));
@@ -6757,14 +6776,16 @@ const HW = (() => {
   function setProg() {
     const d = doneCount();
     prog.textContent = view === 'chars' ? 'Zeichen ' + (idx + 1) + ' von ' + CHARS.length + ' · ' + d + ' fertig'
-      : view === 'sentence' ? 'Fast geschafft: der Satz' : d + ' von ' + CHARS.length + ' Zeichen' + (profile.metrics ? ' · Satz fertig' : '');
+      : view === 'sentence' ? 'Fast geschafft: der Satz' : view === 'ask' ? (ask.busy ? 'Blob arbeitet …' : '') : d + ' von ' + CHARS.length + ' Zeichen' + (profile.metrics ? ' · Satz fertig' : '');
   }
   function render() {
     pads = []; sheet = null; lastPad = null;
     if (view === 'chars') renderChar();
     else if (view === 'sentence') renderSentence();
     else if (view === 'done') renderDone();
+    else if (view === 'ask') renderAsk();
     else renderIntro();
+    root.querySelectorAll('.hw-tab').forEach(b => b.classList.toggle('on', (b.dataset.tab === 'ask') === (view === 'ask')));
     setProg();
     body.scrollTop = 0;
   }
@@ -6980,6 +7001,7 @@ const HW = (() => {
       '<p class="hw-p">Erste Vorschau – tipp einen Text ein, er erscheint in deiner Schrift. Fehlende Zeichen sind grau.</p>' +
       '<textarea class="hw-text" id="hwText" rows="3">Hallo! Das hier ist meine eigene Handschrift. 1, 2, 3 – los geht’s?</textarea>' +
       '<div class="hw-out" id="hwOut"><canvas></canvas></div>' +
+      '<div class="hw-bar"><button class="btn solid" data-a="toAsk"><svg class="i"><use href="#i-sparkle"/></svg> Blob fragen: Arbeitsblatt ausfüllen</button></div>' +
       '<div class="hw-bar"><button class="btn" data-a="again">Neu mischen</button><button class="btn" data-a="png"><svg class="i"><use href="#i-download"/></svg> Als Bild</button><span class="hw-sp"></span></div>' +
       '<div class="hw-bar"><button class="btn" data-a="fix">Zeichen ansehen und nachbessern</button><button class="btn" data-a="redoSentence">Satz neu schreiben</button><span class="hw-sp"></span><button class="btn danger" data-a="wipe">Alles löschen</button></div>' +
       '</div>';
@@ -7005,6 +7027,250 @@ const HW = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
+  /* ---------- Blob fragen: Bild hochladen, Blob löst es und schreibt in deiner Handschrift hinein ---------- */
+  // Text in deiner Schrift als SVG (für Bilder). Fehlende Zeichen schreibt Blob in seiner eigenen Handschrift.
+  function svgLabel(str, x, base, sz, col) {
+    const m = profile.metrics || { letter: .12, word: .9 }, u = sz * .48, sw = Math.max(1.1, u * .1);
+    let gx = x, out = '';
+    const f2 = (v) => v.toFixed(1);
+    for (const ch of [...String(str)]) {
+      if (/\s/.test(ch)) { gx += m.word * u; continue; }
+      const sm = pick(ch);
+      if (!sm) { out += '<g color="' + col + '">' + HAND.label(ch, gx, base, sz, 0, 'start') + '</g>'; gx += u * (/[.,:;'!|]/.test(ch) ? .45 : 1) + m.letter * u; continue; }
+      const e = extent(sm), k = u * (1 + (Math.random() - .5) * .06), ox = gx - e[0] * k, oy = base + (Math.random() - .5) * .1 * u;
+      for (const f of sm) {
+        const P = [];
+        for (let i = 0; i + 2 < f.length; i += 3) P.push([ox + f[i] / 100 * k, oy + f[i + 1] / 100 * k, f[i + 2] / 100]);
+        if (!P.length) continue;
+        const pr = P.reduce((a, p) => a + p[2], 0) / P.length, w = sw * (.55 + .9 * pr);
+        if (P.length === 1) { out += '<circle cx="' + f2(P[0][0]) + '" cy="' + f2(P[0][1]) + '" r="' + f2(w * .7) + '" fill="' + col + '"/>'; continue; }
+        let d = 'M' + f2(P[0][0]) + ' ' + f2(P[0][1]);
+        for (let i = 1; i < P.length - 1; i++) d += 'Q' + f2(P[i][0]) + ' ' + f2(P[i][1]) + ' ' + f2((P[i][0] + P[i + 1][0]) / 2) + ' ' + f2((P[i][1] + P[i + 1][1]) / 2);
+        d += 'L' + f2(P[P.length - 1][0]) + ' ' + f2(P[P.length - 1][1]);
+        out += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + f2(w) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      }
+      gx += (e[1] - e[0]) * k + m.letter * u;
+    }
+    return out;
+  }
+  const ASK_PROMPT = `Du bist Blob, ein freundlicher Lernhelfer für Schüler. Der Nutzer schickt dir ein Bild (meist ein Arbeitsblatt) und sagt, was du tun sollst. Die Antworten kommen in SEINER eigenen Handschrift direkt aufs Bild – das macht die App, du sagst nur, was wohin kommt.
+Bild 1 ist das Bild, Bild 2 dasselbe mit Raster 0–1000 (x von links nach rechts, y von oben nach unten). Nutze das Raster für genaue Positionen.
+
+So antwortest du:
+1. Zuerst kurz als normaler Text, was du einträgst (z. B. die Lösungen, je Aufgabe eine Zeile).
+2. Dann genau EIN Block, der so aussieht:
+[[bild-beschriften:
+text x y | Antwort
+…
+]]
+
+Befehle im Block (eine Anweisung pro Zeile, Zahlen im Raster 0–1000):
+  text x y | Antwort   (x = wo die Schrift beginnt, y = die Linie, AUF der geschrieben wird – wie ein Schüler auf der Linie oder dem Unterstrich; ohne Linie: die Unterkante, wo die Schrift stehen soll. Schrifthöhe optional als 3. Zahl, Standard 26: "text x y 20 | …"; mehrere Zeilen mit \\n)
+  kreuz x y (Kästchen ankreuzen) · haken x y · falsch x y (rotes X) · kreis x y r (einkreisen) · linie x1 y1 x2 y2 (unterstreichen, verbinden) · pfeil x1 y1 x2 y2 · markiere x1 y1 x2 y2 (gelb hervorheben) · rahmen x1 y1 x2 y2 · farbe: blau | rot | grün | schwarz | bleistift · weg x y (nur beim Ändern: Eintrag an der Stelle löschen)
+
+Regeln:
+- Schreib wie ein Schüler: jede Antwort genau in ihre Lücke, auf ihre Linie oder in ihr Feld – nie über gedruckten Text. Bei Linien und Unterstrichen ist y genau die Höhe der Linie (die Schrift steht darauf). Gibt es zwei Linien für eine Antwort, nimm die erste. Die Schrifthöhe passt zur Zeile (kleine Lücken 16–22, normale Linien 24–30).
+- Löse jede Aufgabe sorgfältig und richtig, rechne nach. Bei Rechenaufgaben nur das Ergebnis bzw. den Rechenweg, der in die Lücke passt.
+- Fülle alles aus, was der Nutzer will – nicht mehr, und erfinde nichts dazu.
+- Normale Farbe ist blau (wie ein Füller), zum Korrigieren rot. Nach roten Einträgen wieder „farbe: blau“.
+- Sagt der Nutzer, etwas sei falsch, prüf es nach. Ist es doch richtig, sag das freundlich und lass es stehen.
+- Will der Nutzer danach etwas ändern, schreib im neuen Block NUR die Änderungen: Ein Eintrag an derselben Stelle (gleiches x und y wie vorher) ersetzt den alten, „weg x y“ löscht den Eintrag an dieser Stelle. Alles andere bleibt automatisch stehen.`;
+  const ask = { src: null, msgs: [], cmds: '', answer: '', result: null, busy: false, ctrl: null, err: '' };
+  const ANNOT_BLOCK = /\[\[\s*(?:bild-beschriften|beschriften|bild-ausfüllen|bild-ausfuellen|ausfüllen)\s*:\s*([\s\S]*?)(?:\]\]|$)/i;
+  const answerText = (t) => t.replace(/\[\[[\s\S]*?(\]\]|$)/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  // Änderungen auf die bisherigen Einträge legen: Neues an derselben Stelle ersetzt Altes, „weg x y“ löscht.
+  // So bleibt alles stehen, was Blob beim Nachfragen vergisst.
+  const MARK_K = /^(kreuz|x|ankreuzen|haken|richtig|falsch|fehler)$/;
+  function entriesOf(cmds) {
+    let col = 'blau'; const out = [];
+    for (let l of String(cmds).split('\n')) {
+      l = l.trim().replace(/^[-*•]\s*/, ''); if (!l) continue;
+      const m = l.match(/^([A-Za-zÄÖÜäöüß-]+)\s*:?\s*([\s\S]*)$/); if (!m) continue;
+      const k = m[1].toLowerCase();
+      if (k === 'farbe' || k === 'stift') { col = m[2].trim().toLowerCase().split(/\s/)[0] || col; continue; }
+      const head = m[2].split('|')[0], n = (head.match(/-?\d+(?:[.,]\d+)?/g) || []).map(v => parseFloat(v.replace(',', '.')));
+      out.push({ k, x: n[0], y: n[1], l, col });
+    }
+    return out;
+  }
+  function mergeCmds(prev, next) {
+    if (!prev) return next;
+    const old = entriesOf(prev), add = entriesOf(next);
+    const near = (a, b, dx, dy) => Math.abs(a.x - b.x) <= dx && Math.abs(a.y - b.y) <= dy;
+    let keep = old;
+    for (const e of add) {
+      if (/^(weg|lösche|loesche|entferne|radiere)$/.test(e.k)) { keep = keep.filter(o => !near(o, e, 60, 22)); continue; }
+      if (e.x == null || e.y == null) continue;
+      keep = keep.filter(o => !(o.k === e.k || (MARK_K.test(o.k) && MARK_K.test(e.k))) || !(e.k === 'text' ? near(o, e, 80, 18) : near(o, e, 30, 30)));
+    }
+    let col = '', s = '';
+    for (const e of [...keep, ...add.filter(e => !/^(weg|lösche|loesche|entferne|radiere)$/.test(e.k))]) { if (e.col !== col) { s += 'farbe: ' + e.col + '\n'; col = e.col; } s += e.l + '\n'; }
+    return s.trim();
+  }
+  function renderAsk() {
+    const d = doneCount();
+    const note = !d ? '<p class="hw-p hw-warn">Du hast deine Schrift noch nicht angelernt – bis dahin schreibt Blob in seiner eigenen Handschrift.</p>'
+      : d < CHARS.length ? '<p class="hw-p">Zeichen, die du noch nicht angelernt hast, schreibt Blob in seiner eigenen Handschrift.</p>' : '';
+    body.innerHTML = '<div class="hw-card">' +
+      '<h2 class="hw-h">Blob fragen</h2>' +
+      '<p class="hw-p">Lade ein Bild hoch, z. B. ein Arbeitsblatt. Blob löst es und schreibt die Antworten in <b>deiner</b> Handschrift hinein.</p>' + note +
+      (ask.src
+        ? '<div class="hw-src"><img alt="Dein Bild" src="' + ask.src.url + '"><div class="hw-bar"><button class="btn" data-a="pick">Anderes Bild</button></div></div>'
+        : '<div class="hw-drop" id="hwDrop"><div>Foto oder Datei von deinem Arbeitsblatt</div><button class="btn solid" data-a="pick"><svg class="i"><use href="#i-image"/></svg> Bild auswählen</button></div>') +
+      '<div class="hw-ask"><textarea class="hw-text" id="hwAskText" rows="2" placeholder="' + (ask.msgs.length ? 'Noch etwas ändern? z. B. „Aufgabe 3 ist falsch“' : 'Was soll Blob tun? z. B. „Füll das Arbeitsblatt aus“') + '"></textarea>' +
+      '<button class="btn solid" data-a="' + (ask.busy ? 'stop' : 'ask') + '"' + (ask.src ? '' : ' disabled') + '>' + (ask.busy ? 'Stopp' : ask.msgs.length ? 'Ändern' : 'Los') + '</button></div>' +
+      '<div class="hw-answer' + (ask.busy ? ' busy' : '') + (ask.err ? ' err' : '') + '" id="hwAnswer">' + esc(ask.err || ask.answer || (ask.busy ? 'Blob liest dein Blatt …' : '')) + '</div>' +
+      '<div class="hw-result" id="hwResult">' + (ask.result ? '<img alt="Ausgefülltes Blatt" src="' + ask.result + '">' +
+        '<div class="hw-bar" style="margin-top:10px"><button class="btn" data-a="askPng"><svg class="i"><use href="#i-download"/></svg> Speichern</button><button class="btn" data-a="askMix">Neu schreiben</button><span class="hw-sp"></span><button class="btn" data-a="askNew">Neues Blatt</button></div>' : '') + '</div>' +
+      '</div>';
+    const drop = $('#hwDrop');
+    if (drop) {
+      drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+      drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+      drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = [...(e.dataTransfer?.files || [])].find(x => /^image\//.test(x.type)); if (f) takeFile(f); });
+    }
+    const ta = $('#hwAskText');
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !isTouch) { e.preventDefault(); if (!ask.busy && ask.src) askBlob(); } });
+  }
+  function pickFile() {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; if (f) takeFile(f); });
+    inp.click();
+  }
+  async function takeFile(f) {
+    try {
+      const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+      const img = await dataUrlToImage(url), full = encode(img, 1600, 900000);
+      if (ask.ctrl) { try { ask.ctrl.abort(); } catch (_) {} }
+      Object.assign(ask, { src: { url: full.url, w: full.w, h: full.h }, msgs: [], cmds: '', answer: '', result: null, busy: false, ctrl: null, err: '' });
+      render();
+    } catch (e) { toast('Das Bild konnte ich nicht öffnen', 'i-alert'); }
+  }
+  async function drawResult() {
+    if (!ask.src || !ask.cmds) return;
+    const img = await dataUrlToImage(ask.src.url);
+    const sc = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const W = Math.round(img.naturalWidth * sc), H = Math.round(img.naturalHeight * sc);
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.drawImage(img, 0, 0, W, H);
+    // Linien und Unterstriche im Blatt finden: Die Schrift soll genau darauf stehen, auch wenn Blob die Höhe nur ungefähr trifft
+    const px = g.getImageData(0, 0, W, H).data;
+    const dark = (x, y) => { const i = (y * W + x) * 4; return px[i] + px[i + 1] + px[i + 2] < 330; };
+    function onLine(x, y, w, sz) {
+      const x0 = Math.max(0, Math.round(x)), x1 = Math.min(W - 1, Math.round(x + w));
+      if (x1 - x0 < 10) return null;
+      let best = null;
+      for (let yy = Math.max(0, Math.round(y - sz * .55)); yy <= Math.min(H - 1, Math.round(y + sz * .7)); yy++) {
+        let c = 0, n = 0;
+        for (let xx = x0; xx <= x1; xx += 2) { n++; if (dark(xx, yy)) c++; }
+        if (c / n > .7 && (best == null || Math.abs(yy - y) < Math.abs(best - y))) best = yy;
+      }
+      return best;
+    }
+    // Kästchen in der Nähe finden: Das Kreuz kommt genau hinein
+    function findBox(cx, cy) {
+      const M = Math.min(W, H), R = Math.round(M * .035), lo = Math.max(6, M * .006), hi = M * .07;
+      const x0 = Math.max(0, Math.round(cx - R)), y0 = Math.max(0, Math.round(cy - R)), x1 = Math.min(W - 1, Math.round(cx + R)), y1 = Math.min(H - 1, Math.round(cy + R));
+      const vis = new Set();
+      let best = null;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if (vis.has(y * W + x) || !dark(x, y)) continue;
+        const st = [[x, y]]; vis.add(y * W + x);
+        let n = 0, ax = x, bx = x, ay = y, by = y;
+        while (st.length && n < 6000) {
+          const [qx, qy] = st.pop(); n++;
+          if (qx < ax) ax = qx; if (qx > bx) bx = qx; if (qy < ay) ay = qy; if (qy > by) by = qy;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = qx + dx, ny = qy + dy, id = ny * W + nx;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H || vis.has(id) || Math.abs(nx - cx) > R * 2 || Math.abs(ny - cy) > R * 2 || !dark(nx, ny)) continue;
+            vis.add(id); st.push([nx, ny]);
+          }
+        }
+        const w = bx - ax + 1, h = by - ay + 1;
+        if (w < lo || h < lo || w > hi || h > hi || w / h < .7 || w / h > 1.4 || n / (w * h) > .5) continue;
+        // gerade Seiten (sonst ist es eher ein Buchstabe wie „o“)
+        const side = (fx, fy, len) => { let c = 0; for (let t = 0; t < len; t++) { const [sx, sy] = fx(t), [tx, ty] = fy(t); if (dark(sx, sy) || dark(tx, ty)) c++; } return c / len; };
+        const edge = (a, b, vert, at) => side(t => vert ? [at, a + t] : [a + t, at], t => vert ? [Math.min(W - 1, at + (at === ax ? 1 : -1)), a + t] : [a + t, Math.min(H - 1, at + (at === ay ? 1 : -1))], b - a + 1);
+        if (edge(ax, bx, false, ay) < .8 || edge(ax, bx, false, by) < .8 || edge(ay, by, true, ax) < .8 || edge(ay, by, true, bx) < .8) continue;
+        const mx = (ax + bx) / 2, my = (ay + by) / 2, d = Math.hypot(mx - cx, my - cy);
+        if (!best || d < best.d) best = { x: mx, y: my, s: Math.min(w, h), d };
+      }
+      return best;
+    }
+    const cmds = ask.cmds.split('\n').map(l => {
+      const m = l.trim().match(/^(kreuz|x|ankreuzen)\s*:?\s*(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/i);
+      if (!m) return l;
+      const b = findBox(+m[2] / 1000 * W, +m[3] / 1000 * H);
+      if (!b) return l;
+      const U = Math.min(W, H) / 1000;
+      return 'kreuz ' + (b.x / W * 1000).toFixed(1) + ' ' + (b.y / H * 1000).toFixed(1) + ' ' + Math.max(3, b.s * .42 / U).toFixed(1);
+    }).join('\n');
+    // y ist hier die Schreiblinie: Schrift steht darauf (annotSVG rechnet sonst mit Zeilenmitte)
+    const ov = annotSVG(cmds, W, H, (ln, x, y, sz, col) => {
+      const Y = y - sz * .36, line = onLine(x, Y, Math.min(sz * 3, [...ln].length * sz * .45), sz);
+      return svgLabel(ln, x, line != null ? line - Math.max(2, sz * .1) : Y - sz * .08, sz, col);
+    });
+    if (!ov.n) throw new Error('Blob hat nichts zum Eintragen gefunden');
+    g.drawImage(await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ov.svg)), 0, 0, W, H);
+    ask.result = cv.toDataURL('image/jpeg', 0.9);
+  }
+  async function askBlob() {
+    const ta = $('#hwAskText');
+    let text = (ta && ta.value.trim()) || '';
+    if (!ask.src || ask.busy) return;
+    if (!text) text = ask.msgs.length ? 'Schau es dir nochmal genau an und verbessere Fehler.' : 'Füll das Arbeitsblatt aus.';
+    if (!serverBase() || models.status !== 'ready') { await modelsReady; if (!serverBase() || models.status !== 'ready') { toast('Dafür braucht Blob die Verbindung zum Server', 'i-alert'); return; } }
+    if (!ask.msgs.length) {
+      let grid = null;
+      try { grid = await gridImage(ask.src.url); } catch (e) { console.warn('Raster', e); }
+      ask.msgs.push({ role: 'user', content: [{ type: 'text', text: text + '\n\n(Bild 1: das Bild. Bild 2: dasselbe mit Raster 0–1000.)' }, { type: 'image_url', image_url: { url: ask.src.url } }, ...(grid ? [{ type: 'image_url', image_url: { url: grid } }] : [])] });
+    } else ask.msgs.push({ role: 'user', content: text });
+    ask.busy = true; ask.err = ''; ask.answer = ''; ask.ctrl = new AbortController();
+    render();
+    const deep = state.effort === 'hoch' || state.effort === 'ultra';
+    let acc = '';
+    try {
+      for await (const ch of Providers.server({ model: getModel(state.model), messages: [{ role: 'system', content: ASK_PROMPT }, ...ask.msgs], signal: ask.ctrl.signal, hyper: state.hyper || !deep, long: true })) {
+        acc += ch;
+        const el = $('#hwAnswer');
+        if (el && view === 'ask') { const t = answerText(stripThink(acc)); el.textContent = t || 'Blob liest dein Blatt …'; }
+      }
+      const out = stripThink(acc), m = out.match(ANNOT_BLOCK);
+      ask.answer = answerText(out);
+      ask.msgs.push({ role: 'assistant', content: out || '…' });
+      if (!m || !m[1].trim()) throw new Error(ask.answer ? 'Blob hat nicht gesagt, wo die Antworten hinkommen. Versuch es nochmal.' : 'Keine Antwort bekommen. Versuch es nochmal.');
+      ask.cmds = mergeCmds(ask.msgs.length > 2 ? ask.cmds : '', m[1].trim());
+      await drawResult();
+    } catch (e) {
+      if (e.name !== 'AbortError') ask.err = e.message || 'Da ist etwas schiefgelaufen.';
+      if (ask.msgs.length && ask.msgs[ask.msgs.length - 1].role === 'user') ask.msgs.pop();
+    } finally {
+      ask.busy = false; ask.ctrl = null;
+      if (view === 'ask') { render(); if (!ask.err && $('#hwResult img')) $('#hwResult').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    }
+  }
+  async function saveDataUrl(url, name) {
+    const blob = await (await fetch(url)).blob();
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  // Reiter oben: Anlernen ↔ Blob fragen
+  root.querySelector('.hw-tabs').addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-tab]');
+    if (!t) return;
+    if (!(await keepChar())) { toast('Erst alle 5 Felder ausfüllen – oder leeren', 'i-alert'); return; }
+    view = t.dataset.tab === 'ask' ? 'ask' : complete() ? 'done' : 'intro';
+    render();
+  });
+
   /* ---------- Bedienung ---------- */
   body.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-a],[data-go],[data-clear]');
@@ -7025,6 +7291,13 @@ const HW = (() => {
     else if (a === 'png') exportPng();
     else if (a === 'fix') { revisit = true; idx = 0; view = 'chars'; render(); const det = body.querySelector('.hw-all'); if (det) det.open = true; }
     else if (a === 'redoSentence') { profile.sentence = null; view = 'sentence'; render(); }
+    else if (a === 'pick') pickFile();
+    else if (a === 'toAsk') { view = 'ask'; render(); }
+    else if (a === 'ask') askBlob();
+    else if (a === 'stop') { if (ask.ctrl) ask.ctrl.abort(); }
+    else if (a === 'askPng') { if (ask.result) saveDataUrl(ask.result, 'arbeitsblatt.jpg'); }
+    else if (a === 'askMix') { try { await drawResult(); render(); } catch (err) { toast(err.message, 'i-alert'); } }
+    else if (a === 'askNew') { Object.assign(ask, { src: null, msgs: [], cmds: '', answer: '', result: null, err: '' }); pickFile(); render(); }
     else if (a === 'wipe') { if (confirm('Deine ganze Handschrift löschen?')) { profile = fresh(); await save(); view = 'intro'; render(); } }
   });
   $('#hwClose').addEventListener('click', () => close());

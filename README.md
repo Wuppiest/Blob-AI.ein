@@ -135,6 +135,10 @@ Die Tafel ist ein eigener Bildschirm: Tippe im Eingabefeld auf **Tafel** oder li
   - Du kannst jederzeit aufhören, Zeichen überspringen und später weitermachen oder einzelne Zeichen nachbessern (Übersicht „Alle Zeichen“).
   - Gespeichert wird nur auf diesem Gerät (IndexedDB), nicht auf dem Server.
   - Erste Vorschau: Text eintippen → er erscheint in deiner Schrift. Jedes Zeichen wird zufällig aus deinen 5 Proben gewählt, leicht in Größe und Höhe variiert. Fehlende Zeichen sind grau. „Als Bild“ speichert oder teilt das Ergebnis als PNG.
+- **Blob fragen (in der Handschrift):** Oben im Handschrift-Bildschirm gibt es den Reiter „Blob fragen“. Bild hochladen (z. B. ein Arbeitsblatt), sagen, was Blob tun soll („Füll das aus, Name: Ben“), und Blob löst die Aufgaben und schreibt die Antworten in **deiner** Handschrift aufs Blatt. Zeichen, die du noch nicht angelernt hast, schreibt er in seiner eigenen Schrift.
+  - Die Schrift steht auf den Linien und Unterstrichen des Blatts: Die App sucht die Linie im Bild und setzt die Schrift darauf. Kreuze landen genau im Kästchen.
+  - Nachfragen geht: „1d ist falsch, korrigier rot“ oder „der Name soll Max sein“. Blob schickt nur die Änderungen; alles andere bleibt stehen. Sagst du, etwas sei falsch, rechnet Blob nach.
+  - „Speichern“ teilt oder lädt das fertige Blatt, „Neu schreiben“ schreibt dieselben Antworten nochmal, „Neues Blatt“ fängt von vorn an.
 
 ## Sprache
 - **Diktieren:** Das Mikrofon im Eingabefeld schreibt mit, was du sagst. Du kannst den Text danach noch ändern und dann senden.
