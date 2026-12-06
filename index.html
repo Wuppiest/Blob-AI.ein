@@ -1390,7 +1390,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.26.0',
+  version: '0.27.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -2788,7 +2788,7 @@ function annotSource(c) {
 }
 
 // Gleiches Bild mit Raster 0–1000, damit Blob genaue Stellen angeben kann
-async function gridImage(url) {
+async function gridImage(url, fields = null) {
   const img = await dataUrlToImage(url);
   const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
   const W = Math.round(img.naturalWidth * sc), H = Math.round(img.naturalHeight * sc), M = 34;
@@ -2806,6 +2806,27 @@ async function gridImage(url) {
       g.fillText(String(k), Math.min(x, M + W - 14), M / 2);
       g.save(); g.translate(M / 2, Math.min(y, M + H - 14)); g.fillText(String(k), 0, 0); g.restore();
     }
+  }
+  // von der App erkannte Felder (Zellen, Kästchen, Schreiblinien) grün nummeriert
+  if (fields && fields.length) {
+    // Nummer dorthin, wo in der Zelle nichts steht (sonst verdeckt Text die Nummer und Blob verzählt sich)
+    const pd = g.getImageData(M, M, W, H).data;
+    const ink = (x, y, w, h) => { let c = 0, n = 0; for (let yy = Math.max(0, Math.round(y - M)); yy < Math.min(H, y - M + h); yy += 2) for (let xx = Math.max(0, Math.round(x - M)); xx < Math.min(W, x - M + w); xx += 2) { n++; const i = (yy * W + xx) * 4; if (pd[i] + pd[i + 1] + pd[i + 2] < 560) c++; } return n ? c / n : 1; };
+    g.lineWidth = 2; g.font = '700 17px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
+    fields.forEach((f, i) => {
+      const x0 = M + f.x0 * W, y0 = M + f.y0 * H, x1 = M + f.x1 * W, y1 = M + f.y1 * H;
+      g.strokeStyle = 'rgba(0,150,70,.85)';
+      if (f.t === 'line') { g.beginPath(); g.moveTo(x0, y1 + 2); g.lineTo(x1, y1 + 2); g.stroke(); }
+      else g.strokeRect(x0 + 2, y0 + 2, Math.max(2, x1 - x0 - 4), Math.max(2, y1 - y0 - 4));
+      const t = String(i + 1), tw = g.measureText(t).width + 10, th = 22;
+      let lx = f.t === 'box' ? x1 + 3 : x0 + 5, ly = f.t === 'line' ? y1 - th - 2 : f.t === 'box' ? y0 : y0 + 5;
+      if (f.t === 'cell') {
+        const spots = [[x0 + 5, y0 + 5], [(x0 + x1 - tw) / 2, (y0 + y1 - th) / 2], [x1 - tw - 5, y0 + 5], [x0 + 5, y1 - th - 5], [x1 - tw - 5, y1 - th - 5]];
+        const ok = spots.find(([sx, sy]) => ink(sx, sy, tw, th) < .02);
+        if (ok) [lx, ly] = ok;
+      }
+      g.fillStyle = 'rgb(0,135,60)'; g.fillRect(lx, ly, tw, th); g.fillStyle = '#fff'; g.fillText(t, lx + 5, ly + 3);
+    });
   }
   return cv.toDataURL('image/jpeg', 0.85);
 }
@@ -7096,16 +7117,25 @@ text x y | Antwort
 …
 ]]
 
-Befehle im Block (eine Anweisung pro Zeile, Zahlen im Raster 0–1000):
+Grüne Nummern in Bild 2 sind Felder, die die App auf dem Blatt erkannt hat: Tabellenzellen, Kästchen und Schreiblinien. Gehört eine Antwort in so ein Feld, nimm IMMER den Feld-Befehl – die App setzt die Schrift dann genau hinein, bricht sie um und macht sie passend groß:
+  feld N | Antwort   (Text in Feld N)
+  kreuz feld N   (Kästchen N ankreuzen)
+  haken feld N   (abhaken)
+  falsch feld N   (rot als falsch markieren – nur bei Korrekturen)
+  weg feld N   (nur beim Ändern: Eintrag in Feld N löschen)
+Jeder Befehl in eine eigene Zeile.
+Schau bei Tabellen genau, welche Zelle zu welcher Zeile UND Spalte gehört (Kopfzeile und erste Spalte lesen). Nimm immer die Nummer, die IN der Zelle steht – nicht selbst weiterzählen. Nur wo kein passendes Feld da ist, nimm Koordinaten.
+
+Befehle mit Koordinaten (eine Anweisung pro Zeile, Zahlen im Raster 0–1000):
   text x y | Antwort   (x = wo die Schrift beginnt, y = die Linie, AUF der geschrieben wird – wie ein Schüler auf der Linie oder dem Unterstrich; ohne Linie: die Unterkante, wo die Schrift stehen soll. Schrifthöhe optional als 3. Zahl, Standard 26: "text x y 20 | …"; mehrere Zeilen mit \\n)
   kreuz x y (Kästchen ankreuzen) · haken x y · falsch x y (rotes X) · kreis x y r (einkreisen) · linie x1 y1 x2 y2 (unterstreichen, verbinden) · pfeil x1 y1 x2 y2 · markiere x1 y1 x2 y2 (gelb hervorheben) · rahmen x1 y1 x2 y2 · farbe: blau | rot | grün | schwarz | bleistift · weg x y (nur beim Ändern: Eintrag an der Stelle löschen)
 
 Regeln:
 - Schreib wie ein Schüler: jede Antwort genau in ihre Lücke, auf ihre Linie oder in ihr Feld – nie über gedruckten Text. Bei Linien und Unterstrichen ist y genau die Höhe der Linie (die Schrift steht darauf). Reicht eine Linie nicht, schreib auf der nächsten Linie mit einem eigenen text-Befehl weiter. Die Schrifthöhe passt zur Zeile (kleine Lücken 16–22, normale Linien 24–30).
-- Tabellen: ein text-Befehl pro Zelle, x knapp rechts vom linken Rand der Zelle, y etwa 1,5 Schrifthöhen unter der Oberkante der Zelle. Lange Antworten schreibst du in eine Zeile ohne \\n – die App bricht sie selbst passend in der Zelle um.
+- Tabellen: ein feld-Befehl pro Zelle (ohne Feld: text-Befehl, x knapp rechts vom linken Rand der Zelle, y etwa 1,5 Schrifthöhen unter der Oberkante). Lange Antworten schreibst du in eine Zeile ohne \\n – die App bricht sie selbst passend in der Zelle um.
 - Was schon ausgefüllt ist (z. B. eine Beispielzeile oder gedruckte Lösungen), lässt du in Ruhe. Schreib nie über gedruckten oder schon geschriebenen Text.
 - Löse jede Aufgabe sorgfältig und richtig, rechne nach. Bei Rechenaufgaben nur das Ergebnis bzw. den Rechenweg, der in die Lücke passt.
-- Fülle alles aus, was der Nutzer will – nicht mehr, und erfinde nichts dazu.
+- Fülle alles aus, was der Nutzer will – nicht mehr, und erfinde nichts dazu. Jede Antwort nur einmal (nicht zusätzlich auf eine zweite Linie oder doppelt als Feld und Koordinate). Beim Ankreuzen nur das richtige Kästchen ankreuzen, die anderen leer lassen.
 - Normale Farbe ist blau (wie ein Füller), zum Korrigieren rot. Nach roten Einträgen wieder „farbe: blau“.
 - Sagt der Nutzer, etwas sei falsch, prüf es nach. Ist es doch richtig, sag das freundlich und lass es stehen (dann brauchst du keinen Block).
 - Will der Nutzer danach etwas ändern, schreib im neuen Block NUR die Änderungen: Ein Eintrag an derselben Stelle (gleiches x und y wie vorher) ersetzt den alten, „weg x y“ löscht den Eintrag an dieser Stelle. Alles andere bleibt automatisch stehen.
@@ -7119,14 +7149,15 @@ Regeln:
   const MARK_K = /^(kreuz|x|ankreuzen|haken|richtig|falsch|fehler)$/;
   function entriesOf(cmds) {
     let col = 'blau', pic = 1; const out = [];
-    for (let l of String(cmds).split('\n')) {
+    for (let l of String(cmds).split('\n').flatMap(x => x.includes('|') ? [x] : x.split(/\s+·\s+/))) {
       l = l.trim().replace(/^[-*•]\s*/, ''); if (!l) continue;
       const m = l.match(/^([A-Za-zÄÖÜäöüß-]+)\s*:?\s*([\s\S]*)$/); if (!m) continue;
       const k = m[1].toLowerCase();
       if (k === 'farbe' || k === 'stift') { col = m[2].trim().toLowerCase().split(/\s/)[0] || col; continue; }
       if (k === 'bild' || k === 'seite') { const n = parseInt(m[2], 10); if (n >= 1) pic = Math.min(n, Math.max(1, ask.pics.length)); continue; }
       const head = m[2].split('|')[0], n = (head.match(/-?\d+(?:[.,]\d+)?/g) || []).map(v => parseFloat(v.replace(',', '.')));
-      out.push({ k, x: n[0], y: n[1], l, col, pic });
+      const fm = (k === 'feld' ? 'feld ' + head : head).match(/feld\s*:?\s*(\d+)/i);
+      out.push({ k: k === 'feld' ? 'text' : k, x: n[0], y: n[1], f: fm ? +fm[1] : null, l, col, pic });
     }
     return out;
   }
@@ -7146,6 +7177,10 @@ Regeln:
     const near = (a, b, dx, dy) => a.pic === b.pic && Math.abs(a.x - b.x) <= dx && Math.abs(a.y - b.y) <= dy;
     let keep = entriesOf(prev);
     for (const e of add) {
+      if (e.f != null) {   // Feld: gleiches Feld ersetzt bzw. löscht den alten Eintrag
+        keep = keep.filter(o => !(o.pic === e.pic && o.f === e.f && (isWeg(e.k) || o.k === e.k || (MARK_K.test(o.k) && MARK_K.test(e.k)))));
+        continue;
+      }
       if (isWeg(e.k)) { keep = keep.filter(o => !near(o, e, 60, 22)); continue; }
       if (e.x == null || e.y == null) continue;
       keep = keep.filter(o => !(o.k === e.k || (MARK_K.test(o.k) && MARK_K.test(e.k))) || !(e.k === 'text' ? near(o, e, 80, 18) : near(o, e, 30, 30)));
@@ -7341,6 +7376,114 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     }
     return w;
   }
+  // Felder auf dem Blatt finden: Tabellenzellen und Kästchen (von Linien umschlossene Flächen) und freie Schreiblinien.
+  // Auch hellgraue, dünne Linien zählen. Ergebnis in Anteilen 0–1 der Seite.
+  function detectFields(src) {
+    const k = Math.min(1, 1400 / Math.max(src.width, src.height));
+    const w = Math.max(1, Math.round(src.width * k)), h = Math.max(1, Math.round(src.height * k)), N = w * h;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data, br = new Float32Array(N);
+    for (let i = 0; i < N; i++) br[i] = d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2];
+    const smp = []; for (let i = 0; i < N; i += 7) smp.push(br[i]); smp.sort((a, c) => a - c);
+    const paper = smp[Math.floor(smp.length * .7)] || 0;
+    if (paper < 360) return [];
+    const dk = new Uint8Array(N); for (let i = 0; i < N; i++) dk[i] = br[i] < paper * .9 ? 1 : 0;
+    const L = Math.max(24, Math.round(Math.min(w, h) * .04)), T = 3;
+    const hl = new Uint8Array(N), vl = new Uint8Array(N);
+    // lange, dünne Läufe dunkler Pixel = Linien (eine Seite daneben muss hell sein, sonst ist es eine Fläche)
+    // Läufe mit kleinen Lücken (bis 2 Pixel) gelten als durchgehend
+    const runs = (len, at, on, done) => { let a = -1, last = -1; for (let t = 0; t <= len; t++) { if (t < len && on(at, t)) { if (a < 0) a = t; last = t; continue; } if (a >= 0 && (t === len || t - last > 2)) { if (last - a + 1 >= L) done(at, a, last + 1); a = -1; } } };
+    for (let y = 0; y < h; y++) runs(w, y, (yy, x) => dk[yy * w + x], (yy, a, b) => { let up = 0, dn = 0, n = 0; for (let t = a; t < b; t += 2) { n++; if (yy - T >= 0 && dk[(yy - T) * w + t]) up++; if (yy + T < h && dk[(yy + T) * w + t]) dn++; } if (up / n < .5 || dn / n < .5) for (let t = a; t < b; t++) hl[yy * w + t] = 1; });
+    for (let x = 0; x < w; x++) runs(h, x, (xx, y) => dk[y * w + xx], (xx, a, b) => { let lf = 0, rt = 0, n = 0; for (let t = a; t < b; t += 2) { n++; if (xx - T >= 0 && dk[t * w + xx - T]) lf++; if (xx + T < w && dk[t * w + xx + T]) rt++; } if (lf / n < .5 || rt / n < .5) for (let t = a; t < b; t++) vl[t * w + xx] = 1; });
+    // Linien etwas verdicken, damit kleine Lücken (JPEG, helle Linien) sich schließen
+    const wall = new Uint8Array(N);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (hl[y * w + x] || vl[y * w + x]) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && xx >= 0 && yy < h && xx < w) wall[yy * w + xx] = 1; }
+    // Flächen zwischen den Linien füllen
+    const lab = new Int32Array(N), regs = [], st = new Int32Array(N);
+    for (let i0 = 0; i0 < N; i0++) {
+      if (wall[i0] || lab[i0]) continue;
+      const id = regs.length + 1; let sp = 0, area = 0, ax = w, bx = 0, ay = h, by = 0, edge = false;
+      st[sp++] = i0; lab[i0] = id;
+      while (sp) {
+        const i = st[--sp], x = i % w, y = (i - x) / w; area++;
+        if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y;
+        if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true;
+        if (x > 0 && !wall[i - 1] && !lab[i - 1]) { lab[i - 1] = id; st[sp++] = i - 1; }
+        if (x < w - 1 && !wall[i + 1] && !lab[i + 1]) { lab[i + 1] = id; st[sp++] = i + 1; }
+        if (y > 0 && !wall[i - w] && !lab[i - w]) { lab[i - w] = id; st[sp++] = i - w; }
+        if (y < h - 1 && !wall[i + w] && !lab[i + w]) { lab[i + w] = id; st[sp++] = i + w; }
+      }
+      regs.push({ ax, bx, ay, by, area, edge });
+    }
+    const M = Math.min(w, h), keep = new Set(), out = [];
+    regs.forEach((r, i) => {
+      const bw = r.bx - r.ax + 1, bh = r.by - r.ay + 1;
+      if (r.edge || bw < Math.max(8, w * .012) || bh < Math.max(8, h * .008) || r.area / (bw * bh) < .75 || bw * bh > w * h * .5) return;
+      keep.add(i + 1);
+      const box = bw <= M * .05 && bh <= M * .05 && bw / bh > .7 && bw / bh < 1.4;
+      out.push({ t: box ? 'box' : 'cell', x0: (r.ax - 1) / w, y0: (r.ay - 1) / h, x1: (r.bx + 2) / w, y1: (r.by + 2) / h });
+    });
+    // freie Schreiblinien: waagerechte Linien, über und unter denen keine Zelle liegt
+    const seen = new Uint8Array(N);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; if (!hl[i] || seen[i]) continue;
+      let b = x; while (b + 1 < w && hl[y * w + b + 1]) b++;
+      let yb = y; while (yb + 1 < h && hl[(yb + 1) * w + x]) yb++;
+      for (let yy = y; yy <= yb; yy++) for (let xx = x; xx <= b; xx++) seen[yy * w + xx] = 1;
+      if (b - x + 1 < Math.max(L, w * .06)) continue;
+      // echte Schreiblinie: durchgehend dunkel (Textzeilen haben Lücken zwischen den Buchstaben)
+      { let c = 0; for (let t = x; t <= b; t++) { let any = 0; for (let yy = y; yy <= yb; yy++) if (dk[yy * w + t]) { any = 1; break; } c += any; } if (c / (b - x + 1) < .95 || yb - y > 6) continue;
+        let up = 0, dn = 0, n = 0; for (let t = x; t <= b; t += 2) { n++; if (y - 3 >= 0 && dk[(y - 3) * w + t]) up++; if (yb + 3 < h && dk[(yb + 3) * w + t]) dn++; } if (up / n > .25 || dn / n > .25) continue; }
+      // an mehreren Stellen prüfen, ob direkt darüber oder darunter eine Zelle liegt (dann ist es ein Zellenrand)
+      let border = false;
+      for (let q = 1; q <= 7 && !border; q++) {
+        const mx = Math.round(x + (b - x) * q / 8);
+        for (const yy of [y - 4, y - 6, yb + 4, yb + 6]) if (yy >= 0 && yy < h && keep.has(lab[yy * w + mx])) { border = true; break; }
+      }
+      if (border) continue;
+      out.push({ t: 'line', x0: x / w, x1: (b + 1) / w, y1: y / h, y0: Math.max(0, y / h - .035) });
+    }
+    // doppelt erfasste Linien (dicke Unterstriche) zusammenfassen
+    const lines = out.filter(f => f.t === 'line'), drop = new Set();
+    for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+      const a = lines[i], c = lines[j], ov = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0);
+      if (Math.abs(a.y1 - c.y1) < 6 / h && ov > .5 * Math.min(a.x1 - a.x0, c.x1 - c.x0)) { a.x0 = Math.min(a.x0, c.x0); a.x1 = Math.max(a.x1, c.x1); a.y1 = Math.max(a.y1, c.y1); drop.add(c); }
+    }
+    for (let i = out.length - 1; i >= 0; i--) if (drop.has(out[i])) out.splice(i, 1);
+    // kleine Ankreuzkästchen: kurze, gerade Seiten rundherum (Buchstaben wie „O“ haben keine geraden Seiten)
+    const L2 = Math.max(6, Math.round(M * .012)), wall2 = new Uint8Array(N);
+    for (let y = 0; y < h; y++) { let r = 0; for (let x = 0; x <= w; x++) { if (x < w && dk[y * w + x]) { r++; continue; } if (r >= L2) for (let t = x - r; t < x; t++) wall2[y * w + t] = 1; r = 0; } }
+    for (let x = 0; x < w; x++) { let r = 0; for (let y = 0; y <= h; y++) { if (y < h && dk[y * w + x]) { r++; continue; } if (r >= L2) for (let t = y - r; t < y; t++) wall2[t * w + x] = 1; r = 0; } }
+    const lab2 = new Int32Array(N); let nid = 0;
+    const sideOk = (fx, len) => { let c = 0; for (let t = 0; t < len; t++) if (fx(t)) c++; return c / len >= .92; };
+    for (let i0 = 0; i0 < N; i0++) {
+      if (wall2[i0] || lab2[i0]) continue;
+      const id = ++nid; let sp = 0, area = 0, ax = w, bx = 0, ay = h, by = 0, edge = false, big = false;
+      st[sp++] = i0; lab2[i0] = id;
+      while (sp) {
+        const i = st[--sp], x = i % w, y = (i - x) / w; area++;
+        if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y;
+        if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true;
+        if (bx - ax > M * .06 || by - ay > M * .06) big = true;
+        if (x > 0 && !wall2[i - 1] && !lab2[i - 1]) { lab2[i - 1] = id; st[sp++] = i - 1; }
+        if (x < w - 1 && !wall2[i + 1] && !lab2[i + 1]) { lab2[i + 1] = id; st[sp++] = i + 1; }
+        if (y > 0 && !wall2[i - w] && !lab2[i - w]) { lab2[i - w] = id; st[sp++] = i - w; }
+        if (y < h - 1 && !wall2[i + w] && !lab2[i + w]) { lab2[i + w] = id; st[sp++] = i + w; }
+      }
+      if (edge || big) continue;
+      const bw = bx - ax + 1, bh = by - ay + 1;
+      if (bw < M * .015 || bh < M * .015 || bw / bh < .75 || bw / bh > 1.33 || area / (bw * bh) < .85) continue;
+      const D = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (dk[y * w + x] || (y + 1 < h && dk[(y + 1) * w + x]) || (y > 0 && dk[(y - 1) * w + x]));
+      const Dv = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (dk[y * w + x] || (x + 1 < w && dk[y * w + x + 1]) || (x > 0 && dk[y * w + x - 1]));
+      if (!sideOk(t => D(ax + t, ay - 1), bw) || !sideOk(t => D(ax + t, by + 1), bw) || !sideOk(t => Dv(ax - 1, ay + t), bh) || !sideOk(t => Dv(bx + 1, ay + t), bh)) continue;
+      const f = { t: 'box', x0: (ax - 1) / w, y0: (ay - 1) / h, x1: (bx + 2) / w, y1: (by + 2) / h };
+      if (!out.some(o => Math.abs(o.x0 - f.x0) < .01 && Math.abs(o.y0 - f.y0) < .01 && Math.abs(o.x1 - f.x1) < .01)) out.push(f);
+    }
+    // Lesereihenfolge: Zeile für Zeile, links nach rechts
+    out.sort((a, c) => Math.abs(a.y0 - c.y0) > .012 ? a.y0 - c.y0 : a.x0 - c.x0);
+    return out.slice(0, 90);
+  }
   async function drawAll() {
     const res = [];
     for (let i = 0; i < ask.pics.length; i++) { const c = cmdsFor(i + 1); res.push(c ? await drawPic(ask.pics[i], c) : null); }
@@ -7360,13 +7503,17 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     sample.sort((a, c) => a - c);
     const paper = sample[Math.floor(sample.length * .7)] || 765, thr = Math.max(240, Math.min(560, paper * .72));
     const dark = (x, y) => { const i = (y * W + x) * 4; return px[i] + px[i + 1] + px[i + 2] < thr; };
+    const thrL = Math.max(thr, paper * .86);   // Linien dürfen hellgrau sein
+    const darkL = (x, y) => { const i = (y * W + x) * 4; return px[i] + px[i + 1] + px[i + 2] < thrL; };
     const cl = (v, hi) => Math.max(0, Math.min(hi, Math.round(v)));
     const rowDark = (yy, x0, x1) => { let c = 0, n = 0; for (let xx = cl(x0, W - 1); xx <= cl(x1, W - 1); xx += 2) { n++; if (dark(xx, yy)) c++; } return n ? c / n : 0; };
     const colDark = (xx, y0, y1) => { let c = 0, n = 0; for (let yy = cl(y0, H - 1); yy <= cl(y1, H - 1); yy++) { n++; if (dark(xx, yy)) c++; } return n ? c / n : 0; };
+    const rowDarkL = (yy, x0, x1) => { let c = 0, n = 0; for (let xx = cl(x0, W - 1); xx <= cl(x1, W - 1); xx += 2) { n++; if (darkL(xx, yy)) c++; } return n ? c / n : 0; };
+    const colDarkL = (xx, y0, y1) => { let c = 0, n = 0; for (let yy = cl(y0, H - 1); yy <= cl(y1, H - 1); yy++) { n++; if (darkL(xx, yy)) c++; } return n ? c / n : 0; };
     // echte Linie: dünn, darüber und darunter hell (fette Buchstaben sind das nicht)
     const LK = Math.max(5, Math.round(Math.min(W, H) * .005));
-    const isRow = (yy, x0, x1) => rowDark(yy, x0, x1) > .7 && rowDark(Math.max(0, yy - LK), x0, x1) < .35 && rowDark(Math.min(H - 1, yy + LK), x0, x1) < .35;
-    const isCol = (xx, y0, y1) => colDark(xx, y0, y1) > .7 && colDark(Math.max(0, xx - LK), y0, y1) < .35 && colDark(Math.min(W - 1, xx + LK), y0, y1) < .35;
+    const isRow = (yy, x0, x1) => rowDarkL(yy, x0, x1) > .7 && (rowDarkL(Math.max(0, yy - LK), x0, x1) < .35 || rowDarkL(Math.min(H - 1, yy + LK), x0, x1) < .35);
+    const isCol = (xx, y0, y1) => colDarkL(xx, y0, y1) > .7 && (colDarkL(Math.max(0, xx - LK), y0, y1) < .35 || colDarkL(Math.min(W - 1, xx + LK), y0, y1) < .35);
     function onLine(x, y, w, sz) {
       const x0 = cl(x, W - 1), x1 = cl(x + w, W - 1);
       if (x1 - x0 < 10) return null;
@@ -7384,7 +7531,7 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     function inkAt(x0, y0, x1, y1) {
       let c = 0, n = 0;
       for (let yy = cl(y0, H - 1); yy <= cl(y1, H - 1); yy += 2) {
-        if (rowDark(yy, x0 - 80, x1 + 80) > .6) continue;   // durchgehende Linie (breit gemessen, sonst zählen fette Buchstaben mit)
+        if (rowDarkL(yy, x0 - 80, x1 + 80) > .6) continue;   // durchgehende Linie (breit gemessen, sonst zählen fette Buchstaben mit)
         for (let xx = cl(x0, W - 1); xx <= cl(x1, W - 1); xx += 2) { n++; if (dark(xx, yy)) c++; }
       }
       return n ? c / n : 0;
@@ -7473,9 +7620,53 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
       placed.push(boxAt(base));
       return rows.map((r, i) => svgLabel(r, x, base + i * z * 1.3, z, col)).join('');
     };
-    const ov = annotSVG(cmds, W, H, label);
-    if (!ov.n) return null;
-    const ink = await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ov.svg));
+    // Felder (von der App erkannt): Text genau in die Zelle bzw. auf die Linie, passend umbrochen und groß
+    const fields = pic.fields || [], def = 26 / 1000 * H;
+    let pen = PENS.blau, fsvg = '', fn = 0;
+    const rest = [];
+    function fieldText(f, str) {
+      const X0 = f.x0 * W, X1 = f.x1 * W, Y0 = f.y0 * H, Y1 = f.y1 * H;
+      if (f.t === 'line') {
+        const pad = def * .25, maxW = X1 - X0 - pad * 1.5;
+        let z = def; while (z > def * .5 && labelWidth(str, z) > maxW) z *= .92;
+        placed.push([X0 + pad, Y1 - z, X0 + pad + labelWidth(str, z), Y1]);
+        return svgLabel(str, X0 + pad, Y1 - Math.max(2, z * .1), z, pen);
+      }
+      const cw = X1 - X0, ch = Y1 - Y0, pad = Math.max(3, Math.min(Math.min(cw, ch) * .1, def * .35));
+      const aw = cw - 2 * pad, ah = ch - 2 * pad;
+      let z = Math.min(def, ah * .8), rows = [str];
+      const need = (rs, zz) => zz * .95 + (rs.length - 1) * zz * 1.3 + zz * .25;
+      for (;;) { rows = wrap(str, z, aw); if ((need(rows, z) <= ah && rows.every(r => labelWidth(r, z) <= aw)) || z < def * .35) break; z *= .9; }
+      const rw = Math.max(...rows.map(r => labelWidth(r, z))), hg = need(rows, z);
+      // in der Zelle nach freiem Platz suchen (falls schon etwas drinsteht)
+      let top = Y0 + pad;
+      for (let t = Y0 + pad; t + hg <= Y1 - pad + 1; t += z * .5) {
+        const q = [X0 + pad, t, X0 + pad + rw, t + hg];
+        if (inkAt(q[0], q[1], q[2], q[3]) < .006 && !placed.some(p => q[0] < p[2] && q[2] > p[0] && q[1] < p[3] && q[3] > p[1])) { top = t; break; }
+      }
+      placed.push([X0 + pad, top, X0 + pad + rw, top + hg]);
+      return rows.map((r, i) => svgLabel(r, X0 + pad, top + z * .95 + i * z * 1.3, z, pen)).join('');
+    }
+    for (const raw of cmds.split('\n')) {
+      const l = raw.trim().replace(/^[-*•]\s*/, '');
+      const fc = l.match(/^(farbe|stift)\s*:?\s*(\S+)/i);
+      if (fc) { pen = PENS[fc[2].toLowerCase()] || pen; rest.push(raw); continue; }
+      const ft = l.match(/^(?:text\s+|schreib\w*\s+|antwort\s+)?feld\s*:?\s*(\d+)\s*\|\s*([\s\S]+)$/i);
+      const fm = l.match(/^(kreuz|x|ankreuzen|haken|richtig|falsch|fehler)\s+feld\s*:?\s*(\d+)/i);
+      const f = ft ? fields[+ft[1] - 1] : fm ? fields[+fm[2] - 1] : null;
+      if (ft && f) { fsvg += fieldText(f, texPlain(ft[2].trim()).replace(/\\n|\n/g, ' ')); fn++; continue; }
+      if (fm && f) {
+        const cx = (f.x0 + f.x1) / 2 * W, cy = f.t === 'line' ? f.y1 * H - def * .4 : (f.y0 + f.y1) / 2 * H, r = f.t === 'line' ? def * .3 : Math.min((f.x1 - f.x0) * W, (f.y1 - f.y0) * H) * .36;
+        const k = fm[1].toLowerCase(), sw = Math.max(2, Math.min(W, H) / 1000 * 3.2), col = /falsch|fehler/.test(k) ? PENS.rot : /richtig/.test(k) ? PENS['grün'] : pen;
+        const dd = /haken|richtig/.test(k) ? 'M' + (cx - r) + ' ' + cy + 'L' + (cx - r * .3) + ' ' + (cy + r * .7) + 'L' + (cx + r) + ' ' + (cy - r * .9) : 'M' + (cx - r) + ' ' + (cy - r) + 'L' + (cx + r) + ' ' + (cy + r) + 'M' + (cx + r) + ' ' + (cy - r) + 'L' + (cx - r) + ' ' + (cy + r);
+        fsvg += '<path d="' + dd + '" fill="none" stroke="' + col + '" stroke-width="' + sw.toFixed(2) + '" stroke-linecap="round" stroke-linejoin="round"/>'; fn++; continue;
+      }
+      rest.push(raw);
+    }
+    const ov = annotSVG(rest.join('\n'), W, H, label);
+    if (!ov.n && !fn) return null;
+    const svgAll = fn ? ov.svg.replace(/<\/svg>\s*$/, fsvg + '</svg>') : ov.svg;
+    const ink = await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgAll));
     if (isPlain(pic.prep, img)) { g.drawImage(ink, 0, 0, W, H); return wk.toDataURL('image/jpeg', 0.9); }
     // zurück aufs ganze Bild: Schrift gedreht dorthin, wo die Seite im Original liegt
     const sc = Math.min(1.25, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
@@ -7507,7 +7698,8 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
           if (!pc.prep) { try { pc.prep = await prepare(pc, ask.ctrl.signal); } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Blatt vorbereiten', e); } }
           let url = pc.url, grid = null;
           try { const img = await dataUrlToImage(pc.url); if (!isPlain(pc.prep, img)) url = encode(await dataUrlToImage(makeWork(img, pc.prep, 1600).cv.toDataURL('image/jpeg', .9)), many ? 1400 : 1600, many ? 650000 : 900000).url; } catch (e) { console.warn('Blatt drehen', e); pc.prep = null; }
-          try { grid = await gridImage(url); } catch (e) { console.warn('Raster', e); }
+          try { const im = await dataUrlToImage(url), c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); pc.fields = detectFields(c); } catch (e) { console.warn('Felder', e); pc.fields = []; }
+          try { grid = await gridImage(url, pc.fields); } catch (e) { console.warn('Raster', e); }
           const n = i + 1;
           return [{ type: 'text', text: many ? 'Bild ' + n + ':' : 'Das Blatt:' }, { type: 'image_url', image_url: { url } }, ...(grid ? [{ type: 'text', text: (many ? 'Bild ' + n : 'Dasselbe') + ' mit Raster 0–1000:' }, { type: 'image_url', image_url: { url: grid } }] : [])];
         }));
@@ -7616,7 +7808,7 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     app.classList.remove('hw-on');
     setTimeout(() => { if (!isOpen) { root.hidden = true; body.innerHTML = ''; pads = []; sheet = null; } }, 260);
   }
-  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask, _draw: () => drawAll().then(render) };
+  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask, _draw: () => drawAll().then(render), _fields: (c) => detectFields(c) };
 })();
 
 window.__blobOops = () => toast('Da ist kurz etwas schiefgelaufen – Blob-AI läuft weiter.', 'i-alert');
