@@ -814,8 +814,19 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 @media (max-width:420px){.hw-prog{display:none}}
 .hw-drop{border:1.5px dashed var(--border-2);border-radius:14px;padding:26px 16px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:var(--text-2)}
 .hw-drop.over{border-color:var(--accent);background:var(--accent-soft)}
-.hw-src{display:flex;gap:12px;align-items:center}
-.hw-src img{width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid var(--border-2);background:#fff}
+.hw-pics{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border-radius:14px;border:1.5px dashed transparent;padding:10px 10px 4px 2px}
+.hw-pics.over{border-color:var(--accent);background:var(--accent-soft)}
+.hw-pic{position:relative;width:96px;height:96px}
+.hw-pic img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid var(--border-2);background:#fff;display:block}
+.hw-num{position:absolute;left:6px;top:6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.hw-rm{position:absolute;right:-8px;top:-8px;width:30px;height:30px;border-radius:50%;border:1px solid var(--border-2);background:var(--surface-2);color:var(--text);font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.hw-rm:hover{background:var(--danger);color:#fff}
+.hw-rm:disabled{opacity:.4;cursor:default}
+.hw-add{width:96px;height:96px;border-radius:10px;border:1.5px dashed var(--border-2);background:none;color:var(--text-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit;font-size:13px;cursor:pointer}
+.hw-add span{font-size:28px;line-height:1}
+.hw-add:hover{border-color:var(--accent);color:var(--text)}
+.hw-rlabel{font-size:13px;font-weight:600;color:var(--text-2);margin:14px 0 6px}
+.hw-rlabel:first-child{margin-top:0}
 .hw-ask{display:flex;gap:8px;align-items:flex-end}
 .hw-ask textarea{flex:1;min-height:46px}
 .hw-ask .btn{height:46px}
@@ -823,7 +834,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hw-answer:empty{display:none}
 .hw-answer.busy{color:var(--text-2)}
 .hw-answer.err{color:var(--danger);border-color:rgba(242,102,92,.35)}
-.hw-result img{display:block;width:100%;height:auto;border-radius:12px;background:#fff;border:1px solid var(--border-2)}
+.hw-result img{display:block;width:100%;margin-bottom:10px;height:auto;border-radius:12px;background:#fff;border:1px solid var(--border-2)}
 
 /* ============ Tafel-Bildschirm: schwarze, unendliche Tafel – Blob schreibt und zeichnet live ============ */
 .tafel{position:absolute;inset:0;z-index:50;background:#050505;opacity:0;transition:opacity .25s;overflow:hidden}
@@ -1379,7 +1390,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.25.1',
+  version: '0.26.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -7029,14 +7040,35 @@ const HW = (() => {
 
   /* ---------- Blob fragen: Bild hochladen, Blob löst es und schreibt in deiner Handschrift hinein ---------- */
   // Text in deiner Schrift als SVG (für Bilder). Fehlende Zeichen schreibt Blob in seiner eigenen Handschrift.
+  // Text in Stücke teilen: eigene Zeichen, Leerzeichen, und zusammenhängende Läufe ohne eigene Probe (die schreibt Blob in seiner Schrift am Stück)
+  function segs(str) {
+    const cs = [...String(str)], out = [];
+    const own = (ch) => !!(profile.chars[ch] && profile.chars[ch].length);
+    for (let i = 0; i < cs.length; i++) {
+      const ch = cs[i];
+      if (/\s/.test(ch)) { out.push({ t: 'sp' }); continue; }
+      if (own(ch)) { out.push({ t: 'own', ch }); continue; }
+      let run = ch;
+      while (i + 1 < cs.length) {
+        const nx = cs[i + 1];
+        if (!/\s/.test(nx) && !own(nx)) { run += nx; i++; continue; }
+        // Leerzeichen mitnehmen, wenn danach wieder etwas ohne eigene Probe kommt
+        let j = i + 1; while (j < cs.length && /\s/.test(cs[j])) j++;
+        if (j < cs.length && j > i + 1 && !own(cs[j])) { run += ' '; i = j - 1; continue; }
+        break;
+      }
+      out.push({ t: 'hand', s: run });
+    }
+    return out;
+  }
   function svgLabel(str, x, base, sz, col) {
     const m = profile.metrics || { letter: .12, word: .9 }, u = sz * .48, sw = Math.max(1.1, u * .1);
     let gx = x, out = '';
     const f2 = (v) => v.toFixed(1);
-    for (const ch of [...String(str)]) {
-      if (/\s/.test(ch)) { gx += m.word * u; continue; }
-      const sm = pick(ch);
-      if (!sm) { out += '<g color="' + col + '">' + HAND.label(ch, gx, base, sz, 0, 'start') + '</g>'; gx += u * (/[.,:;'!|]/.test(ch) ? .45 : 1) + m.letter * u; continue; }
+    for (const sg of segs(str)) {
+      if (sg.t === 'sp') { gx += m.word * u; continue; }
+      if (sg.t === 'hand') { out += '<g color="' + col + '">' + HAND.label(sg.s, gx, base, sz, 0, 'start') + '</g>'; gx += HAND.width(sg.s, sz) + m.letter * u; continue; }
+      const sm = pick(sg.ch);
       const e = extent(sm), k = u * (1 + (Math.random() - .5) * .06), ox = gx - e[0] * k, oy = base + (Math.random() - .5) * .1 * u;
       for (const f of sm) {
         const P = [];
@@ -7075,79 +7107,116 @@ Regeln:
 - Löse jede Aufgabe sorgfältig und richtig, rechne nach. Bei Rechenaufgaben nur das Ergebnis bzw. den Rechenweg, der in die Lücke passt.
 - Fülle alles aus, was der Nutzer will – nicht mehr, und erfinde nichts dazu.
 - Normale Farbe ist blau (wie ein Füller), zum Korrigieren rot. Nach roten Einträgen wieder „farbe: blau“.
-- Sagt der Nutzer, etwas sei falsch, prüf es nach. Ist es doch richtig, sag das freundlich und lass es stehen.
-- Will der Nutzer danach etwas ändern, schreib im neuen Block NUR die Änderungen: Ein Eintrag an derselben Stelle (gleiches x und y wie vorher) ersetzt den alten, „weg x y“ löscht den Eintrag an dieser Stelle. Alles andere bleibt automatisch stehen.`;
-  const ask = { src: null, prep: null, msgs: [], cmds: '', answer: '', result: null, busy: false, ctrl: null, err: '' };
-  const ANNOT_BLOCK = /\[\[\s*(?:bild-beschriften|beschriften|bild-ausfüllen|bild-ausfuellen|ausfüllen)\s*:\s*([\s\S]*?)(?:\]\]|$)/i;
+- Sagt der Nutzer, etwas sei falsch, prüf es nach. Ist es doch richtig, sag das freundlich und lass es stehen (dann brauchst du keinen Block).
+- Will der Nutzer danach etwas ändern, schreib im neuen Block NUR die Änderungen: Ein Eintrag an derselben Stelle (gleiches x und y wie vorher) ersetzt den alten, „weg x y“ löscht den Eintrag an dieser Stelle. Alles andere bleibt automatisch stehen.
+- Mehrere Bilder: Sie sind nummeriert (Bild 1, Bild 2 …), jedes kommt einmal so und einmal mit Raster. Im Block wechselst du mit einer Zeile „bild: 2“ zu Bild 2; die Zahlen danach gelten für dieses Bild (am Anfang gilt Bild 1). Bilder, auf denen nichts einzutragen ist – z. B. eine Buchseite oder ein Text zum Nachlesen –, lässt du im Block weg, nutzt sie aber als Quelle für die Antworten. Vergiss kein Blatt: Jedes Blatt, das ausgefüllt werden soll, bekommt seinen eigenen Abschnitt mit „bild: N“.`;
+  const ask = { pics: [], msgs: [], cmds: '', answer: '', results: [], busy: false, ctrl: null, err: '' };
+  const MAX_PICS = 4;
+  const ANNOT_BLOCK = /\[\[\s*(?:bild-beschriften|beschriften|bild-ausfüllen|bild-ausfuellen|ausfüllen)\s*:\s*([\s\S]*?)(?:\]\]|$)/gi;
   const answerText = (t) => t.replace(/\[\[[\s\S]*?(\]\]|$)/g, '').replace(/\n{3,}/g, '\n\n').trim();
   // Änderungen auf die bisherigen Einträge legen: Neues an derselben Stelle ersetzt Altes, „weg x y“ löscht.
   // So bleibt alles stehen, was Blob beim Nachfragen vergisst.
   const MARK_K = /^(kreuz|x|ankreuzen|haken|richtig|falsch|fehler)$/;
   function entriesOf(cmds) {
-    let col = 'blau'; const out = [];
+    let col = 'blau', pic = 1; const out = [];
     for (let l of String(cmds).split('\n')) {
       l = l.trim().replace(/^[-*•]\s*/, ''); if (!l) continue;
       const m = l.match(/^([A-Za-zÄÖÜäöüß-]+)\s*:?\s*([\s\S]*)$/); if (!m) continue;
       const k = m[1].toLowerCase();
       if (k === 'farbe' || k === 'stift') { col = m[2].trim().toLowerCase().split(/\s/)[0] || col; continue; }
+      if (k === 'bild' || k === 'seite') { const n = parseInt(m[2], 10); if (n >= 1) pic = Math.min(n, Math.max(1, ask.pics.length)); continue; }
       const head = m[2].split('|')[0], n = (head.match(/-?\d+(?:[.,]\d+)?/g) || []).map(v => parseFloat(v.replace(',', '.')));
-      out.push({ k, x: n[0], y: n[1], l, col });
+      out.push({ k, x: n[0], y: n[1], l, col, pic });
     }
     return out;
   }
+  const isWeg = (k) => /^(weg|lösche|loesche|entferne|radiere)$/.test(k);
+  function joinEntries(list) {
+    let col = '', pic = 0, s = '';
+    for (const e of list) {
+      if (e.pic !== pic) { s += 'bild: ' + e.pic + '\n'; pic = e.pic; col = ''; }
+      if (e.col !== col) { s += 'farbe: ' + e.col + '\n'; col = e.col; }
+      s += e.l + '\n';
+    }
+    return s.trim();
+  }
   function mergeCmds(prev, next) {
-    if (!prev) return next;
-    const old = entriesOf(prev), add = entriesOf(next);
-    const near = (a, b, dx, dy) => Math.abs(a.x - b.x) <= dx && Math.abs(a.y - b.y) <= dy;
-    let keep = old;
+    const add = entriesOf(next);
+    if (!prev) return joinEntries(add.filter(e => !isWeg(e.k)));
+    const near = (a, b, dx, dy) => a.pic === b.pic && Math.abs(a.x - b.x) <= dx && Math.abs(a.y - b.y) <= dy;
+    let keep = entriesOf(prev);
     for (const e of add) {
-      if (/^(weg|lösche|loesche|entferne|radiere)$/.test(e.k)) { keep = keep.filter(o => !near(o, e, 60, 22)); continue; }
+      if (isWeg(e.k)) { keep = keep.filter(o => !near(o, e, 60, 22)); continue; }
       if (e.x == null || e.y == null) continue;
       keep = keep.filter(o => !(o.k === e.k || (MARK_K.test(o.k) && MARK_K.test(e.k))) || !(e.k === 'text' ? near(o, e, 80, 18) : near(o, e, 30, 30)));
     }
-    let col = '', s = '';
-    for (const e of [...keep, ...add.filter(e => !/^(weg|lösche|loesche|entferne|radiere)$/.test(e.k))]) { if (e.col !== col) { s += 'farbe: ' + e.col + '\n'; col = e.col; } s += e.l + '\n'; }
-    return s.trim();
+    return joinEntries([...keep, ...add.filter(e => !isWeg(e.k))]);
   }
+  // Einträge für ein Bild (1, 2, …) als eigene Befehlsliste
+  const cmdsFor = (n) => joinEntries(entriesOf(ask.cmds).filter(e => e.pic === n)).replace(/^bild: \d+\n?/, '');
   function renderAsk() {
     const d = doneCount();
     const note = !d ? '<p class="hw-p hw-warn">Du hast deine Schrift noch nicht angelernt – bis dahin schreibt Blob in seiner eigenen Handschrift.</p>'
       : d < CHARS.length ? '<p class="hw-p">Zeichen, die du noch nicht angelernt hast, schreibt Blob in seiner eigenen Handschrift.</p>' : '';
+    const many = ask.pics.length > 1, has = ask.results.some(Boolean);
     body.innerHTML = '<div class="hw-card">' +
       '<h2 class="hw-h">Blob fragen</h2>' +
-      '<p class="hw-p">Lade ein Bild hoch, z. B. ein Arbeitsblatt. Blob löst es und schreibt die Antworten in <b>deiner</b> Handschrift hinein.</p>' + note +
-      (ask.src
-        ? '<div class="hw-src"><img alt="Dein Bild" src="' + ask.src.url + '"><div class="hw-bar"><button class="btn" data-a="pick">Anderes Bild</button></div></div>'
-        : '<div class="hw-drop" id="hwDrop"><div>Foto oder Datei von deinem Arbeitsblatt</div><button class="btn solid" data-a="pick"><svg class="i"><use href="#i-image"/></svg> Bild auswählen</button></div>') +
+      '<p class="hw-p">Lade ein Bild hoch, z. B. ein Arbeitsblatt. Blob löst es und schreibt die Antworten in <b>deiner</b> Handschrift hinein. Bis zu ' + MAX_PICS + ' Bilder auf einmal – z. B. mehrere Seiten oder dazu die Buchseite, auf die sich das Blatt bezieht.</p>' + note +
+      (ask.pics.length
+        ? '<div class="hw-pics" id="hwDrop">' + ask.pics.map((pc, i) => '<div class="hw-pic"><img alt="Bild ' + (i + 1) + '" src="' + pc.url + '">' + (many ? '<span class="hw-num">' + (i + 1) + '</span>' : '') +
+            '<button class="hw-rm" data-a="rm" data-i="' + i + '" aria-label="Bild ' + (i + 1) + ' entfernen"' + (ask.busy ? ' disabled' : '') + '>×</button></div>').join('') +
+          (ask.pics.length < MAX_PICS ? '<button class="hw-add" data-a="pick"' + (ask.busy ? ' disabled' : '') + ' aria-label="Bild hinzufügen"><span>+</span>Bild</button>' : '') + '</div>'
+        : '<div class="hw-drop" id="hwDrop"><div>Fotos oder Dateien von deinem Arbeitsblatt</div><button class="btn solid" data-a="pick"><svg class="i"><use href="#i-image"/></svg> Bilder auswählen</button></div>') +
       '<div class="hw-ask"><textarea class="hw-text" id="hwAskText" rows="2" placeholder="' + (ask.msgs.length ? 'Noch etwas ändern? z. B. „Aufgabe 3 ist falsch“' : 'Was soll Blob tun? z. B. „Füll das Arbeitsblatt aus“') + '"></textarea>' +
-      '<button class="btn solid" data-a="' + (ask.busy ? 'stop' : 'ask') + '"' + (ask.src ? '' : ' disabled') + '>' + (ask.busy ? 'Stopp' : ask.msgs.length ? 'Ändern' : 'Los') + '</button></div>' +
+      '<button class="btn solid" data-a="' + (ask.busy ? 'stop' : 'ask') + '"' + (ask.pics.length ? '' : ' disabled') + '>' + (ask.busy ? 'Stopp' : ask.msgs.length ? 'Ändern' : 'Los') + '</button></div>' +
       '<div class="hw-answer' + (ask.busy ? ' busy' : '') + (ask.err ? ' err' : '') + '" id="hwAnswer">' + esc(ask.err || ask.answer || (ask.busy ? 'Blob liest dein Blatt …' : '')) + '</div>' +
-      '<div class="hw-result" id="hwResult">' + (ask.result ? '<img alt="Ausgefülltes Blatt" src="' + ask.result + '">' +
-        '<div class="hw-bar" style="margin-top:10px"><button class="btn" data-a="askPng"><svg class="i"><use href="#i-download"/></svg> Speichern</button><button class="btn" data-a="askMix">Neu schreiben</button><span class="hw-sp"></span><button class="btn" data-a="askNew">Neues Blatt</button></div>' : '') + '</div>' +
+      '<div class="hw-result" id="hwResult">' + (has ? ask.results.map((r, i) => r ? (many ? '<div class="hw-rlabel">Bild ' + (i + 1) + '</div>' : '') + '<img alt="Ausgefülltes Blatt ' + (i + 1) + '" src="' + r + '">' : '').join('') +
+        '<div class="hw-bar" style="margin-top:10px"><button class="btn" data-a="askPng"><svg class="i"><use href="#i-download"/></svg> Speichern</button><button class="btn" data-a="askMix">Neu schreiben</button><span class="hw-sp"></span><button class="btn" data-a="askNew">Neu anfangen</button></div>' : '') + '</div>' +
       '</div>';
     const drop = $('#hwDrop');
     if (drop) {
       drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
       drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-      drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = [...(e.dataTransfer?.files || [])].find(x => /^image\//.test(x.type)); if (f) takeFile(f); });
+      drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = [...(e.dataTransfer?.files || [])].filter(x => /^image\//.test(x.type)); if (f.length) addFiles(f); });
     }
     const ta = $('#hwAskText');
-    ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !isTouch) { e.preventDefault(); if (!ask.busy && ask.src) askBlob(); } });
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !isTouch) { e.preventDefault(); if (!ask.busy && ask.pics.length) askBlob(); } });
   }
   function pickFile() {
+    if (ask.pics.length >= MAX_PICS) { toast('Höchstens ' + MAX_PICS + ' Bilder auf einmal', 'i-alert'); return; }
     const inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*';
-    inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; if (f) takeFile(f); });
+    inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+    inp.addEventListener('change', () => { const f = [...(inp.files || [])]; if (f.length) addFiles(f); });
     inp.click();
   }
-  async function takeFile(f) {
-    try {
-      const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
-      const img = await dataUrlToImage(url), full = encode(img, 1600, 900000);
-      if (ask.ctrl) { try { ask.ctrl.abort(); } catch (_) {} }
-      Object.assign(ask, { src: { url: full.url, w: full.w, h: full.h }, prep: null, msgs: [], cmds: '', answer: '', result: null, busy: false, ctrl: null, err: '' });
-      render();
-    } catch (e) { toast('Das Bild konnte ich nicht öffnen', 'i-alert'); }
+  // Neue oder weniger Bilder: Blob fängt mit diesen Bildern von vorn an
+  function resetTalk() {
+    if (ask.ctrl) { try { ask.ctrl.abort(); } catch (_) {} }
+    Object.assign(ask, { msgs: [], cmds: '', answer: '', results: [], busy: false, ctrl: null, err: '' });
+  }
+  async function addFiles(files) {
+    const room = MAX_PICS - ask.pics.length;
+    if (room <= 0) { toast('Höchstens ' + MAX_PICS + ' Bilder auf einmal', 'i-alert'); return; }
+    if (files.length > room) toast('Höchstens ' + MAX_PICS + ' Bilder – ' + (files.length - room) + ' nicht übernommen', 'i-alert');
+    const per = ask.pics.length + Math.min(files.length, room) > 1 ? [1400, 650000] : [1600, 900000];
+    const got = [];
+    for (const f of files.slice(0, room)) {
+      try {
+        const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+        const full = encode(await dataUrlToImage(url), per[0], per[1]);
+        got.push({ url: full.url, w: full.w, h: full.h, prep: null });
+      } catch (e) { toast('Ein Bild konnte ich nicht öffnen', 'i-alert'); }
+    }
+    if (!got.length) return;
+    resetTalk();
+    ask.pics.push(...got);
+    render();
+  }
+  function removePic(i) {
+    if (!ask.pics[i]) return;
+    ask.pics.splice(i, 1);
+    resetTalk();
+    render();
   }
   // ---- Blatt vorbereiten: nur die Seite ausschneiden (ohne App-Leisten und Rand) und gerade drehen ----
   const PREP_PROMPT = `Du bekommst ein Bild (Bild 1) und dasselbe mit Raster 0–1000 (Bild 2, x von links nach rechts, y von oben nach unten). Darauf ist eine Seite Papier oder ein Arbeitsblatt – oft als Foto oder Screenshot mit App-Leisten, Menüs oder Hintergrund drumherum.
@@ -7223,13 +7292,13 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     const all = [...stripThink(acc).matchAll(/\b([AB])\b/g)], m = all[all.length - 1];   // letzte Antwort zählt (manchmal kommt Nachdenken mit)
     return m ? (m[1] === 'A' ? a : b) : null;
   }
-  async function prepare(signal) {
-    const img = await dataUrlToImage(ask.src.url), iw = img.naturalWidth, ih = img.naturalHeight;
+  async function prepare(pic, signal) {
+    const img = await dataUrlToImage(pic.url), iw = img.naturalWidth, ih = img.naturalHeight;
     let rot = 0, box = [0, 0, iw, ih];
     try {
-      const grid = await gridImage(ask.src.url);
+      const grid = await gridImage(pic.url);
       let acc = '';
-      for await (const ch of Providers.server({ model: getModel(state.model), messages: [{ role: 'system', content: PREP_PROMPT }, { role: 'user', content: [{ type: 'text', text: 'Wo ist die Seite, und wie läuft die Schrift?' }, { type: 'image_url', image_url: { url: ask.src.url } }, { type: 'image_url', image_url: { url: grid } }] }], signal, hyper: true })) acc += ch;
+      for await (const ch of Providers.server({ model: getModel(state.model), messages: [{ role: 'system', content: PREP_PROMPT }, { role: 'user', content: [{ type: 'text', text: 'Wo ist die Seite, und wie läuft die Schrift?' }, { type: 'image_url', image_url: { url: pic.url } }, { type: 'image_url', image_url: { url: grid } }] }], signal, hyper: true })) acc += ch;
       const j = JSON.parse((stripThink(acc).match(/\{[\s\S]*?\}/) || ['{}'])[0]);
       rot = ({ aufwärts: 90, aufwaerts: 90, abwärts: 270, abwaerts: 270, kopf: 180 })[String(j.text || '').toLowerCase().trim()] || 0;
       const q = Array.isArray(j.seite) && j.seite.length === 4 ? j.seite.map(Number) : null;
@@ -7264,18 +7333,23 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
   function labelWidth(str, sz) {
     const m = profile.metrics || { letter: .12, word: .9 }, u = sz * .48;
     let w = 0;
-    for (const ch of [...String(str)]) {
-      if (/\s/.test(ch)) { w += m.word * u; continue; }
-      const ss = profile.chars && profile.chars[ch];
-      if (!ss || !ss.length) { w += u * (/[.,:;'!|]/.test(ch) ? .45 : 1) + m.letter * u; continue; }
+    for (const sg of segs(str)) {
+      if (sg.t === 'sp') { w += m.word * u; continue; }
+      if (sg.t === 'hand') { w += HAND.width(sg.s, sz) + m.letter * u; continue; }
+      const ss = profile.chars[sg.ch];
       w += ss.reduce((a, sm) => { const e = extent(sm); return a + (e[1] - e[0]); }, 0) / ss.length * u + m.letter * u;
     }
     return w;
   }
-  async function drawResult() {
-    if (!ask.src || !ask.cmds) return;
-    const img = await dataUrlToImage(ask.src.url);
-    const prep = ask.prep || { rot: 0, box: [0, 0, img.naturalWidth, img.naturalHeight] };
+  async function drawAll() {
+    const res = [];
+    for (let i = 0; i < ask.pics.length; i++) { const c = cmdsFor(i + 1); res.push(c ? await drawPic(ask.pics[i], c) : null); }
+    if (!res.some(Boolean)) throw new Error('Blob hat nichts zum Eintragen gefunden');
+    ask.results = res;
+  }
+  async function drawPic(pic, cmdsStr) {
+    const img = await dataUrlToImage(pic.url);
+    const prep = pic.prep || { rot: 0, box: [0, 0, img.naturalWidth, img.naturalHeight] };
     const { cv: wk, g, s: ws } = makeWork(img, prep, 2000);
     const W = wk.width, H = wk.height;
     // Linien und Unterstriche im Blatt finden: Die Schrift soll genau darauf stehen, auch wenn Blob die Höhe nur ungefähr trifft
@@ -7289,24 +7363,28 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     const cl = (v, hi) => Math.max(0, Math.min(hi, Math.round(v)));
     const rowDark = (yy, x0, x1) => { let c = 0, n = 0; for (let xx = cl(x0, W - 1); xx <= cl(x1, W - 1); xx += 2) { n++; if (dark(xx, yy)) c++; } return n ? c / n : 0; };
     const colDark = (xx, y0, y1) => { let c = 0, n = 0; for (let yy = cl(y0, H - 1); yy <= cl(y1, H - 1); yy++) { n++; if (dark(xx, yy)) c++; } return n ? c / n : 0; };
+    // echte Linie: dünn, darüber und darunter hell (fette Buchstaben sind das nicht)
+    const LK = Math.max(5, Math.round(Math.min(W, H) * .005));
+    const isRow = (yy, x0, x1) => rowDark(yy, x0, x1) > .7 && rowDark(Math.max(0, yy - LK), x0, x1) < .35 && rowDark(Math.min(H - 1, yy + LK), x0, x1) < .35;
+    const isCol = (xx, y0, y1) => colDark(xx, y0, y1) > .7 && colDark(Math.max(0, xx - LK), y0, y1) < .35 && colDark(Math.min(W - 1, xx + LK), y0, y1) < .35;
     function onLine(x, y, w, sz) {
       const x0 = cl(x, W - 1), x1 = cl(x + w, W - 1);
       if (x1 - x0 < 10) return null;
       let best = null;
       for (let yy = cl(y - sz * .55, H - 1); yy <= cl(y + sz * .7, H - 1); yy++) {
-        if (rowDark(yy, x0, x1) > .7 && (best == null || Math.abs(yy - y) < Math.abs(best - y))) best = yy;
+        if (isRow(yy, x0, x1) && (best == null || Math.abs(yy - y) < Math.abs(best - y))) best = yy;
       }
       return best;
     }
     // erste waagerechte Linie zwischen ya und yb
-    const hLine = (x0, x1, ya, yb) => { if (cl(x1, W - 1) - cl(x0, W - 1) < 10) return null; for (let yy = cl(ya, H - 1); yy <= cl(yb, H - 1); yy++) if (rowDark(yy, x0, x1) > .7) return yy; return null; };
+    const hLine = (x0, x1, ya, yb) => { if (cl(x1, W - 1) - cl(x0, W - 1) < 10) return null; for (let yy = cl(ya, H - 1); yy <= cl(yb, H - 1); yy++) if (isRow(yy, x0, x1)) return yy; return null; };
     // nächste senkrechte Linie rechts (Zellenrand, Seitenrand)
-    const wallRight = (x, y0, y1) => { for (let xx = cl(x + 3, W); xx < W; xx++) if (colDark(xx, y0, y1) > .7) return xx; return W; };
+    const wallRight = (x, y0, y1) => { for (let xx = cl(x + 3, W); xx < W; xx++) if (isCol(xx, y0, y1)) return xx; return W; };
     // steht da schon etwas (gedruckter Text)? Linien zählen nicht
     function inkAt(x0, y0, x1, y1) {
       let c = 0, n = 0;
       for (let yy = cl(y0, H - 1); yy <= cl(y1, H - 1); yy += 2) {
-        if (rowDark(yy, x0, x1) > .6) continue;
+        if (rowDark(yy, x0 - 80, x1 + 80) > .6) continue;   // durchgehende Linie (breit gemessen, sonst zählen fette Buchstaben mit)
         for (let xx = cl(x0, W - 1); xx <= cl(x1, W - 1); xx += 2) { n++; if (dark(xx, yy)) c++; }
       }
       return n ? c / n : 0;
@@ -7348,7 +7426,7 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
       }
       return best;
     }
-    const cmds = ask.cmds.split('\n').map(l => {
+    const cmds = cmdsStr.split('\n').map(l => {
       const m = l.trim().match(/^(kreuz|x|ankreuzen)\s*:?\s*(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/i);
       if (!m) return l;
       const b = findBox(+m[2] / 1000 * W, +m[3] / 1000 * H);
@@ -7365,6 +7443,16 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
       let base = line != null ? line - Math.max(2, sz * .1) : Y - sz * .08;
       const cross = hLine(x, x + probe, base - sz * .95, base - sz * .3);   // Linie mitten durch die Schrift (Oberkante der Zelle)
       if (cross != null) base = cross + sz * 1.05;
+      let lw = null;   // Zellenrand direkt an der Startstelle? Dann etwas Abstand davon
+      for (let xx = cl(x - sz * .4, W - 1); xx <= cl(x + sz * .5, W - 1); xx++) if (isCol(xx, base - sz * .85, base - sz * .2)) lw = xx;
+      if (lw != null) x = lw + sz * .3;
+      else {   // in Tabellen: an den Anfang der Zelle rücken, wenn dazwischen nichts steht
+        for (let xx = cl(x - sz * .4, W - 1); xx >= cl(x - sz * 3, W - 1); xx--) {
+          if (isCol(xx, base - sz * .85, base - sz * .2)) { if (inkAt(xx + 3, base - sz * .85, x, base - sz * .2) < .01) x = xx + sz * .3; break; }
+        }
+      }
+      // Anfang liegt auf gedrucktem Text (z. B. „Name:“)? Dann nach rechts rücken, bis frei ist
+      for (let t = 0; t < 12 && inkAt(x, base - sz * .85, x + sz * .6, base) > .03; t++) x += sz * .25;
       const wall = wallRight(x, base - sz * .85, base - sz * .2);
       const maxW = Math.max(sz * 2, wall - x - sz * .25);
       const below = hLine(x, x + Math.min(maxW, sz * 3), base + sz * .2, H - 1);
@@ -7372,24 +7460,23 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
       let z = sz, rows = [ln];
       const one = [1, .9, .82].find(f => labelWidth(ln, sz * f) <= maxW);
       if (one) z = sz * one;
-      else for (const f of [1, .9, .8, .7, .6, .5]) { z = sz * f; rows = wrap(ln, z, maxW); if ((rows.length - 1) * z * 1.3 + z * .2 <= room) break; }
+      else for (const f of [1, .9, .8, .7, .6, .5]) { z = sz * f; rows = wrap(ln, z, maxW); if ((rows.length - 1) * z * 1.3 + z * .2 <= room && rows.every(r => labelWidth(r, z) <= maxW)) break; }
       const rw = Math.max(...rows.map(r => labelWidth(r, z)));
       const boxAt = (bb) => [x, bb - z * .95, x + rw, bb + (rows.length - 1) * z * 1.3 + z * .2];
+      // Platz suchen: erst die Stelle selbst, dann abwechselnd etwas tiefer und höher – nicht über Linien der Zelle hinaus
+      let above = null;
+      for (let yy = cl(base - sz * 1.05, H - 1); yy >= cl(base - sz * 4, H - 1); yy--) if (isRow(yy, x, x + probe)) { above = yy; break; }
+      const lo = above == null ? -Infinity : above + 2, hi = (below == null ? H : below) + z * .1;
+      const free = (bb) => { const q = boxAt(bb); return q[1] >= lo && q[3] <= hi && !placed.some(p => q[0] < p[2] && q[2] > p[0] && q[1] < p[3] && q[3] > p[1]) && inkAt(q[0], q[1], q[2], q[3] - z * .15) < .04; };
       const b0 = base;
-      for (let t = 0; t < 12; t++) {
-        const q = boxAt(base);
-        const hit = placed.find(p => q[0] < p[2] && q[2] > p[0] && q[1] < p[3] && q[3] > p[1]);
-        if (!hit && inkAt(q[0], q[1], q[2], q[3] - z * .4) < .05) break;
-        base = hit ? Math.max(base + z * .5, hit[3] + z * 1.0) : base + z * .5;
-        if (boxAt(base)[3] > (below == null ? H : below) + z * .1) { base = b0; break; }
-      }
+      for (const d of [0, .3, -.3, .6, -.6, .9, -.9, 1.3, -1.3, 1.8, -1.8, 2.4, 3, 3.6]) { if (free(b0 + d * z)) { base = b0 + d * z; break; } }
       placed.push(boxAt(base));
       return rows.map((r, i) => svgLabel(r, x, base + i * z * 1.3, z, col)).join('');
     };
     const ov = annotSVG(cmds, W, H, label);
-    if (!ov.n) throw new Error('Blob hat nichts zum Eintragen gefunden');
+    if (!ov.n) return null;
     const ink = await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ov.svg));
-    if (isPlain(ask.prep, img)) { g.drawImage(ink, 0, 0, W, H); ask.result = wk.toDataURL('image/jpeg', 0.9); return; }
+    if (isPlain(pic.prep, img)) { g.drawImage(ink, 0, 0, W, H); return wk.toDataURL('image/jpeg', 0.9); }
     // zurück aufs ganze Bild: Schrift gedreht dorthin, wo die Seite im Original liegt
     const sc = Math.min(1.25, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
     const out = document.createElement('canvas');
@@ -7400,27 +7487,32 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     const [bx, by, bw, bh] = prep.box;
     o.translate((bx + bw / 2) * sc, (by + bh / 2) * sc); o.rotate(-prep.rot * Math.PI / 180); o.scale(sc / ws, sc / ws);
     o.drawImage(ink, -W / 2, -H / 2, W, H);
-    ask.result = out.toDataURL('image/jpeg', 0.9);
+    return out.toDataURL('image/jpeg', 0.9);
   }
   async function askBlob() {
     const ta = $('#hwAskText');
     let text = (ta && ta.value.trim()) || '';
-    if (!ask.src || ask.busy) return;
+    if (!ask.pics.length || ask.busy) return;
     if (!text) text = ask.msgs.length ? 'Schau es dir nochmal genau an und verbessere Fehler.' : 'Füll das Arbeitsblatt aus.';
     if (!serverBase() || models.status !== 'ready') { await modelsReady; if (!serverBase() || models.status !== 'ready') { toast('Dafür braucht Blob die Verbindung zum Server', 'i-alert'); return; } }
     const first = !ask.msgs.length;
     ask.busy = true; ask.err = ''; ask.answer = ''; ask.ctrl = new AbortController();
     render();
     if (first) {
-      let url = ask.src.url, grid = null;
+      const many = ask.pics.length > 1;
+      let parts;
       try {
-        const el = $('#hwAnswer'); if (el) el.textContent = 'Blob schaut sich das Blatt an …';
-        if (!ask.prep) ask.prep = await prepare(ask.ctrl.signal);
-        const img = await dataUrlToImage(ask.src.url);
-        if (!isPlain(ask.prep, img)) url = encode(await dataUrlToImage(makeWork(img, ask.prep, 1600).cv.toDataURL('image/jpeg', .9)), 1600, 900000).url;
-      } catch (e) { if (e.name === 'AbortError') { ask.busy = false; ask.ctrl = null; render(); return; } console.warn('Blatt vorbereiten', e); ask.prep = null; }
-      try { grid = await gridImage(url); } catch (e) { console.warn('Raster', e); }
-      ask.msgs.push({ role: 'user', content: [{ type: 'text', text: text + '\n\n(Bild 1: das Blatt. Bild 2: dasselbe mit Raster 0–1000.)' }, { type: 'image_url', image_url: { url } }, ...(grid ? [{ type: 'image_url', image_url: { url: grid } }] : [])] });
+        const el = $('#hwAnswer'); if (el) el.textContent = many ? 'Blob schaut sich die Blätter an …' : 'Blob schaut sich das Blatt an …';
+        parts = await Promise.all(ask.pics.map(async (pc, i) => {
+          if (!pc.prep) { try { pc.prep = await prepare(pc, ask.ctrl.signal); } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Blatt vorbereiten', e); } }
+          let url = pc.url, grid = null;
+          try { const img = await dataUrlToImage(pc.url); if (!isPlain(pc.prep, img)) url = encode(await dataUrlToImage(makeWork(img, pc.prep, 1600).cv.toDataURL('image/jpeg', .9)), many ? 1400 : 1600, many ? 650000 : 900000).url; } catch (e) { console.warn('Blatt drehen', e); pc.prep = null; }
+          try { grid = await gridImage(url); } catch (e) { console.warn('Raster', e); }
+          const n = i + 1;
+          return [{ type: 'text', text: many ? 'Bild ' + n + ':' : 'Das Blatt:' }, { type: 'image_url', image_url: { url } }, ...(grid ? [{ type: 'text', text: (many ? 'Bild ' + n : 'Dasselbe') + ' mit Raster 0–1000:' }, { type: 'image_url', image_url: { url: grid } }] : [])];
+        }));
+      } catch (e) { ask.busy = false; ask.ctrl = null; render(); return; }
+      ask.msgs.push({ role: 'user', content: [{ type: 'text', text: text + (many ? '\n\n(' + ask.pics.length + ' Bilder, jeweils einmal so und einmal mit Raster.)' : '') }, ...parts.flat()] });
     } else ask.msgs.push({ role: 'user', content: text });
     const deep = state.effort === 'hoch' || state.effort === 'ultra';
     let acc = '';
@@ -7430,18 +7522,31 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
         const el = $('#hwAnswer');
         if (el && view === 'ask') { const t = answerText(stripThink(acc)); el.textContent = t || 'Blob liest dein Blatt …'; }
       }
-      const out = stripThink(acc), m = out.match(ANNOT_BLOCK);
+      const out = stripThink(acc), blocks = [...out.matchAll(ANNOT_BLOCK)].map(b => b[1].trim()).filter(Boolean), m = blocks.length ? [null, blocks.join('\n')] : null;
       ask.answer = answerText(out);
       ask.msgs.push({ role: 'assistant', content: out || '…' });
+      // Nachfrage ohne Änderung (z. B. „ist doch richtig“): Blatt bleibt, wie es ist
+      if ((!m || !m[1].trim()) && !first && ask.answer && ask.results.some(Boolean)) return;
       if (!m || !m[1].trim()) throw new Error(ask.answer ? 'Blob hat nicht gesagt, wo die Antworten hinkommen. Versuch es nochmal.' : 'Keine Antwort bekommen. Versuch es nochmal.');
       ask.cmds = mergeCmds(ask.msgs.length > 2 ? ask.cmds : '', m[1].trim());
-      await drawResult();
+      await drawAll();
     } catch (e) {
       if (e.name !== 'AbortError') ask.err = e.message || 'Da ist etwas schiefgelaufen.';
       if (ask.msgs.length && ask.msgs[ask.msgs.length - 1].role === 'user') ask.msgs.pop();
     } finally {
       ask.busy = false; ask.ctrl = null;
       if (view === 'ask') { render(); if (!ask.err && $('#hwResult img')) $('#hwResult').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    }
+  }
+  async function saveDataUrls(list) {
+    const files = await Promise.all(list.map(async ({ u, name }) => { const blob = await (await fetch(u)).blob(); return new File([blob], name, { type: blob.type }); }));
+    if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    for (const f of files) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(f); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      await new Promise(r => setTimeout(r, 300));
     }
   }
   async function saveDataUrl(url, name) {
@@ -7486,9 +7591,10 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     else if (a === 'toAsk') { view = 'ask'; render(); }
     else if (a === 'ask') askBlob();
     else if (a === 'stop') { if (ask.ctrl) ask.ctrl.abort(); }
-    else if (a === 'askPng') { if (ask.result) saveDataUrl(ask.result, 'arbeitsblatt.jpg'); }
-    else if (a === 'askMix') { try { await drawResult(); render(); } catch (err) { toast(err.message, 'i-alert'); } }
-    else if (a === 'askNew') { Object.assign(ask, { src: null, prep: null, msgs: [], cmds: '', answer: '', result: null, err: '' }); pickFile(); render(); }
+    else if (a === 'rm') removePic(+t.dataset.i);
+    else if (a === 'askPng') { const r = ask.results.map((u, i) => u && { u, name: 'arbeitsblatt' + (ask.pics.length > 1 ? '-' + (i + 1) : '') + '.jpg' }).filter(Boolean); if (r.length) saveDataUrls(r); }
+    else if (a === 'askMix') { try { await drawAll(); render(); } catch (err) { toast(err.message, 'i-alert'); } }
+    else if (a === 'askNew') { resetTalk(); ask.pics = []; render(); pickFile(); }
     else if (a === 'wipe') { if (confirm('Deine ganze Handschrift löschen?')) { profile = fresh(); await save(); view = 'intro'; render(); } }
   });
   $('#hwClose').addEventListener('click', () => close());
@@ -7510,7 +7616,7 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     app.classList.remove('hw-on');
     setTimeout(() => { if (!isOpen) { root.hidden = true; body.innerHTML = ''; pads = []; sheet = null; } }, 260);
   }
-  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask };
+  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask, _draw: () => drawAll().then(render) };
 })();
 
 window.__blobOops = () => toast('Da ist kurz etwas schiefgelaufen – Blob-AI läuft weiter.', 'i-alert');

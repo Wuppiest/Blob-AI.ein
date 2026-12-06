@@ -138,9 +138,12 @@ Die Tafel ist ein eigener Bildschirm: Tippe im Eingabefeld auf **Tafel** oder li
 - **Blob fragen (in der Handschrift):** Oben im Handschrift-Bildschirm gibt es den Reiter „Blob fragen“. Bild hochladen (z. B. ein Arbeitsblatt), sagen, was Blob tun soll („Füll das aus, Name: Ben“), und Blob löst die Aufgaben und schreibt die Antworten in **deiner** Handschrift aufs Blatt. Zeichen, die du noch nicht angelernt hast, schreibt er in seiner eigenen Schrift.
   - Die Schrift steht auf den Linien und Unterstrichen des Blatts: Die App sucht die Linie im Bild und setzt die Schrift darauf. Kreuze landen genau im Kästchen.
   - Screenshots und schiefe Fotos: Zuerst sucht Blob die Seite im Bild (ohne App-Leisten und Rand) und prüft, ob sie quer liegt. Die App misst an den Pixeln, ob die Textzeilen waagerecht oder senkrecht laufen. Liegt die Seite quer, zeigt sie Blob beide Drehungen und fragt, welche richtig herum ist. Blob löst dann die gerade gedrehte Seite. Die Schrift kommt danach passend gedreht zurück auf das Originalbild.
-  - Tabellen: Die App findet die Zellenränder und bricht lange Antworten in der Zelle um oder schreibt kleiner. Sie schreibt nie über gedruckten Text oder über einen anderen Eintrag. Schon ausgefüllte Zeilen (z. B. ein Beispiel) lässt Blob in Ruhe.
+  - Tabellen: Die App findet die Zellenränder und bricht lange Antworten in der Zelle um oder schreibt kleiner. Sie schreibt nie über gedruckten Text oder über einen anderen Eintrag: Liegt eine Stelle auf Text, weicht die Schrift nach rechts, unten oder oben aus. Als Linie zählt nur eine dünne Linie mit hellem Rand darüber und darunter, nicht etwa die Unterkante einer fetten Überschrift. Schon ausgefüllte Zeilen (z. B. ein Beispiel) lässt Blob in Ruhe.
   - Nachfragen geht: „1d ist falsch, korrigier rot“ oder „der Name soll Max sein“. Blob schickt nur die Änderungen; alles andere bleibt stehen. Sagst du, etwas sei falsch, rechnet Blob nach.
-  - „Speichern“ teilt oder lädt das fertige Blatt, „Neu schreiben“ schreibt dieselben Antworten nochmal, „Neues Blatt“ fängt von vorn an.
+  - **Mehrere Bilder:** Bis zu 4 Bilder auf einmal, z. B. mehrere Seiten oder dazu die Buchseite, auf die sich das Blatt bezieht. Blob trägt nur auf den Blättern ein, die ausgefüllt werden sollen. Buchseiten und Texte nutzt er als Quelle. Im Block wechselt er mit `bild: 2` zum zweiten Bild.
+  - **Bild entfernen:** Jedes Bild hat oben rechts ein ×. Mit „+ Bild“ kommen weitere dazu. Ändern sich die Bilder, fängt Blob mit den übrigen Bildern neu an.
+  - „Speichern“ teilt oder lädt alle fertigen Blätter, „Neu schreiben“ schreibt dieselben Antworten nochmal, „Neu anfangen“ fängt mit neuen Bildern von vorn an.
+  - Fragt man nach („1c ist falsch“) und es stimmt doch, sagt Blob das, und das Blatt bleibt, wie es ist.
 
 ## Sprache
 - **Diktieren:** Das Mikrofon im Eingabefeld schreibt mit, was du sagst. Du kannst den Text danach noch ändern und dann senden.
