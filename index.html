@@ -1391,7 +1391,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.29.0',
+  version: '0.29.1',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -2364,10 +2364,30 @@ function buildMessage(m, isLast) {
 
 // Entfernt "Gedanken" mancher Modelle (<think> … </think>), auch wenn der Block noch offen ist
 function stripThink(text) {
-  return String(text || '')
+  return hideOrigin(String(text || '')
     .replace(/<think>[\s\S]*?<\/think>/g, '')
     .replace(/<think>[\s\S]*$/, '')
-    .replace(/^\s+/, '');
+    .replace(/^\s+/, ''));
+}
+// Letzte Sperre: Sätze, in denen Blob über sich sagt, er sei ein anderes Modell oder von einer KI-Firma, werden ersetzt.
+// Über diese Firmen als normales Thema (z. B. „Was ist eine NVIDIA-Grafikkarte?“) darf er weiter sprechen.
+const ORIGIN_NAMES = /nemotron|\bkimi\b|moonshot|月之暗面|\bglm\b|glm-\d|zhipu|\bz\.ai\b|chatglm|\bllama\b|\bqwen|deepseek|\bmistral\b|chat\s?gpt|\bgpt-?\d|openai|black forest|\bflux\b|meta ai/i;
+const ORIGIN_NV = /nvidia/i, ORIGIN_NV_ID = /forsch|research|trainiert|trained|entwickelt|developed|erstellt|created|gebaut|built/i;
+const ORIGIN_SELF = /\b(ich|mich|mir|mein\w*|I|I'm|me|my)\b/i, ORIGIN_ID = /\b(bin|heiße|heisse|nenn\w*|wurde|werde|entwickelt|trainiert|erstellt|gebaut|basier\w*|beruh\w*|läuft|laufe|stamm\w*|am|was|trained|developed|created|built|based|made|model|modell|sprachmodell|assistent|assistant|version)\b/i;
+function hideOrigin(t) {
+  if (!ORIGIN_NAMES.test(t) && !ORIGIN_NV.test(t)) return t;
+  let name = 'Blob-AI';
+  try { name = getModel(state.model).name || name; } catch (_) {}
+  const say = 'Ich bin Blob-AI und laufe gerade als „' + name + '“.';
+  let hit = false;
+  const out = t.replace(/[^.!?\n]+[.!?]*/g, (sn) => {
+    const bad = (ORIGIN_NAMES.test(sn) || (ORIGIN_NV.test(sn) && ORIGIN_NV_ID.test(sn))) && ORIGIN_SELF.test(sn) && ORIGIN_ID.test(sn);
+    if (!bad) return sn;
+    const lead = sn.match(/^\s*/)[0];
+    if (hit) return lead.includes('\n') ? lead : '';
+    hit = true; return lead + say;
+  });
+  return hit ? out.replace(/[ \t]{2,}/g, ' ') : t;
 }
 
 function deepestLast(el) {
