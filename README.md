@@ -149,6 +149,27 @@ Die Tafel ist ein eigener Bildschirm: Tippe im Eingabefeld auf **Tafel** oder li
   - „Speichern“ teilt oder lädt alle fertigen Blätter, „Neu schreiben“ schreibt dieselben Antworten nochmal, „Neu anfangen“ fängt mit neuen Bildern von vorn an.
   - Fragt man nach („1c ist falsch“) und es stimmt doch, sagt Blob das, und das Blatt bleibt, wie es ist.
 
+## Clips (Erklärvideos)
+Links auf **Clips** tippen oder im Chat z. B. „Mach mir ein Erklärvideo über Brüche“ schreiben. Blob macht daraus ein kurzes Lernvideo.
+
+- **Wie du willst:** Sag Thema, Länge und Erklärart, z. B. „1 Minute“, „kurz“, „für die 5. Klasse“, „als wäre ich ein Höhlenmensch“, „wie ein Fußballkommentator“, „wie ein Pirat“, „als Rap“ oder „ganz ernst wie ein Professor“. Blob bleibt im ganzen Clip bei dem Stil, und man lernt trotzdem das Richtige.
+- **Was drin ist:**
+  - Blob spricht. Sein Mund bewegt sich, Untertitel laufen mit.
+  - Animierte Szenen mit Titeln, Merksätzen, Formeln, Listen, Rechenwegen, Vergleichen, Balken, Zeitstrahl, Abläufen, Quizfragen und bis zu drei gemalten Bildern.
+  - Passende Hintergründe, zum Beispiel Tafel, Weltraum, Höhle oder Meer.
+  - Soundeffekte und Hintergrundmusik. Die Musik wird leiser, wenn Blob spricht.
+- **Selbstkontrolle:** Blob schaut sich alle Szenen als Bild an. Er prüft Stil, Länge, Richtigkeit und Bilder und bessert nach, wenn etwas nicht passt. Das dauert etwa ½–1 Minute. Bei Aufwand „Gering“ wird nicht geprüft, bei „Hoch“ und „Ultra“ bis zu zweimal. Weicht die Länge stark vom Wunsch ab, kürzt oder verlängert Blob den Clip vorher.
+- **Ändern:** Unter dem Video, z. B. „kürzer“, „mehr Beispiele“, „lustiger“. Bilder, die bleiben, werden nicht neu gemalt.
+- **Speichern:**
+  - Die letzten 12 Clips bleiben auf dem Gerät.
+  - „Als Video speichern“ macht eine MP4- bzw. WebM-Datei mit Bild, Untertiteln, Tönen und Musik.
+  - Blobs Stimme ist nicht in der Datei, weil die Sprachausgabe des Geräts sich im Browser nicht aufnehmen lässt. Mit der Bildschirmaufnahme des Geräts ist sie mit drauf.
+- **Kostenlos und unbegrenzt:**
+  - Das Drehbuch schreiben die normalen Modelle.
+  - Die Stimme kommt vom Gerät.
+  - Töne und Musik erzeugt die App selbst.
+  - Nur die Bilder nutzen den Bild-Auftrag des Servers. Ist das Bild-Kontingent leer, kommt ein Emoji statt des Bildes.
+
 ## Sprache
 - **Diktieren:** Das Mikrofon im Eingabefeld schreibt mit, was du sagst. Du kannst den Text danach noch ändern und dann senden.
 - **Sprachchat:** Den startest du mit dem Wellen-Knopf neben dem Mikrofon oder links mit **Sprachchat**. Blob hört zu, antwortet laut und hört danach wieder zu.

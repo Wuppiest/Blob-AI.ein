@@ -767,7 +767,42 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hw{position:absolute;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;opacity:0;transition:opacity .25s;
   --bw:clamp(86px,calc((100vw - 80px) / 5.3),160px)}
 .hw[hidden]{display:none}
-.app.hw-on .hw{opacity:1}
+.app.hw-on .hw:not(.clip){opacity:1}
+.app.clip-on .clip{opacity:1}
+.clip-card{max-width:1000px}
+.clip-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.clip-meta{color:var(--text-3);font-size:13px}
+.clip-stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.clip-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+.clip-stage.full{position:fixed;inset:0;z-index:80;border-radius:0;aspect-ratio:auto;display:grid;place-items:center}
+.clip-stage.full canvas{position:static;width:min(100vw,calc(100vh * 16 / 9));height:auto;max-height:100vh;aspect-ratio:16/9}
+.clip-big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;background:rgba(20,22,30,.72);color:#fff;font-size:34px;display:grid;place-items:center;padding-left:6px;backdrop-filter:blur(6px)}
+.clip-big[hidden]{display:none}
+.clip-ctrl{display:flex;align-items:center;gap:8px}
+.clip-ctrl .icon-btn{font-size:16px}
+.clip-prog{position:relative;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.clip-prog i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);border-radius:3px}
+.clip-seek{flex:1;height:10px;cursor:pointer;border-radius:5px}
+.clip-seek b{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.25)}
+.clip-time{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clip-tg{font-size:12px;font-weight:650;padding:5px 8px;border-radius:8px;border:1px solid var(--border-2);color:var(--text-3)}
+.clip-tg.on{color:var(--text);background:var(--surface-2)}
+.clip-note{font-size:13px}
+.clip-export{position:absolute;inset:0;background:rgba(8,10,16,.82);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;z-index:3}
+.clip-export[hidden]{display:none}
+.clip-export .clip-prog{width:min(420px,80%)}
+.clip-making{display:flex;align-items:center;gap:14px;padding:18px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border-2);font-size:15px}
+.clip-spin{width:26px;height:26px;border-radius:50%;border:3px solid var(--border-2);border-top-color:var(--accent);animation:clipspin 1s linear infinite;flex:none}
+@keyframes clipspin{to{transform:rotate(360deg)}}
+.clip-ideas{display:flex;flex-wrap:wrap;gap:8px}
+.clip-idea{font-size:13px;padding:7px 11px;border-radius:999px;border:1px solid var(--border-2);color:var(--text-2);background:var(--surface)}
+.clip-idea:hover{color:var(--text);background:var(--surface-2)}
+.clip-h3{font-size:16px;font-weight:650;margin-top:8px}
+.clip-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.clip-item{position:relative;border-radius:12px;overflow:hidden;background:var(--surface-2);border:1px solid var(--border-2);cursor:pointer}
+.clip-item img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.clip-item span{display:block;padding:8px 10px;font-size:13.5px;font-weight:550}
+.clip-del{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;font-size:16px;display:grid;place-items:center}
 .hw-top{display:flex;align-items:center;gap:12px;padding:calc(10px + var(--safe-t)) 14px 10px 18px;border-bottom:1px solid var(--border);flex:none}
 .hw-title{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
 .hw-title svg{color:var(--accent)}
@@ -813,6 +848,9 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hw-tab.on{background:var(--surface-3);color:var(--text)}
 @media (max-width:620px){.hw-tt{display:none}.hw-prog{font-size:12px}}
 @media (max-width:420px){.hw-prog{display:none}}
+.hw-top>.icon-btn:last-child{margin-left:auto}
+.clip .hw-tt{display:inline!important}
+@media (max-width:620px){.clip-ctrl{flex-wrap:wrap;row-gap:10px}.clip-seek{order:-1;flex:1 0 100%}.clip-time{margin-right:auto}}
 .hw-drop{border:1.5px dashed var(--border-2);border-radius:14px;padding:26px 16px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:var(--text-2)}
 .hw-drop.over{border-color:var(--accent);background:var(--accent-soft)}
 .hw-pics{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border-radius:14px;border:1.5px dashed transparent;padding:10px 10px 4px 2px}
@@ -1021,7 +1059,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <div class="sb-label">Werkzeuge</div>
       <button class="tool active" data-tool="chat"><svg class="i"><use href="#i-chat"/></svg>Chat</button>
       <button class="tool" data-tool="images"><svg class="i"><use href="#i-image"/></svg>Bilder</button>
-      <button class="tool" data-tool="clips"><svg class="i"><use href="#i-video"/></svg>Clips<span class="badge">Bald</span></button>
+      <button class="tool" data-tool="clips"><svg class="i"><use href="#i-video"/></svg>Clips</button>
       <button class="tool" data-tool="learn"><svg class="i"><use href="#i-book"/></svg>Lernstoff<span class="badge">Bald</span></button>
       <button class="tool" data-tool="board"><svg class="i"><use href="#i-board"/></svg>Tafel</button>
       <button class="tool" data-tool="voice"><svg class="i"><use href="#i-wave"/></svg>Sprachchat</button>
@@ -1146,6 +1184,16 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
         <button class="icon-btn" id="hwClose" aria-label="Handschrift schließen"><svg class="i"><use href="#i-x"/></svg></button>
       </div>
       <div class="hw-body" id="hwBody"></div>
+    </div>
+
+    <!-- Clips: Blob macht Erklärvideos -->
+    <div class="hw clip" id="clip" hidden>
+      <div class="hw-top">
+        <span class="hw-title"><svg class="i"><use href="#i-video"/></svg><span class="hw-tt">Clips</span></span>
+        <span class="hw-prog"></span>
+        <button class="icon-btn" id="clipClose" aria-label="Clips schließen"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="hw-body" id="clipBody"></div>
     </div>
 
     <!-- Tafel: eigener Bildschirm, schwarze unendliche Tafel – Blob schreibt und zeichnet live -->
@@ -1391,7 +1439,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.29.1',
+  version: '0.30.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -1987,8 +2035,10 @@ $('#history').addEventListener('keydown', (e) => {
 $('#searchInput').addEventListener('input', (e) => { state.query = e.target.value; renderHistory(); });
 
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
-  if (b.dataset.tool === 'handwriting') { HW.open(); return; }
+  if (b.dataset.tool === 'handwriting') { if (Clip.isOpen) Clip.close(); HW.open(); return; }
+  if (b.dataset.tool === 'clips') { Clip.open(); return; }
   if (HW.isOpen && !b.querySelector('.badge')) HW.close();
+  if (Clip.isOpen && !b.querySelector('.badge')) Clip.close();
   if (b.dataset.tool === 'chat') { newChat(); setImageMode(false); return; }
   if (b.dataset.tool === 'board') { Tafel.open(); return; }
   if (b.dataset.tool === 'images') { newChat(); setImageMode(true); return; }
@@ -2513,7 +2563,7 @@ function newChat() {
 }
 
 function openChat(id) {
-  try { if (HW.isOpen) HW.close(); } catch (_) {}
+  try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); } catch (_) {}
   if (state.activeId === id) { if (isMobile()) app.classList.remove('sb-open'); return; }
   if (state.generating) stopGeneration();
   state.activeId = id;
@@ -2531,6 +2581,7 @@ function send(text) {
   if (fromInput && attachments.some(a => !a.full)) { toast('Bild wird noch vorbereitet …', 'i-image'); return; }
   // Modus automatisch wechseln: „erklär das an der Tafel“ → Tafel, „mach ein Bild von …“ → Bilder, Frage im Bilder-Modus → Chat
   if (fromInput && text && !images.length && !state.voice && !(wantsAnnotate(text) && activeChat() && annotSource(activeChat()))) {
+    if (wantsClip(text)) { input.value = ''; autosize(); updateSendBtn(); Clip.open(text); return; }
     if (wantsBoard(text)) { input.value = ''; autosize(); updateSendBtn(); Tafel.open(text); return; }
     if (!state.imageMode && wantsImage(text)) { setImageMode(true); toast('Bilder-Modus an', 'i-image'); }
     else if (state.imageMode && wantsChat(text)) { setImageMode(false); toast('Zurück im Chat', 'i-chat'); }
@@ -3310,13 +3361,14 @@ const Speaker = (() => {
     return list.slice().sort((a, b) => score(b) - score(a))[0];
   }
   // Ein Satz in die Warteschlange
-  function say(text, { onStart, onEnd } = {}) {
+  function say(text, { onStart, onEnd, rate, pitch } = {}) {
     if (!ok || !text || !text.trim()) { if (onEnd && !queue) onEnd(); return; }
     const u = new SpeechSynthesisUtterance(text);
     const v = voice();
     if (v) u.voice = v;
     u.lang = v ? v.lang : 'de-DE';
-    u.rate = 1.04;
+    u.rate = rate || 1.04;
+    if (pitch) u.pitch = pitch;
     u.volume = 1;
     audioMode('playback');
     queue++;
@@ -7969,6 +8021,879 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
   }
   return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask, _draw: () => drawAll().then(render), _fields: (c) => detectFields(c), _check: () => checkResult() };
 })();
+
+/* ===================== Clips: kurze Erklärvideos =====================
+   Blob schreibt ein Drehbuch (Szenen mit Gesprochenem und Bildelementen), malt Bilder dazu, prüft alles selbst
+   und spielt den Clip im Canvas ab: Animationen, Stimme (Gerätestimme), Soundeffekte, Musik, Untertitel.
+   Alles kostenlos und ohne Tageslimit (Chat-Modelle + Bild-Modell von NVIDIA, Stimme vom Gerät, Töne selbst erzeugt). */
+const ClipSound = (() => {
+  let ac = null, master, sfxGain, musicGain, dest = null, mus = null;
+  function ctx() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = .9; master.connect(ac.destination);
+      sfxGain = ac.createGain(); sfxGain.gain.value = .55; sfxGain.connect(master);
+      musicGain = ac.createGain(); musicGain.gain.value = 0; musicGain.connect(master);
+    }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac;
+  }
+  function stream() { if (!ctx()) return null; if (!dest) { dest = ac.createMediaStreamDestination(); master.connect(dest); } return dest.stream; }
+  function tone(f, t, dur, type = 'sine', vol = .4, f2 = null, out = sfxGain, attack = .005) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .05);
+  }
+  let nbuf = null;
+  function noise(t, dur, vol, f0, f1, q = 1.2) {
+    if (!nbuf) { nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = nbuf; s.loop = true; bp.type = 'bandpass'; bp.Q.value = q;
+    bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .35); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(bp); bp.connect(g); g.connect(sfxGain); s.start(t); s.stop(t + dur + .05);
+  }
+  const FX = {
+    pop: (t, k = 0) => tone(520 * Math.pow(1.12, k), t, .13, 'sine', .45, 180),
+    whoosh: (t) => noise(t, .45, .35, 300, 2600, .8),
+    swoosh: (t) => noise(t, .3, .25, 2200, 500, 1.4),
+    ding: (t) => { tone(1320, t, 1.1, 'sine', .3); tone(2640, t, .6, 'sine', .08); tone(1980, t, .8, 'triangle', .05); },
+    tada: (t) => { [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .09, .55, 'triangle', .22)); },
+    richtig: (t) => { tone(784, t, .18, 'triangle', .28); tone(1175, t + .12, .4, 'triangle', .28); },
+    falsch: (t) => { tone(220, t, .35, 'sawtooth', .12, 160); tone(208, t + .18, .4, 'sawtooth', .1, 150); },
+    klick: (t) => noise(t, .05, .4, 2500, 1800, 3),
+    tick: (t) => tone(1800, t, .04, 'square', .07),
+    boing: (t) => { const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(140, t + .5); l.frequency.value = 14; lg.gain.value = 22; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.0001, t + .55); o.connect(g); g.connect(sfxGain); o.start(t); l.start(t); o.stop(t + .6); l.stop(t + .6); },
+    trommel: (t) => { for (let i = 0; i < 10; i++) noise(t + i * .06, .08, .25 + i * .02, 180, 120, 1); tone(110, t + .62, .5, 'sine', .5, 55); },
+    aufstieg: (t) => tone(300, t, .7, 'triangle', .18, 900),
+    glitzer: (t) => { for (let i = 0; i < 6; i++) tone(1800 + Math.random() * 1600, t + i * .05, .25, 'sine', .07); },
+    ugh: (t) => { tone(140, t, .35, 'sawtooth', .16, 90); noise(t, .3, .2, 400, 200, 2); },
+  };
+  function play(name, k = 0) {
+    if (!ctx() || !name || name === 'keiner' || name === 'kein') return;
+    const f = FX[name] || FX[String(name).toLowerCase()]; if (!f) return;
+    try { f(ac.currentTime + .01, k); } catch (_) {}
+  }
+  // Musik: kleine Akkordfolge mit weichem Teppich und leisem Arpeggio – je nach Stimmung
+  const STYLES = {
+    ruhig: { bpm: 76, root: 220, chords: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], arp: .045, pad: .05, wave: 'sine' },
+    froh: { bpm: 108, root: 261.6, chords: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], arp: .06, pad: .04, wave: 'triangle' },
+    spannend: { bpm: 96, root: 196, chords: [[0, 3, 7], [8, 12, 15], [3, 7, 10], [10, 14, 17]], arp: .05, pad: .05, wave: 'triangle', bass: true },
+    episch: { bpm: 84, root: 174.6, chords: [[0, 3, 7], [8, 12, 15], [5, 8, 12], [7, 11, 14]], arp: .04, pad: .06, wave: 'sawtooth', bass: true },
+    verspielt: { bpm: 120, root: 293.7, chords: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]], arp: .06, pad: .03, wave: 'square' },
+  };
+  function music(style) {
+    stopMusic();
+    const st = STYLES[style]; if (!st || !ctx()) return;
+    const beat = 60 / st.bpm, me = { st, next: ac.currentTime + .1, step: 0, timer: 0, lp: ac.createBiquadFilter() };
+    me.lp.type = 'lowpass'; me.lp.frequency.value = st.wave === 'sawtooth' || st.wave === 'square' ? 1400 : 3000; me.lp.connect(musicGain);
+    musicGain.gain.cancelScheduledValues(ac.currentTime); musicGain.gain.setTargetAtTime(1, ac.currentTime, .4);
+    const f = (semi) => st.root * Math.pow(2, semi / 12);
+    me.timer = setInterval(() => {
+      while (me.next < ac.currentTime + .6) {
+        const ch = st.chords[Math.floor(me.step / 8) % st.chords.length], t = me.next;
+        if (me.step % 8 === 0) for (const n of ch) tone(f(n), t, beat * 8.2, st.wave === 'square' ? 'triangle' : st.wave, st.pad, null, me.lp, .6);
+        if (st.bass && me.step % 2 === 0) tone(f(ch[0] - 12), t, beat * .9, 'sine', .09, null, me.lp, .01);
+        const a = [0, 1, 2, 1, 2, 0, 1, 2][me.step % 8];
+        if (me.step % 1 === 0) tone(f(ch[a] + 12), t, beat * .9, 'triangle', st.arp * (me.step % 2 ? .7 : 1), null, me.lp, .005);
+        me.next += beat / 2; me.step++;
+      }
+    }, 120);
+    mus = me;
+  }
+  function stopMusic() { if (mus) { clearInterval(mus.timer); try { mus.lp.disconnect(); } catch (_) {} mus = null; } if (ac) { musicGain.gain.cancelScheduledValues(ac.currentTime); musicGain.gain.setTargetAtTime(0, ac.currentTime, .1); } }
+  function duck(on) { if (ac && mus) musicGain.gain.setTargetAtTime(on ? .45 : 1, ac.currentTime, .25); }
+  return { ctx, play, music, stopMusic, duck, stream, styles: Object.keys(STYLES) };
+})();
+
+const Clip = (() => {
+  const root = $('#clip'), body = $('#clipBody');
+  const W = 1280, H = 720, WPS = 2.5;   // Wörter pro Sekunde beim Sprechen (Tempo 1)
+  const FONT = '"SF Pro Rounded","Nunito","Segoe UI",system-ui,-apple-system,sans-serif', EMO = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  const MATH = '"STIX Two Math","Cambria Math","Times New Roman",serif';
+  const THEMES = {
+    hell: { a: '#f7f3ea', b: '#e6f0ff', ink: '#1d2433', sub: '#5b6475', card: '#ffffff', line: 'rgba(29,36,51,.08)', accent: '#3b82f6' },
+    dunkel: { a: '#0f172a', b: '#1e2a44', ink: '#f1f5f9', sub: '#a5b1c6', card: 'rgba(255,255,255,.07)', line: 'rgba(255,255,255,.07)', accent: '#60a5fa' },
+    tafel: { a: '#20402f', b: '#163026', ink: '#f2f0e8', sub: '#c9d6c9', card: 'rgba(255,255,255,.07)', line: 'rgba(255,255,255,.05)', accent: '#f3d77a', chalk: true },
+    papier: { a: '#fbf8f0', b: '#f3ecdc', ink: '#2b2a28', sub: '#6d675c', card: '#fffdf7', line: 'rgba(80,120,200,.13)', accent: '#e4572e', ruled: true },
+    weltraum: { a: '#0b1026', b: '#1b1446', ink: '#eef2ff', sub: '#b4bce6', card: 'rgba(255,255,255,.08)', line: 'rgba(255,255,255,.05)', accent: '#a78bfa', stars: true },
+    natur: { a: '#eef8e8', b: '#d8f0e2', ink: '#1f3324', sub: '#4d6b55', card: '#ffffff', line: 'rgba(31,51,36,.07)', accent: '#22a06b' },
+    meer: { a: '#e3f4fb', b: '#c6e6f7', ink: '#123047', sub: '#3f6680', card: '#ffffff', line: 'rgba(18,48,71,.07)', accent: '#0e8fc7' },
+    hoehle: { a: '#4a3b2f', b: '#2c231c', ink: '#f6ead8', sub: '#d9c4a6', card: 'rgba(255,240,220,.08)', line: 'rgba(255,240,220,.05)', accent: '#ff9b3d', rough: true },
+    sonne: { a: '#fff6e0', b: '#ffe3c2', ink: '#3a2414', sub: '#7a5a3e', card: '#ffffff', line: 'rgba(58,36,20,.07)', accent: '#f97316' },
+  };
+  const TYPES = ['titel', 'text', 'merke', 'emoji', 'formel', 'liste', 'rechnung', 'vergleich', 'balken', 'zeitstrahl', 'ablauf', 'bild', 'frage'];
+  const STORE = 'blob-clips';
+  let isOpen = false, view = 'start', clips = [], cur = null, busy = false, ctrl = null, status = '', err = '', loaded = false;
+
+  /* ---------- Speichern (IndexedDB) ---------- */
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open(STORE, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  async function dbGet(k) { const d = await idb(); return new Promise((res) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); }
+  async function dbPut(k, v) { const d = await idb(); return new Promise((res) => { const tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); }); }
+  async function load() { if (loaded) return; loaded = true; try { clips = (await dbGet('list')) || []; } catch (_) { clips = []; } }
+  async function store() { clips = clips.slice(0, 12); try { await dbPut('list', clips); } catch (e) { console.warn('Clips speichern', e); } }
+
+  /* ---------- Drehbuch ---------- */
+  const CLIP_PROMPT = `Du bist Blob, ein Lernhelfer, und machst kurze Erklärvideos („Clips“) für Schüler. Die App macht daraus ein animiertes Video: Du lieferst das Drehbuch, die App animiert, spricht (Sprachausgabe), spielt Töne und Musik.
+Antworte NUR mit einem JSON-Objekt in einem \`\`\`json-Block, ohne Text davor oder danach.
+
+Aufbau:
+{
+  "titel": "kurzer Titel",
+  "thema": "hell | dunkel | tafel | papier | weltraum | natur | meer | hoehle | sonne",
+  "farbe": "#Akzentfarbe (optional)",
+  "musik": "ruhig | froh | spannend | episch | verspielt | keine",
+  "stimme": { "tempo": 1.0, "hoehe": 1.0 },
+  "szenen": [
+    { "sprich": "Was Blob in dieser Szene sagt.", "zeige": [ …Elemente… ], "hintergrund": "(optional, Thema nur für diese Szene)", "sound": "(optional, Ton zu Beginn der Szene)" }
+  ]
+}
+
+Elemente (1–4 pro Szene, sie erscheinen nacheinander, während Blob spricht):
+{"typ":"titel","text":"…"} – große Überschrift
+{"typ":"text","text":"…"} – kurzer Satz oder Stichwort auf dem Bild
+{"typ":"merke","text":"…"} – hervorgehobener Merksatz
+{"typ":"emoji","zeichen":"🌱☀️","text":"Beschriftung (optional)"} – große Emojis als Bild (1–4 Stück)
+{"typ":"formel","tex":"a^2 + b^2 = c^2"} – Formel (LaTeX)
+{"typ":"liste","punkte":["…","…"]} – Punkte erscheinen nacheinander (2–5, kurz)
+{"typ":"rechnung","aufgabe":"7 · 8","ergebnis":"56"} – Aufgabe, Ergebnis wird aufgedeckt
+{"typ":"vergleich","links":{"titel":"…","punkte":["…"]},"rechts":{"titel":"…","punkte":["…"]}}
+{"typ":"balken","titel":"(optional)","werte":[["Name",3],["Name",7]]} – Balkendiagramm (2–6 Werte)
+{"typ":"zeitstrahl","punkte":[["1492","Kolumbus"],["1789","Französische Revolution"]]} (2–6 Punkte)
+{"typ":"ablauf","schritte":["…","…","…"]} – Schritte mit Pfeilen (2–5, je 1–4 Wörter)
+{"typ":"bild","prompt":"English description of an illustration","text":"Beschriftung (optional)"} – die App malt ein Bild dazu
+{"typ":"frage","frage":"…","antwort":"…"} – Quizfrage, die Antwort wird nach einer kurzen Denkpause aufgedeckt
+Jedes Element kann "sound" haben: pop, whoosh, swoosh, ding, tada, richtig, falsch, klick, tick, boing, trommel, aufstieg, glitzer, ugh, keiner. Ohne Angabe wählt die App passend.
+
+So machst du einen guten Clip:
+- ERKLÄRART: Halte dich genau an das, was der Nutzer will – Stil, Zielgruppe, Ton, Rolle. Wünscht er z. B. „wie ein Höhlenmensch“, dann redet Blob die GANZE Zeit so (kurze, einfache Sätze, keine Artikel, „Ugh!“, z. B. „Du haben ein Stein. Noch ein Stein dazu. Jetzt zwei Stein! Das heißen Plus.“) – „wie für ein Kindergartenkind“, „wie ein Fußballkommentator“, „als Rap mit Reimen“, „wie ein Pirat“, „wie ein Professor“, „in Jugendsprache“, „als Märchen“, „wie ein Roboter“ usw. genauso konsequent. Auch die Bilder, Emojis, das Thema (z. B. hoehle), die Musik und die Stimme passen zum Stil. Ohne Wunsch: freundlich, locker und klar für Schüler.
+- Egal welcher Stil: Der Inhalt stimmt fachlich, und man lernt wirklich etwas. Aufbau: Einstieg (Frage oder Alltagsbeispiel) → Schritt für Schritt erklären → mindestens ein konkretes Beispiel → kurze Zusammenfassung oder Merksatz. Eine Quizfrage am Ende ist oft gut.
+- LÄNGE: Sagt der Nutzer eine Länge (Sekunden, Minuten, „kurz“, „ausführlich“), halte sie ein: Blob spricht etwa 2,5 Wörter pro Sekunde (bei Tempo 1), also z. B. 30 Sekunden ≈ 75 Wörter, 1 Minute ≈ 150 Wörter, 3 Minuten ≈ 450 Wörter (zusammengezählt über alle "sprich"). Ohne Angabe: etwa 60–90 Sekunden. „kurz“: 30–45 Sekunden.
+- Pro Szene 1–3 Sätze (höchstens etwa 40 Wörter), damit sich das Bild oft ändert. Etwa eine Szene alle 6–12 Sekunden.
+- "sprich" ist zum Vorlesen: keine Formeln, kein LaTeX, keine Sonderzeichen, keine Emojis, keine Klammern mit Zusatzinfos. Schreib „a hoch zwei“, „durch“, „Prozent“ aus.
+- Auf dem Bild steht NICHT das Gesprochene, sondern Stichworte, Zahlen, Formeln und Bilder, die es zeigen. Nicht zu voll: lieber wenig, groß und klar. Wechsle die Elementarten ab.
+- "bild": nur, wo ein Bild wirklich hilft, höchstens 3 im ganzen Clip. Prompt auf Englisch, beschreibe genau, was zu sehen ist, und den Stil (z. B. "friendly flat illustration, soft colors, educational"), OHNE Schrift im Bild.
+- stimme: tempo 0.8–1.2, hoehe 0.6–1.5 (z. B. Höhlenmensch: tempo 0.9, hoehe 0.7; Kindergarten: tempo 0.9, hoehe 1.2; Roboter: tempo 0.95, hoehe 0.8; Sportkommentator: tempo 1.15).
+- Fachbegriffe richtig schreiben, Rechnungen und Fakten stimmen.`;
+
+  const CHECK_PROMPT = `Du bist Blob und prüfst deinen eigenen Erklär-Clip, bevor der Nutzer ihn sieht. Du bekommst: den Wunsch des Nutzers, das Drehbuch (JSON), die geschätzte Länge und ein Bild mit dem Endbild jeder Szene (nummeriert, in Reihenfolge).
+Prüfe genau:
+1. Erklärart: Hält sich JEDE Szene an den gewünschten Stil, die Zielgruppe und den Ton? (Wurde nichts gewünscht: freundlich und klar für Schüler.)
+2. Länge: Passt die geschätzte Länge zum Wunsch (±20 %)? Ohne Wunsch: etwa 60–90 Sekunden.
+3. Inhalt: Ist alles fachlich richtig? Lernt man wirklich etwas (Einstieg, Schritt für Schritt, Beispiel, Zusammenfassung)?
+4. Bilder: Passt jedes Szenenbild zu dem, was gesagt wird? Ist es gut lesbar, nicht überladen, nichts abgeschnitten oder überlappend? Enthält ein gemaltes Bild falsche oder unleserliche Schrift oder passt es nicht?
+5. "sprich" ist zum Vorlesen geeignet (keine Formeln, Zeichen, Emojis).
+So antwortest du:
+- Zuerst kurz je Punkt eine Zeile: passt / passt nicht (warum).
+- Passt alles: letzte Zeile nur „OK“.
+- Sonst: am Ende das KOMPLETTE verbesserte Drehbuch als \`\`\`json-Block (gleiches Format). Lass "prompt" bei Bildern, die passen, wörtlich gleich; ändere oder entferne nur Bilder, die nicht passen.
+Ändere nichts, was schon gut ist.`;
+
+  const words = (s) => (String(s || '').match(/[\wÄÖÜäöüß]+/g) || []).length;
+  const str = (v, n = 300) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  function parseJSON(text) {
+    const t = stripThink(text);
+    const m = t.match(/```(?:json)?\s*([\s\S]*?)```/i), raw = m ? m[1] : t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1);
+    try { return JSON.parse(raw); } catch (_) {}
+    try { return JSON.parse(raw.replace(/,\s*([}\]])/g, '$1').replace(/[“”„]/g, '"')); } catch (_) { return null; }
+  }
+  function norm(j) {
+    if (!j || !Array.isArray(j.szenen)) return null;
+    const pick = (v, list, d) => list.includes(String(v || '').toLowerCase().replace('ö', 'oe')) ? String(v).toLowerCase().replace('ö', 'oe') : d;
+    const out = {
+      titel: str(j.titel, 80) || 'Clip', thema: pick(j.thema, Object.keys(THEMES), 'hell'),
+      farbe: /^#[0-9a-f]{6}$/i.test(j.farbe || '') ? j.farbe : '', musik: pick(j.musik, [...ClipSound.styles, 'keine'], 'ruhig'),
+      stimme: { tempo: Math.min(1.3, Math.max(.7, +((j.stimme || {}).tempo) || 1)), hoehe: Math.min(1.6, Math.max(.5, +((j.stimme || {}).hoehe ?? (j.stimme || {}).tonhoehe) || 1)) },
+      szenen: [],
+    };
+    for (const sc of j.szenen.slice(0, 40)) {
+      if (!sc || typeof sc !== 'object') continue;
+      const els = (Array.isArray(sc.zeige) ? sc.zeige : []).filter(e => e && TYPES.includes(String(e.typ || '').toLowerCase())).slice(0, 5).map(e => {
+        const t = String(e.typ).toLowerCase(), o = { typ: t };
+        if (e.sound) o.sound = str(e.sound, 20).toLowerCase();
+        if (t === 'titel' || t === 'text' || t === 'merke') o.text = str(e.text, 160);
+        if (t === 'emoji') { o.zeichen = str(e.zeichen || e.emoji, 24); o.text = str(e.text, 60); }
+        if (t === 'formel') o.tex = str(e.tex || e.text, 120);
+        if (t === 'liste') o.punkte = (Array.isArray(e.punkte) ? e.punkte : []).slice(0, 6).map(p => str(p, 80)).filter(Boolean);
+        if (t === 'rechnung') { o.aufgabe = str(e.aufgabe, 60); o.ergebnis = str(e.ergebnis, 40); }
+        if (t === 'vergleich') for (const k of ['links', 'rechts']) { const c = e[k] || {}; o[k] = { titel: str(c.titel, 40), punkte: (Array.isArray(c.punkte) ? c.punkte : []).slice(0, 4).map(p => str(p, 60)) }; }
+        if (t === 'balken') { o.titel = str(e.titel, 60); o.werte = (Array.isArray(e.werte) ? e.werte : []).slice(0, 7).map(v => Array.isArray(v) ? [str(v[0], 24), +v[1] || 0] : [str(v.name || v.label, 24), +v.wert || +v.value || 0]); }
+        if (t === 'zeitstrahl') o.punkte = (Array.isArray(e.punkte) ? e.punkte : []).slice(0, 7).map(v => Array.isArray(v) ? [str(v[0], 14), str(v[1], 40)] : [str(v.zeit || v.jahr, 14), str(v.text, 40)]);
+        if (t === 'ablauf') o.schritte = (Array.isArray(e.schritte) ? e.schritte : []).slice(0, 6).map(p => str(p, 40)).filter(Boolean);
+        if (t === 'bild') { o.prompt = str(e.prompt, 400); o.text = str(e.text, 60); }
+        if (t === 'frage') { o.frage = str(e.frage, 140); o.antwort = str(e.antwort, 100); }
+        return o;
+      }).filter(o => !((o.typ === 'liste' && !o.punkte.length) || (o.typ === 'ablauf' && !o.schritte.length) || (o.typ === 'balken' && !o.werte.length) || (o.typ === 'zeitstrahl' && !o.punkte.length) || (o.typ === 'bild' && !o.prompt)));
+      const sp = str(sc.sprich, 900);
+      if (!sp && !els.length) continue;
+      out.szenen.push({ sprich: sp, zeige: els, hintergrund: THEMES[String(sc.hintergrund || '').toLowerCase()] ? String(sc.hintergrund).toLowerCase() : '', sound: str(sc.sound, 20).toLowerCase() });
+    }
+    // höchstens 4 gemalte Bilder
+    let nb = 0;
+    for (const sc of out.szenen) sc.zeige = sc.zeige.map(e => e.typ === 'bild' && ++nb > 4 ? { typ: 'text', text: e.text || '' } : e).filter(e => e.typ !== 'text' || e.text);
+    return out.szenen.length ? out : null;
+  }
+
+  /* ---------- Zeitplan ---------- */
+  const easeOut = (p) => 1 - Math.pow(1 - p, 3), back = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+  const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  function timeline(sc, rate) {
+    let t = 0;
+    for (const s of sc.szenen) {
+      const speak = Math.max(1.6, words(s.sprich) / (WPS * rate) + .3);
+      const n = s.zeige.length, items = [];
+      s.zeige.forEach((e, i) => {
+        const at = n <= 1 ? .25 : .25 + (speak * .78) * (i / (n - 1 || 1));
+        e.at = at;
+        e.sub = e.typ === 'liste' ? e.punkte.map((_, k) => at + k * Math.min(1.4, speak * .6 / Math.max(1, e.punkte.length))) : e.typ === 'ablauf' ? e.schritte.map((_, k) => at + k * Math.min(1.2, speak * .6 / Math.max(1, e.schritte.length))) : null;
+        if (e.typ === 'frage') e.reveal = Math.max(at + 3.2, speak * .82);
+        if (e.typ === 'rechnung') e.reveal = Math.max(at + 1.6, speak * .7);
+        items.push(e.reveal || (e.sub ? e.sub[e.sub.length - 1] : at));
+      });
+      s.speak = speak;
+      s.dur = Math.max(speak + .7, Math.max(0, ...items) + 1.6);
+      s.t0 = t; t += s.dur;
+    }
+    sc.total = t;
+    return t;
+  }
+
+  /* ---------- Zeichnen ---------- */
+  const img = {};   // geladene Bilder (Prompt → Image)
+  function wrap(g, text, maxW) {
+    const out = []; let line = '';
+    for (const w of String(text).split(/\s+/)) {
+      const t = line ? line + ' ' + w : w;
+      if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+    }
+    if (line) out.push(line);
+    return out;
+  }
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function theme(sc, s) { const t = Object.assign({}, THEMES[s.hintergrund || sc.thema] || THEMES.hell); if (sc.farbe && !s.hintergrund) t.accent = sc.farbe; return t; }
+  function background(g, th, time) {
+    const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, th.a); gr.addColorStop(1, th.b);
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    if (th.ruled) { g.strokeStyle = th.line; g.lineWidth = 2; for (let y = 90; y < H; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } g.strokeStyle = 'rgba(228,87,46,.25)'; g.beginPath(); g.moveTo(70, 0); g.lineTo(70, H); g.stroke(); }
+    else if (th.stars) { for (let i = 0; i < 90; i++) { const x = (i * 197.3) % W, y = (i * 83.7 + i * i * 3.1) % H, tw = .4 + .6 * Math.abs(Math.sin(time * 1.3 + i)); g.fillStyle = 'rgba(255,255,255,' + (.25 + .5 * tw) + ')'; g.fillRect(x, y, i % 7 ? 2 : 3, i % 7 ? 2 : 3); } }
+    else if (th.rough) { for (let i = 0; i < 26; i++) { const x = (i * 263.1) % W, y = (i * 151.7) % H; g.fillStyle = 'rgba(0,0,0,.09)'; g.beginPath(); g.ellipse(x, y, 60 + (i % 5) * 30, 30 + (i % 3) * 18, i, 0, 7); g.fill(); } }
+    else { g.fillStyle = th.line; for (let x = 40; x < W; x += 40) for (let y = 40; y < H; y += 40) g.fillRect(x, y, 2, 2); }
+    // sanfte Kreise im Hintergrund
+    g.save(); g.globalAlpha = th.chalk || th.stars ? .07 : .1; g.fillStyle = th.accent;
+    g.beginPath(); g.arc(W * .92 + Math.sin(time * .3) * 20, H * .12, 160, 0, 7); g.fill();
+    g.beginPath(); g.arc(W * .05, H * .9 + Math.cos(time * .25) * 16, 120, 0, 7); g.fill(); g.restore();
+  }
+  // Größe eines Elements bei Breite w (und Skalierung k)
+  function measure(g, e, w, k) {
+    const f = (px, wt = 600, fam = FONT) => { g.font = wt + ' ' + Math.round(px * k) + 'px ' + fam; return px * k; };
+    switch (e.typ) {
+      case 'titel': { const z = f(62, 800); return wrap(g, e.text, w).length * z * 1.18 + 18 * k; }
+      case 'text': { const z = f(38, 600); return wrap(g, e.text, w).length * z * 1.3; }
+      case 'merke': { const z = f(34, 650); return wrap(g, e.text, w - 70 * k).length * z * 1.32 + 74 * k; }
+      case 'emoji': return 150 * k + (e.text ? 50 * k : 0);
+      case 'formel': return 92 * k;
+      case 'liste': { const z = f(34, 600); return e.punkte.reduce((a, p) => a + wrap(g, p, w - 60 * k).length * z * 1.28 + 14 * k, 0); }
+      case 'rechnung': return 130 * k;
+      case 'vergleich': { const z = f(28, 600); const hh = (c) => 64 * k + c.punkte.reduce((a, p) => a + wrap(g, p, w / 2 - 70 * k).length * z * 1.3 + 8 * k, 0); return Math.max(hh(e.links), hh(e.rechts)) + 20 * k; }
+      case 'balken': return 300 * k;
+      case 'zeitstrahl': return 210 * k;
+      case 'ablauf': return 160 * k;
+      case 'bild': return Math.min(w * 9 / 16, 380 * k) + (e.text ? 46 * k : 0);
+      case 'frage': { const z = f(36, 700); return wrap(g, e.frage, w - 80 * k).length * z * 1.3 + 130 * k; }
+    }
+    return 60 * k;
+  }
+  function layout(g, s) {
+    if (s._lay instanceof Map) return s._lay;
+    const X0 = 80, X1 = W - 80, Y0 = 56, Y1 = H - 150;
+    const pics = s.zeige.filter(e => e.typ === 'bild'), rest = s.zeige.filter(e => e.typ !== 'bild');
+    const lay = new Map();
+    const stack = (list, x, w, y0, y1) => {
+      let k = 1, hs = [];
+      for (let it = 0; it < 12; it++) { hs = list.map(e => measure(g, e, w, k)); const tot = hs.reduce((a, b) => a + b, 0) + (list.length - 1) * 30 * k; if (tot <= y1 - y0 || k < .45) break; k *= .9; }
+      const tot = hs.reduce((a, b) => a + b, 0) + (list.length - 1) * 30 * k;
+      let y = y0 + Math.max(0, (y1 - y0 - tot) / 2);
+      list.forEach((e, i) => { lay.set(e, { x, y, w, h: hs[i], k }); y += hs[i] + 30 * k; });
+    };
+    if (pics.length && rest.length) {
+      const title = rest[0].typ === 'titel' ? rest[0] : null, others = title ? rest.slice(1) : rest;
+      let top = Y0;
+      if (title) { stack([title], X0, X1 - X0, Y0, Y0 + 90); top = Y0 + 110; }
+      const pw = (X1 - X0) * .5;
+      stack(pics.slice(0, 1), X0, pw, top, Y1);
+      if (pics[1]) lay.set(pics[1], lay.get(pics[0]));
+      if (others.length) stack(others, X0 + pw + 40, X1 - X0 - pw - 40, top, Y1);
+    } else stack(s.zeige, X0 + (pics.length ? 120 : 0), X1 - X0 - (pics.length ? 240 : 0), Y0, Y1);
+    Object.defineProperty(s, '_lay', { value: lay, writable: true, configurable: true, enumerable: false });
+    return lay;
+  }
+  function sayText(g, text, x, y, w, px, wt, color, align = 'left', fam = FONT) {
+    g.font = wt + ' ' + Math.round(px) + 'px ' + fam; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic';
+    const lines = wrap(g, text, w); let yy = y;
+    for (const l of lines) { yy += px; g.fillText(l, align === 'center' ? x + w / 2 : x, yy); yy += px * .28; }
+    return yy - y;
+  }
+  function drawEl(g, e, b, lt, th, sceneTime) {
+    const p = cl((lt - e.at) / .55); if (p <= 0) return;
+    const { x, y, w, h, k } = b;
+    g.save();
+    const fade = easeOut(p);
+    g.globalAlpha = fade;
+    switch (e.typ) {
+      case 'titel': {
+        g.translate(0, (1 - fade) * 30);
+        const hh = sayText(g, e.text, x, y, w, 62 * k, 800, th.ink, 'center');
+        g.font = '800 ' + Math.round(62 * k) + 'px ' + FONT; const tw = Math.min(w, Math.max(...wrap(g, e.text, w).map(l => g.measureText(l).width)));
+        const uw = tw * easeOut(cl((lt - e.at - .25) / .6));
+        g.strokeStyle = th.accent; g.lineWidth = 8 * k; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + w / 2 - uw / 2, y + hh + 6 * k); g.lineTo(x + w / 2 + uw / 2, y + hh + 6 * k); g.stroke();
+        break;
+      }
+      case 'text': g.translate((1 - fade) * -24, 0); sayText(g, e.text, x, y, w, 38 * k, 600, th.ink, 'center'); break;
+      case 'merke': {
+        g.translate(0, (1 - fade) * 20);
+        g.fillStyle = th.card; rr(g, x, y, w, h, 22 * k); g.fill();
+        g.fillStyle = th.accent; rr(g, x, y, 14 * k, h, 7 * k); g.fill();
+        g.font = '800 ' + Math.round(24 * k) + 'px ' + FONT; g.fillStyle = th.accent; g.textAlign = 'left'; g.fillText('💡 MERKE', x + 38 * k, y + 40 * k);
+        sayText(g, e.text, x + 38 * k, y + 50 * k, w - 70 * k, 34 * k, 650, th.ink);
+        break;
+      }
+      case 'emoji': {
+        const list = [...(e.zeichen || '⭐')].filter(c => c.trim() && !/[‍️]/.test(c)), seg = (() => { try { return [...new Intl.Segmenter('de', { granularity: 'grapheme' }).segment(e.zeichen)].map(x => x.segment).filter(c => c.trim()); } catch (_) { return list; } })().slice(0, 5);
+        const n = seg.length || 1, size = Math.min(140 * k, w / n * .8);
+        seg.forEach((c, i) => {
+          const pi = cl((lt - e.at - i * .18) / .5); if (pi <= 0) return;
+          const sc = back(pi), cx = x + w / 2 + (i - (n - 1) / 2) * size * 1.15, cy = y + 75 * k + Math.sin(sceneTime * 2 + i) * 5 * k;
+          g.save(); g.translate(cx, cy); g.scale(sc, sc); g.globalAlpha = Math.min(1, pi * 2);
+          g.font = Math.round(size) + 'px ' + EMO; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c, 0, 0); g.restore();
+        });
+        if (e.text) sayText(g, e.text, x, y + 150 * k, w, 32 * k, 700, th.sub, 'center');
+        break;
+      }
+      case 'formel': {
+        const t = texPlain(e.tex);
+        g.font = 'italic 600 ' + Math.round(58 * k) + 'px ' + MATH; const tw = g.measureText(t).width;
+        const z = Math.min(1, w / (tw + 40)); g.font = 'italic 600 ' + Math.round(58 * k * z) + 'px ' + MATH;
+        const fw = g.measureText(t).width, x0 = x + (w - fw) / 2;
+        g.fillStyle = th.card; rr(g, x0 - 30 * k, y, fw + 60 * k, h - 6 * k, 18 * k); g.fill();
+        g.save(); g.beginPath(); g.rect(x0 - 30 * k, y, (fw + 60 * k) * easeOut(cl((lt - e.at) / 1.1)), h); g.clip();
+        g.fillStyle = th.ink; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, x0, y + (h - 6 * k) / 2 + 2); g.restore();
+        break;
+      }
+      case 'liste': {
+        let yy = y; g.globalAlpha = 1;
+        e.punkte.forEach((pt, i) => {
+          const pi = cl((lt - e.sub[i]) / .45);
+          g.font = '600 ' + Math.round(34 * k) + 'px ' + FONT; const lines = wrap(g, pt, w - 60 * k), hh = lines.length * 34 * k * 1.28;
+          if (pi > 0) {
+            g.save(); g.globalAlpha = easeOut(pi); g.translate((1 - easeOut(pi)) * 30, 0);
+            g.fillStyle = th.accent; g.beginPath(); g.arc(x + 16 * k, yy + 22 * k, 12 * k * back(pi), 0, 7); g.fill();
+            g.fillStyle = '#fff'; g.font = '800 ' + Math.round(15 * k) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('✓', x + 16 * k, yy + 23 * k);
+            sayText(g, pt, x + 46 * k, yy - 6 * k, w - 60 * k, 34 * k, 600, th.ink);
+            g.restore();
+          }
+          yy += hh + 14 * k;
+        });
+        break;
+      }
+      case 'rechnung': {
+        const r = cl((lt - e.reveal) / .5);
+        g.font = '800 ' + Math.round(86 * k) + 'px ' + FONT; g.textBaseline = 'middle'; g.textAlign = 'left';
+        const a = e.aufgabe + ' = ', aw = g.measureText(a).width, ew = Math.max(g.measureText(e.ergebnis).width, g.measureText('?').width);
+        const x0 = x + (w - aw - ew) / 2, cy = y + h / 2;
+        g.fillStyle = th.ink; g.fillText(a, x0, cy);
+        if (r <= 0) { g.fillStyle = th.sub; g.globalAlpha = .5 + .5 * Math.abs(Math.sin(sceneTime * 3)); g.fillText('?', x0 + aw, cy); }
+        else { g.save(); g.translate(x0 + aw + ew / 2, cy); g.scale(back(r), back(r)); g.fillStyle = th.accent; g.textAlign = 'center'; g.fillText(e.ergebnis, 0, 0); g.restore(); }
+        break;
+      }
+      case 'vergleich': {
+        const cw = (w - 30 * k) / 2;
+        [['links', 0], ['rechts', 1]].forEach(([key, i]) => {
+          const pi = cl((lt - e.at - i * .5) / .5); if (pi <= 0) return;
+          const c = e[key], cx = x + i * (cw + 30 * k);
+          g.save(); g.globalAlpha = easeOut(pi); g.translate(0, (1 - easeOut(pi)) * 24);
+          g.fillStyle = th.card; rr(g, cx, y, cw, h - 20 * k, 20 * k); g.fill();
+          g.fillStyle = i ? th.accent : th.ink; g.globalAlpha *= .9; rr(g, cx, y, cw, 52 * k, 20 * k); g.fill(); g.globalAlpha = easeOut(pi);
+          sayText(g, c.titel, cx, y + 4 * k, cw, 28 * k, 800, i ? '#fff' : th.a, 'center');
+          let yy = y + 64 * k;
+          for (const pt of c.punkte) yy += sayText(g, '• ' + pt, cx + 22 * k, yy, cw - 44 * k, 28 * k, 600, th.ink) + 8 * k;
+          g.restore();
+        });
+        break;
+      }
+      case 'balken': {
+        const vals = e.werte, max = Math.max(1, ...vals.map(v => Math.abs(v[1])));
+        let top = y;
+        if (e.titel) { sayText(g, e.titel, x, y - 6 * k, w, 28 * k, 700, th.sub, 'center'); top += 40 * k; }
+        const base = y + h - 44 * k, bh = base - top - 30 * k, n = vals.length, bw = Math.min(110 * k, w / n * .6), gap = (w - bw * n) / (n + 1);
+        g.strokeStyle = th.sub; g.lineWidth = 2; g.beginPath(); g.moveTo(x, base); g.lineTo(x + w, base); g.stroke();
+        vals.forEach((v, i) => {
+          const pi = easeOut(cl((lt - e.at - i * .2) / .8)), hh = bh * Math.abs(v[1]) / max * pi, bx = x + gap + i * (bw + gap);
+          const gr = g.createLinearGradient(0, base - hh, 0, base); gr.addColorStop(0, th.accent); gr.addColorStop(1, th.accent + 'aa');
+          g.fillStyle = gr; rr(g, bx, base - hh, bw, Math.max(1, hh), 10 * k); g.fill();
+          g.fillStyle = th.ink; g.font = '800 ' + Math.round(26 * k) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+          if (pi > .3) g.fillText(String(Math.round(v[1] * pi * 10) / 10).replace('.', ','), bx + bw / 2, base - hh - 10 * k);
+          g.fillStyle = th.sub; g.font = '600 ' + Math.round(22 * k) + 'px ' + FONT; g.fillText(v[0], bx + bw / 2, base + 30 * k);
+        });
+        break;
+      }
+      case 'zeitstrahl': {
+        const n = e.punkte.length, ly = y + h * .45, prog = easeOut(cl((lt - e.at) / 1.4));
+        g.strokeStyle = th.sub; g.lineWidth = 5 * k; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, ly); g.lineTo(x + w * prog, ly); g.stroke();
+        e.punkte.forEach((pt, i) => {
+          const px = x + w * (n === 1 ? .5 : .06 + .88 * i / (n - 1)), pi = cl((lt - e.at - .3 - i * .35) / .4); if (pi <= 0) return;
+          g.save(); g.globalAlpha = easeOut(pi);
+          g.fillStyle = th.accent; g.beginPath(); g.arc(px, ly, 13 * k * back(pi), 0, 7); g.fill();
+          const up = i % 2 === 0, colW = Math.min(220 * k, w / n * 1.1);
+          sayText(g, pt[0], px - colW / 2, up ? ly - 78 * k : ly + 14 * k, colW, 28 * k, 800, th.accent, 'center');
+          sayText(g, pt[1], px - colW / 2, up ? ly - 46 * k : ly + 46 * k, colW, 22 * k, 600, th.ink, 'center');
+          g.restore();
+        });
+        break;
+      }
+      case 'ablauf': {
+        const n = e.schritte.length, aw = 40 * k, bw = (w - aw * (n - 1)) / n, bh = h - 20 * k;
+        g.globalAlpha = 1;
+        e.schritte.forEach((st, i) => {
+          const pi = cl((lt - e.sub[i]) / .45); if (pi <= 0) return;
+          const bx = x + i * (bw + aw);
+          g.save(); g.globalAlpha = easeOut(pi); g.translate(bx + bw / 2, y + bh / 2); g.scale(.85 + .15 * back(pi), .85 + .15 * back(pi)); g.translate(-(bx + bw / 2), -(y + bh / 2));
+          g.fillStyle = th.card; rr(g, bx, y, bw, bh, 18 * k); g.fill();
+          g.strokeStyle = th.accent; g.lineWidth = 3 * k; rr(g, bx, y, bw, bh, 18 * k); g.stroke();
+          g.fillStyle = th.accent; g.font = '800 ' + Math.round(22 * k) + 'px ' + FONT; g.textAlign = 'center'; g.fillText(String(i + 1), bx + bw / 2, y + 30 * k);
+          g.font = '700 ' + Math.round(25 * k) + 'px ' + FONT; const lines = wrap(g, st, bw - 20 * k), lh = 25 * k * 1.2;
+          lines.slice(0, 3).forEach((l, j) => { g.fillStyle = th.ink; g.fillText(l, bx + bw / 2, y + 40 * k + (bh - 40 * k - lines.length * lh) / 2 + (j + .8) * lh); });
+          if (i < n - 1) { g.strokeStyle = th.sub; g.lineWidth = 4 * k; const ax = bx + bw + 6 * k, ay = y + bh / 2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + aw - 12 * k, ay); g.moveTo(ax + aw - 22 * k, ay - 9 * k); g.lineTo(ax + aw - 12 * k, ay); g.lineTo(ax + aw - 22 * k, ay + 9 * k); g.stroke(); }
+          g.restore();
+        });
+        break;
+      }
+      case 'bild': {
+        const im = img[e.prompt], ih = h - (e.text ? 46 * k : 0), iw = Math.min(w, ih * 16 / 9), ix = x + (w - iw) / 2;
+        g.translate(0, (1 - fade) * 20);
+        g.save(); rr(g, ix, y, iw, ih, 22 * k); g.clip();
+        if (im) { const z = 1.04 + .06 * cl(sceneTime / 10), sw = im.naturalWidth / z, sh = im.naturalHeight / z; g.drawImage(im, (im.naturalWidth - sw) * (.5 + .3 * Math.sin(sceneTime * .15)), (im.naturalHeight - sh) / 2, sw, sh, ix, y, iw, ih); }
+        else { g.fillStyle = th.card; g.fillRect(ix, y, iw, ih); g.font = Math.round(90 * k) + 'px ' + EMO; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🖼️', ix + iw / 2, y + ih / 2); }
+        g.restore();
+        if (e.text) sayText(g, e.text, x, y + ih + 6 * k, w, 28 * k, 700, th.sub, 'center');
+        break;
+      }
+      case 'frage': {
+        const r = cl((lt - e.reveal) / .5);
+        g.translate(0, (1 - fade) * 20);
+        g.fillStyle = th.card; rr(g, x, y, w, h - 10 * k, 24 * k); g.fill();
+        g.font = '800 ' + Math.round(24 * k) + 'px ' + FONT; g.fillStyle = th.accent; g.textAlign = 'left'; g.fillText('❓ QUIZ', x + 34 * k, y + 42 * k);
+        const qh = sayText(g, e.frage, x + 34 * k, y + 52 * k, w - 80 * k, 36 * k, 700, th.ink);
+        const ay = y + 70 * k + qh;
+        if (r <= 0) {
+          const left = Math.max(0, Math.ceil(e.reveal - lt));
+          g.font = '700 ' + Math.round(30 * k) + 'px ' + FONT; g.fillStyle = th.sub; g.fillText('Denk kurz nach … ' + (left > 0 && left < 6 ? left : ''), x + 34 * k, ay + 10 * k);
+        } else { g.save(); g.globalAlpha = easeOut(r); g.font = '800 ' + Math.round(34 * k) + 'px ' + FONT; g.fillStyle = th.accent; g.fillText('✓ ' + e.antwort, x + 34 * k, ay + 12 * k); g.restore(); }
+        break;
+      }
+    }
+    g.restore();
+  }
+  // Blob unten rechts: blinzelt, schwebt, bewegt beim Sprechen den Mund
+  function drawBlob(g, time, talking, th) {
+    const x = W - 92, y = H - 104 + Math.sin(time * 2) * 4, s = 1;
+    g.save(); g.translate(x, y); g.scale(s, s);
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0, 62, 46, 9, 0, 0, 7); g.fill();
+    const gr = g.createLinearGradient(0, -60, 0, 60); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#dfe3ea');
+    g.fillStyle = gr; g.beginPath();
+    g.moveTo(-50, 40); g.bezierCurveTo(-58, -10, -40, -58, 0, -58); g.bezierCurveTo(40, -58, 58, -10, 50, 40); g.bezierCurveTo(46, 58, 20, 60, 0, 58); g.bezierCurveTo(-20, 60, -46, 58, -50, 40); g.fill();
+    const blink = (time % 3.7) < .12;
+    g.fillStyle = '#1b1f2a';
+    if (blink) { g.fillRect(-22, -8, 13, 3); g.fillRect(9, -8, 13, 3); } else { g.beginPath(); g.arc(-15, -7, 6.5, 0, 7); g.arc(16, -7, 6.5, 0, 7); g.fill(); }
+    if (talking) { const o = 4 + Math.abs(Math.sin(time * 15)) * 8 + Math.abs(Math.sin(time * 7.3)) * 3; g.beginPath(); g.ellipse(0, 14, 9, o / 2 + 1, 0, 0, 7); g.fill(); }
+    else { g.strokeStyle = '#1b1f2a'; g.lineWidth = 3.5; g.lineCap = 'round'; g.beginPath(); g.arc(0, 8, 9, .25 * Math.PI, .75 * Math.PI); g.stroke(); }
+    g.restore();
+  }
+  function subtitle(g, s, lt) {
+    const parts = s.sprich.match(/[^.!?]+[.!?]*\s*/g) || [s.sprich];
+    const total = s.sprich.length || 1; let acc = 0, cur = parts[0];
+    for (const p of parts) { if (acc / total * s.speak <= lt) cur = p; acc += p.length; }
+    if (!cur || lt > s.speak + .3) return;
+    g.font = '600 30px ' + FONT;
+    const lines = wrap(g, cur.trim(), 900).slice(-2), lh = 38, bh = lines.length * lh + 20, bw = Math.min(960, Math.max(...lines.map(l => g.measureText(l).width)) + 44);
+    const bx = (W - 170 - bw) / 2 + 20, by = H - bh - 22;
+    g.fillStyle = 'rgba(10,12,18,.72)'; rr(g, bx, by, bw, bh, 14); g.fill();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    lines.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 10 + (i + 1) * lh - 10));
+  }
+  // Ein Bild des Clips zur Zeit t
+  function frame(g, sc, t, { subs = true, talking = null, time = t } = {}) {
+    const i = Math.max(0, sc.szenen.findIndex(s => t < s.t0 + s.dur)), s = sc.szenen[i < 0 ? sc.szenen.length - 1 : i] || sc.szenen[sc.szenen.length - 1];
+    const lt = t - s.t0, th = theme(sc, s);
+    background(g, th, time);
+    const lay = layout(g, s);
+    const fin = cl((s.dur - lt) / .35), fadeIn = cl(lt / .3);
+    g.save(); g.globalAlpha = Math.min(fin, fadeIn);
+    for (const e of s.zeige) { const b = lay.get(e); if (b) drawEl(g, e, b, lt, th, lt); }
+    g.restore();
+    drawBlob(g, time, talking == null ? lt < s.speak - .2 : talking, th);
+    if (subs) subtitle(g, s, lt);
+    return { i, s, lt };
+  }
+
+  /* ---------- Bilder malen (über den Bild-Auftrag des Servers) ---------- */
+  async function paint(prompt, signal) {
+    const payload = JSON.stringify({ prompt: prompt + ', clean educational illustration for a learning video, no text, no letters, no words', aspect: '16:9', mode: 'new', quality: 'normal' });
+    let res = null, job = null;
+    try {
+      const r0 = await fetch(serverBase() + '/image/job', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: payload });
+      if (r0.ok) { const j0 = await r0.json(); job = j0 && j0.id; }
+    } catch (e) { if (e.name === 'AbortError') throw e; }
+    try {
+      res = job ? await waitForJob(job, signal) : await fetch(serverBase() + '/image', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: payload });
+      const j = await res.json().catch(() => null);
+      if (!res.ok || !j) return null;
+      const im = await dataUrlToImage(pickImage(j));
+      return encode(im, 1280, 600000, .85).url;
+    } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Clip-Bild', e); return null; }
+    finally { if (job) fetch(serverBase() + '/image/job?id=' + encodeURIComponent(job), { method: 'DELETE' }).catch(() => {}); }
+  }
+  async function paintAll(c, signal, onStep) {
+    const need = [];
+    for (const s of c.script.szenen) for (const e of s.zeige) if (e.typ === 'bild' && !c.imgs[e.prompt] && !need.includes(e.prompt)) need.push(e.prompt);
+    let done = 0;
+    await Promise.all(need.map(async (p) => { const u = await paint(p, signal); if (u) c.imgs[p] = u; done++; onStep && onStep(done, need.length); }));
+    // nicht gemalt → Emoji-Platzhalter statt leerem Rahmen
+    for (const s of c.script.szenen) s.zeige = s.zeige.map(e => e.typ === 'bild' && !c.imgs[e.prompt] ? { typ: 'emoji', zeichen: '🖼️', text: e.text || '', at: e.at } : e);
+    await loadImgs(c);
+  }
+  async function loadImgs(c) { await Promise.all(Object.entries(c.imgs || {}).map(async ([p, u]) => { if (!img[p]) try { img[p] = await dataUrlToImage(u); } catch (_) {} })); }
+
+  /* ---------- Blob fragen ---------- */
+  const strongModel = () => getModel(getModel(state.model).id === 'schnell' && models.list.some(m => m.id === 'ultra') ? 'ultra' : state.model);
+  async function ask(messages, signal, deep) {
+    let acc = '';
+    for await (const ch of Providers.server({ model: strongModel(), messages, signal, hyper: !deep, long: true })) acc += ch;
+    return acc;
+  }
+  async function writeScript(req, prev, signal) {
+    const deep = state.effort === 'hoch' || state.effort === 'ultra';
+    const msgs = [{ role: 'system', content: CLIP_PROMPT }];
+    if (prev) msgs.push({ role: 'user', content: 'Bisheriger Wunsch: ' + prev.req }, { role: 'assistant', content: '```json\n' + JSON.stringify(clean(prev.script)) + '\n```' }, { role: 'user', content: 'Ändere den Clip so: ' + req + '\nGib das komplette neue Drehbuch als JSON. Lass "prompt" bei Bildern, die bleiben sollen, wörtlich gleich.' });
+    else msgs.push({ role: 'user', content: req });
+    for (let tries = 0; tries < 2; tries++) {
+      const out = await ask(msgs, signal, deep);
+      const sc = norm(parseJSON(out));
+      if (sc) return sc;
+      msgs.push({ role: 'assistant', content: stripThink(out).slice(0, 4000) }, { role: 'user', content: 'Das war kein gültiges JSON im verlangten Format. Gib jetzt NUR den ```json-Block mit dem Drehbuch.' });
+    }
+    throw new Error('Blob konnte kein Drehbuch schreiben. Versuch es nochmal.');
+  }
+  // Gewünschte Länge aus dem Wunsch lesen → [min, max] in Sekunden (oder null)
+  function wantLen(req, onlyNumbers = false) {
+    const t = String(req).toLowerCase().replace(/,/g, '.'), w = { eine: 1, einer: 1, ein: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, zehn: 10, zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, neunzig: 90 };
+    const num = (x) => /^\d/.test(x) ? parseFloat(x) : w[x];
+    const all = [...t.matchAll(/(?:(\d+(?:\.\d+)?)\s*(?:-|–|bis)\s*)?(\d+(?:\.\d+)?|eine[r]?|ein|zwei|drei|vier|fünf|zehn|zwanzig|dreißig|vierzig|fünfzig|sechzig|neunzig)\s*(sekunden|sek\.?|s\b|minuten|minute|min\b)/g)];
+    const m = all[all.length - 1];
+    if (/halbe[n]? minute/.test(t)) return [25, 38];
+    if (/anderthalb|eineinhalb/.test(t) && /minute/.test(t)) return [75, 105];
+    if (m) {
+      const k = /^m/.test(m[3]) ? 60 : 1, b = num(m[2]) * k, a = m[1] ? parseFloat(m[1]) * k : null;
+      if (!b) return null;
+      return a ? [a * .85, b * 1.15] : [b * .8, b * 1.2];
+    }
+    if (onlyNumbers) return null;
+    if (/\b(sehr kurz|ganz kurz|superkurz|blitz)/.test(t)) return [15, 35];
+    if (/\bkurz(e[nrsm]?)?\b|knapp/.test(t)) return [25, 50];
+    if (/ausführlich|lang(e[nrsm]?)?\b|genau erkl/.test(t)) return [100, 240];
+    return null;
+  }
+  // fürs Prüfen und Ändern: ohne die Zeit-Felder der App
+  const clean = (sc) => JSON.parse(JSON.stringify(sc, (k, v) => ['at', 'sub', 'reveal', 'speak', 'dur', 't0', '_lay', 'total'].includes(k) ? undefined : v));
+  function sheet(c) {
+    const n = c.script.szenen.length, cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols), sw = 427, sh = 240, pad = 14;
+    const cv = document.createElement('canvas'); cv.width = cols * (sw + pad) + pad; cv.height = rows * (sh + pad + 26) + pad;
+    const g = cv.getContext('2d'); g.fillStyle = '#333'; g.fillRect(0, 0, cv.width, cv.height);
+    const big = document.createElement('canvas'); big.width = W; big.height = H; const bg = big.getContext('2d');
+    c.script.szenen.forEach((s, i) => {
+      frame(bg, c.script, s.t0 + s.dur - .4, { subs: false, talking: false });
+      const x = pad + (i % cols) * (sw + pad), y = pad + Math.floor(i / cols) * (sh + pad + 26) + 26;
+      g.drawImage(big, x, y, sw, sh); g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.fillText('Szene ' + (i + 1), x, y - 6);
+    });
+    return cv.toDataURL('image/jpeg', .8);
+  }
+  async function check(c, signal) {
+    const est = Math.round(c.script.total), msg = 'Wunsch des Nutzers: „' + c.req + '“\nGeschätzte Länge: ' + est + ' Sekunden (' + c.script.szenen.map((s, i) => 'Szene ' + (i + 1) + ': ' + Math.round(s.dur) + ' s').join(', ') + ')\n\nDrehbuch:\n```json\n' + JSON.stringify(clean(c.script)) + '\n```';
+    let acc = '';
+    for await (const ch of Providers.server({ model: strongModel(), messages: [{ role: 'system', content: CHECK_PROMPT }, { role: 'user', content: [{ type: 'text', text: msg }, { type: 'image_url', image_url: { url: sheet(c) } }] }], signal, hyper: false, long: true })) acc += ch;
+    const out = stripThink(acc).trim();
+    if (window.__clipdbg) console.log('CLIPDBG prüfen', out.slice(-2500));
+    if (!out) return null;
+    if (!/```/.test(out)) return null;   // „OK“
+    return norm(parseJSON(out));
+  }
+
+  /* ---------- Ablauf: Clip machen ---------- */
+  async function make(req, prev = null) {
+    if (busy || !req.trim()) return;
+    if (!serverBase() || models.status !== 'ready') { await modelsReady; if (!serverBase() || models.status !== 'ready') { toast('Für Clips braucht Blob die Verbindung zum Server', 'i-alert'); return; } }
+    stopPlay();
+    busy = true; err = ''; ctrl = new AbortController(); view = 'make';
+    const sig = ctrl.signal, step = (t) => { status = t; const el = $('#clipStatus'); if (el) el.textContent = t; };
+    const c = prev ? { id: prev.id, req: prev.req + ' → ' + req, imgs: Object.assign({}, prev.imgs), created: Date.now() } : { id: uid(), req, imgs: {}, created: Date.now() };
+    render();
+    try {
+      Blob.setState('thinking', true);
+      step('Blob schreibt das Drehbuch …');
+      c.script = await writeScript(req, prev, sig);
+      timeline(c.script, c.script.stimme.tempo);
+      // Länge stimmt nicht mit dem Wunsch → einmal nachbessern (auch bei geringem Aufwand)
+      const len = prev ? wantLen(req, true) : wantLen(req);
+      if (len && (c.script.total < len[0] || c.script.total > len[1])) {
+        step('Blob passt die Länge an …');
+        const goal = Math.round((len[0] + len[1]) / 2), words = Math.round(goal * 2.5 * c.script.stimme.tempo);
+        try {
+          const fixed = await writeScript((c.script.total > len[1] ? 'Kürzer' : 'Länger') + ': Der Clip dauert gerade etwa ' + Math.round(c.script.total) + ' Sekunden, gewünscht sind etwa ' + goal + ' Sekunden (' + Math.round(len[0]) + '–' + Math.round(len[1]) + ' s). Das sind insgesamt ungefähr ' + words + ' Wörter in allen "sprich" zusammen. Stil und Inhalt beibehalten, das Wichtigste bleibt drin.', { req: c.req, script: c.script }, sig);
+          timeline(fixed, fixed.stimme.tempo);
+          if (Math.abs(fixed.total - goal) < Math.abs(c.script.total - goal)) c.script = fixed;
+        } catch (e) { if (e.name === 'AbortError') throw e; }
+      }
+      const nImg = () => new Set(c.script.szenen.flatMap(s => s.zeige.filter(e => e.typ === 'bild' && !c.imgs[e.prompt]).map(e => e.prompt))).size;
+      if (nImg()) { const n = nImg(); step('Blob malt die Bilder … (0/' + n + ')'); await paintAll(c, sig, (d, t) => step('Blob malt die Bilder … (' + d + '/' + t + ')')); }
+      // Selbstkontrolle: Blob schaut sich jede Szene an und verbessert, was nicht passt
+      const rounds = state.effort === 'gering' ? 0 : state.effort === 'hoch' || state.effort === 'ultra' ? 2 : 1;
+      c.checked = false; c.fixed = false;
+      for (let r = 0; r < rounds; r++) {
+        step('Blob schaut sich den Clip an und prüft ihn … (dauert etwa ½–1 Minute)');
+        let fix = null;
+        try { fix = await check(c, sig); c.checked = true; } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Clip prüfen', e); break; }
+        if (!fix) break;
+        c.script = fix; c.fixed = true; timeline(c.script, c.script.stimme.tempo);
+        if (nImg()) { step('Blob malt neue Bilder …'); await paintAll(c, sig); }
+      }
+      // ungenutzte Bilder nicht mitspeichern
+      const used = new Set(c.script.szenen.flatMap(s => s.zeige.filter(e => e.typ === 'bild').map(e => e.prompt)));
+      for (const k of Object.keys(c.imgs)) if (!used.has(k)) delete c.imgs[k];
+      await loadImgs(c);
+      { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const s0 = c.script.szenen[0]; frame(cv.getContext('2d'), c.script, Math.min(s0.dur - .3, 2.5), { subs: false, talking: false }); c.thumb = encode(cv, 480, 60000, .8).url; }
+      c.script = clean(c.script); timeline(c.script, c.script.stimme.tempo);
+      cur = c;
+      clips = [c, ...clips.filter(x => x.id !== c.id)];
+      await store();
+      view = 'play';
+    } catch (e) {
+      if (e.name !== 'AbortError') err = e.message || 'Da ist etwas schiefgelaufen.';
+      view = prev ? 'play' : 'start';
+      if (prev) cur = prev;
+    } finally {
+      busy = false; ctrl = null; Blob.relax();
+      if (isOpen) render();
+    }
+  }
+
+  /* ---------- Abspielen ---------- */
+  let P = null;   // { t, playing, last, raf, scene, speechDone, subs, sound, export }
+  function stopPlay() { if (P) { P.playing = false; cancelAnimationFrame(P.raf); } if (Speaker.ok) Speaker.stop(); ClipSound.stopMusic(); }
+  function fmt(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function setupPlayer() {
+    const cv = $('#clipCanvas'); if (!cv || !cur) return;
+    const g = cv.getContext('2d');
+    timeline(cur.script, cur.script.stimme.tempo);
+    P = { t: 0, playing: false, last: 0, raf: 0, scene: -1, speechDone: true, hold: 0, subs: state.settings.clipSubs !== false, sound: state.settings.clipSound !== false, g, cv };
+    draw();
+  }
+  function draw() {
+    if (!P || !cur) return;
+    const talking = P.playing ? (P.sound && Speaker.ok ? !P.speechDone : null) : false;
+    // noch nicht gestartet → Vorschaubild mit Inhalt statt leerem Anfang
+    const poster = !P.playing && P.t === 0 && P.scene < 0, s0 = cur.script.szenen[0];
+    frame(P.g, cur.script, poster ? Math.min(s0.dur - .3, 2.5) : Math.min(P.t, cur.script.total - .01), { subs: P.subs && !poster, talking, time: performance.now() / 1000 });
+    const bar = $('#clipBar'), tm = $('#clipTime');
+    if (bar) bar.style.width = (P.t / cur.script.total * 100).toFixed(2) + '%';
+    if (tm) tm.textContent = fmt(P.t) + ' / ' + fmt(cur.script.total);
+  }
+  function startScene(i) {
+    const sc = cur.script, s = sc.szenen[i];
+    P.scene = i; P.hold = 0;
+    if (P.sound) ClipSound.play(s.sound || (i ? 'whoosh' : 'glitzer'));
+    if (P.sound && Speaker.ok && s.sprich) {
+      P.speechDone = false; ClipSound.duck(true);
+      const my = i;
+      Speaker.say(toSpeech(s.sprich), { rate: 1.0 * sc.stimme.tempo, pitch: sc.stimme.hoehe, onEnd: () => { if (P && P.scene === my) { P.speechDone = true; ClipSound.duck(false); } } });
+    } else P.speechDone = true;
+  }
+  function sfxFor(e, k) { return e.sound || ({ titel: 'whoosh', text: 'swoosh', merke: 'ding', emoji: 'pop', formel: 'swoosh', liste: 'pop', rechnung: k === 'reveal' ? 'ding' : 'klick', vergleich: 'swoosh', balken: 'aufstieg', zeitstrahl: 'tick', ablauf: 'klick', bild: 'swoosh', frage: k === 'reveal' ? 'tada' : 'trommel' })[e.typ]; }
+  function sounds(s, a, b) {
+    if (!P.sound) return;
+    for (const e of s.zeige) {
+      if (e.at > a && e.at <= b) ClipSound.play(sfxFor(e));
+      if (e.sub) e.sub.forEach((t, k) => { if (k && t > a && t <= b) ClipSound.play(sfxFor(e), k); });
+      if (e.reveal && e.reveal > a && e.reveal <= b) ClipSound.play(sfxFor(e, 'reveal'));
+      if (e.typ === 'frage' && P.sound) for (let q = Math.ceil(e.at + 1); q < e.reveal; q++) if (q > a && q <= b) ClipSound.play('tick');
+    }
+  }
+  function tick(now) {
+    if (!P || !P.playing) return;
+    const sc = cur.script, dt = Math.min(.1, (now - P.last) / 1000); P.last = now;
+    let i = sc.szenen.findIndex(s => P.t < s.t0 + s.dur); if (i < 0) i = sc.szenen.length - 1;
+    if (i !== P.scene) startScene(i);
+    const s = sc.szenen[i], lt0 = P.t - s.t0;
+    // am Szenenende warten, bis Blob fertig gesprochen hat (Gerätestimmen sind mal schneller, mal langsamer)
+    let nt = P.t + dt;
+    if (!P.speechDone && nt >= s.t0 + s.dur - .35) { nt = s.t0 + s.dur - .35; P.hold += dt; if (P.hold > 25) P.speechDone = true; }
+    P.t = nt;
+    sounds(s, lt0, P.t - s.t0);
+    if (P.t >= sc.total) { P.t = sc.total; P.playing = false; ClipSound.stopMusic(); if (P.sound) ClipSound.play('tada'); draw(); syncBtn(); return; }
+    draw();
+    P.raf = requestAnimationFrame(tick);
+  }
+  function play() {
+    if (!P || !cur) return;
+    ClipSound.ctx(); if (Speaker.ok) Speaker.unlock();
+    if (P.t >= cur.script.total - .05) P.t = 0;
+    // mitten in einer Szene: von deren Anfang (die Stimme kann nicht mittendrin einsetzen)
+    const sc = cur.script, i = sc.szenen.findIndex(s => P.t < s.t0 + s.dur);
+    if (i >= 0 && P.t > sc.szenen[i].t0 + .05) P.t = sc.szenen[i].t0;
+    P.scene = -1; P.playing = true; P.last = performance.now();
+    if (P.sound && sc.musik !== 'keine') ClipSound.music(sc.musik);
+    P.raf = requestAnimationFrame(tick); syncBtn();
+  }
+  function pause() { if (!P) return; P.playing = false; cancelAnimationFrame(P.raf); if (Speaker.ok) Speaker.stop(); ClipSound.stopMusic(); P.speechDone = true; draw(); syncBtn(); }
+  function seek(frac) {
+    if (!P || !cur) return;
+    const sc = cur.script, t = frac * sc.total, i = Math.max(0, sc.szenen.findIndex(s => t < s.t0 + s.dur));
+    const was = P.playing; pause(); P.t = sc.szenen[i].t0; draw(); if (was) play();
+  }
+  function syncBtn() { const b = $('#clipPlay'); if (b) b.innerHTML = P && P.playing ? '❚❚' : '▶'; const big = $('#clipBig'); if (big) big.hidden = !!(P && P.playing); }
+
+  /* ---------- Als Video speichern ---------- */
+  async function exportVideo() {
+    if (!cur || !window.MediaRecorder) { toast('Dein Browser kann leider keine Videos aufnehmen', 'i-alert'); return; }
+    stopPlay();
+    const sc = cur.script, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+    const mime = types.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; } }) || '';
+    const vs = cv.captureStream(30), as = ClipSound.stream();
+    if (as) as.getAudioTracks().forEach(tr => vs.addTrack(tr));
+    const rec = new MediaRecorder(vs, mime ? { mimeType: mime, videoBitsPerSecond: 5000000 } : undefined), chunks = [];
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    const box = $('#clipExport'); let stop = false;
+    if (box) { box.hidden = false; box.querySelector('button').onclick = () => { stop = true; }; }
+    const done = new Promise(res => { rec.onstop = res; });
+    ClipSound.ctx(); if (sc.musik !== 'keine') ClipSound.music(sc.musik);
+    rec.start(500);
+    const t0 = performance.now(); let lastT = 0, scene = -1;
+    await new Promise((res) => {
+      const step = () => {
+        const t = (performance.now() - t0) / 1000;
+        if (stop || t >= sc.total + .3) { res(); return; }
+        const i = Math.max(0, sc.szenen.findIndex(s => t < s.t0 + s.dur)), s = sc.szenen[i];
+        if (i !== scene) { scene = i; ClipSound.play(s.sound || (i ? 'whoosh' : 'glitzer')); }
+        if (P) { const was = P.sound; P.sound = true; sounds(s, lastT - s.t0, t - s.t0); P.sound = was; }
+        lastT = t;
+        frame(g, sc, Math.min(t, sc.total - .01), { subs: true });
+        const pr = $('#clipExportBar'); if (pr) pr.style.width = cl(t / sc.total) * 100 + '%';
+        requestAnimationFrame(step);
+      };
+      step();
+    });
+    ClipSound.stopMusic(); rec.stop(); await done;
+    if (box) box.hidden = true;
+    if (stop) return;
+    const blob = new window.Blob(chunks, { type: (mime || 'video/webm').split(';')[0] });
+    const name = (sc.titel || 'Clip').replace(/[^\wÄÖÜäöüß -]/g, '').trim().replace(/\s+/g, '-') + (blob.type.includes('mp4') ? '.mp4' : '.webm');
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  }
+
+  /* ---------- Oberfläche ---------- */
+  function render() {
+    if (!isOpen) return;
+    if (view === 'make') {
+      body.innerHTML = '<div class="hw-card"><h2 class="hw-h">Blob macht deinen Clip</h2><p class="hw-p">' + esc(cur && busy && cur.req ? '' : '') + '</p>' +
+        '<div class="clip-making"><div class="clip-spin"></div><div id="clipStatus">' + esc(status) + '</div></div>' +
+        '<p class="hw-p">Das dauert je nach Länge 1–3 Minuten: Drehbuch schreiben, Bilder malen und alles nachprüfen. Du kannst die App solange offen lassen.</p>' +
+        '<div class="hw-bar"><button class="btn" data-a="cancel">Abbrechen</button></div></div>';
+      return;
+    }
+    if (view === 'play' && cur) {
+      const sc = cur.script;
+      body.innerHTML = '<div class="hw-card clip-card">' +
+        '<div class="clip-head"><h2 class="hw-h">' + esc(sc.titel) + '</h2><span class="clip-meta">' + fmt(sc.total) + ' · ' + sc.szenen.length + ' Szenen' + (cur.checked ? ' · ✓ nachgeprüft' : '') + '</span></div>' +
+        (err ? '<p class="hw-p hw-warn">' + esc(err) + '</p>' : '') +
+        '<div class="clip-stage" id="clipStage"><canvas id="clipCanvas" width="' + W + '" height="' + H + '"></canvas><button class="clip-big" id="clipBig" data-a="play" aria-label="Abspielen">▶</button>' +
+        '<div class="clip-export" id="clipExport" hidden><div>Video wird aufgenommen … (läuft einmal in Echtzeit durch)</div><div class="clip-prog"><i id="clipExportBar"></i></div><button class="btn">Abbrechen</button></div></div>' +
+        '<div class="clip-ctrl"><button class="icon-btn" id="clipPlay" data-a="toggle" aria-label="Abspielen/Pause">▶</button><button class="icon-btn" data-a="restart" aria-label="Von vorn"><svg class="i"><use href="#i-refresh"/></svg></button>' +
+        '<div class="clip-prog clip-seek" id="clipSeek"><i id="clipBar"></i>' + sc.szenen.map(s => '<b style="left:' + (s.t0 / sc.total * 100).toFixed(2) + '%"></b>').join('') + '</div><span class="clip-time" id="clipTime"></span>' +
+        '<button class="clip-tg' + (state.settings.clipSubs !== false ? ' on' : '') + '" data-a="subs">UT</button><button class="clip-tg' + (state.settings.clipSound !== false ? ' on' : '') + '" data-a="sound">Ton</button><button class="icon-btn" data-a="full" aria-label="Vollbild"><svg class="i"><use href="#i-expand"/></svg></button></div>' +
+        '<div class="hw-bar"><button class="btn" data-a="save"><svg class="i"><use href="#i-download"/></svg> Als Video speichern</button><button class="btn" data-a="again">Neu machen</button><span class="hw-sp"></span><button class="btn" data-a="new">Neuer Clip</button></div>' +
+        '<p class="hw-p clip-note">Im gespeicherten Video sind Bilder, Untertitel, Töne und Musik. Die Stimme kommt vom Gerät und lässt sich im Browser nicht mitaufnehmen – mit der Bildschirmaufnahme deines Geräts ist sie mit drauf.</p>' +
+        '<div class="hw-ask"><textarea class="hw-text" id="clipEdit" rows="2" placeholder="Etwas ändern? z. B. „kürzer“, „mehr Beispiele“, „lustiger“"></textarea><button class="btn solid" data-a="edit">Ändern</button></div>' +
+        '</div>';
+      setupPlayer(); syncBtn();
+      const seekEl = $('#clipSeek');
+      seekEl.addEventListener('click', (e) => { const r = seekEl.getBoundingClientRect(); seek(cl((e.clientX - r.left) / r.width)); });
+      $('#clipCanvas').addEventListener('click', () => { if (P && P.playing) pause(); else play(); });
+      return;
+    }
+    // Start: Wunsch eingeben + letzte Clips
+    body.innerHTML = '<div class="hw-card">' +
+      '<h2 class="hw-h">Clips – Blob erklärt es als Video</h2>' +
+      '<p class="hw-p">Sag Blob, was er erklären soll – und gern auch <b>wie</b>: Länge („1 Minute“, „kurz“), Erklärart („als wäre ich ein Höhlenmensch“, „wie ein Fußballkommentator“, „für die 5. Klasse“). Blob schreibt das Drehbuch, malt Bilder, spricht, spielt Töne und Musik – und schaut sich alles selbst an, bevor du es siehst.</p>' +
+      (err ? '<p class="hw-p hw-warn">' + esc(err) + '</p>' : '') +
+      '<div class="hw-ask"><textarea class="hw-text" id="clipReq" rows="3" placeholder="z. B. „Erklär mir die Photosynthese in 1 Minute“"></textarea><button class="btn solid" data-a="make">Clip machen</button></div>' +
+      '<div class="clip-ideas">' + ['Wie funktioniert Photosynthese? (1 Minute)', 'Plus und Minus – erklärt wie ein Höhlenmensch', 'Der Satz des Pythagoras wie ein Fußballkommentator', 'Die Französische Revolution in 2 Minuten', 'Was ist ein Bruch? Für die 5. Klasse'].map(t => '<button class="clip-idea" data-a="idea">' + esc(t) + '</button>').join('') + '</div>' +
+      (clips.length ? '<h3 class="clip-h3">Deine Clips</h3><div class="clip-list">' + clips.map(c => '<div class="clip-item" data-a="open" data-id="' + c.id + '">' + (c.thumb ? '<img alt="" src="' + c.thumb + '">' : '') + '<span>' + esc(c.script.titel) + '</span><button class="clip-del" data-a="del" data-id="' + c.id + '" aria-label="Löschen">×</button></div>').join('') + '</div>' : '') +
+      '</div>';
+    const ta = $('#clipReq');
+    if (pending) { ta.value = pending; pending = ''; }
+  }
+  let pending = '';
+  body.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-a]'); if (!t) return;
+    const a = t.dataset.a;
+    if (a === 'make') { const v = ($('#clipReq').value || '').trim(); if (!v) { $('#clipReq').focus(); return; } make(v); }
+    else if (a === 'idea') { $('#clipReq').value = t.textContent; }
+    else if (a === 'cancel') { if (ctrl) ctrl.abort(); }
+    else if (a === 'del') { e.stopPropagation(); clips = clips.filter(c => c.id !== t.dataset.id); await store(); render(); }
+    else if (a === 'open') { const c = clips.find(x => x.id === t.dataset.id); if (c) { cur = c; err = ''; await loadImgs(c); view = 'play'; render(); } }
+    else if (a === 'play' || a === 'toggle') { if (P && P.playing) pause(); else play(); }
+    else if (a === 'restart') { pause(); if (P) { P.t = 0; draw(); } play(); }
+    else if (a === 'subs') { state.settings.clipSubs = !(state.settings.clipSubs !== false); save(); if (P) { P.subs = state.settings.clipSubs; draw(); } t.classList.toggle('on', P && P.subs); }
+    else if (a === 'sound') { state.settings.clipSound = !(state.settings.clipSound !== false); save(); const was = P && P.playing; pause(); if (P) P.sound = state.settings.clipSound; t.classList.toggle('on', P && P.sound); if (was) play(); }
+    else if (a === 'full') { const st = $('#clipStage'); st.classList.toggle('full'); }
+    else if (a === 'save') exportVideo();
+    else if (a === 'again') { if (cur) { const r = cur.req; make(r); } }
+    else if (a === 'new') { stopPlay(); view = 'start'; err = ''; render(); }
+    else if (a === 'edit') { const v = ($('#clipEdit').value || '').trim(); if (v && cur) make(v, cur); }
+  });
+  body.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !isTouch && (e.target.id === 'clipReq' || e.target.id === 'clipEdit')) { e.preventDefault(); body.querySelector(e.target.id === 'clipReq' ? '[data-a="make"]' : '[data-a="edit"]').click(); }
+  });
+  $('#clipClose').addEventListener('click', () => close());
+
+  async function open(text = '') {
+    if (state.voice) Voice.close();
+    try { if (HW.isOpen) HW.close(); if (typeof Clip !== "undefined" && Clip.isOpen) Clip.close(); } catch (_) {}
+    await load();
+    isOpen = true; root.hidden = false;
+    app.classList.add('clip-on');
+    if (isMobile()) app.classList.remove('sb-open');
+    if (!busy) { view = 'start'; err = ''; }
+    pending = text || '';
+    render();
+    if (text && !busy) make(text);
+  }
+  function close() {
+    if (!isOpen) return;
+    stopPlay(); isOpen = false;
+    app.classList.remove('clip-on');
+    setTimeout(() => { if (!isOpen) { root.hidden = true; if (!busy) body.innerHTML = ''; } }, 260);
+  }
+  return { open, close, get isOpen() { return isOpen; }, _make: make, _cur: () => cur, _frame: (g, t) => frame(g, cur.script, t), _sheet: () => sheet(cur), _norm: norm, _timeline: timeline, _set: (c) => { cur = c; }, _load: () => loadImgs(cur) };
+})();
+// „Mach ein Video / einen Clip über …“ → Clips
+const wantsClip = (t) => /\b(clip|erklärvideo|erklärfilm|lernvideo|video)\b/i.test(t) && /\b(mach|mache|erstell|erstelle|dreh|drehe|erklär|erkläre|zeig|zeige|produzier|bau)\w*\b/i.test(t) && !/\b(youtube|link|schneid|bearbeit)\w*/i.test(t);
 
 window.__blobOops = () => toast('Da ist kurz etwas schiefgelaufen – Blob-AI läuft weiter.', 'i-alert');
 window.__blobReady = true;
