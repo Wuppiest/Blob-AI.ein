@@ -519,7 +519,10 @@ function imageResponse(out, cors) {
 
 // Ein Bild malen oder bearbeiten. Ergebnis: { status, data: { image } oder { error }, meta }
 async function runImage(env, body) {
-  const fail = (status, error, meta) => ({ status, data: { error }, meta });
+  const fail = (status, error, meta, extra) => ({ status, data: { error, ...(extra || {}) }, meta });
+  // Nachmalen statt echtem Bearbeiten nur, wenn der Nutzer es ausdrücklich will (Knopf „Trotzdem nachmalen“)
+  const repaint = body?.repaint === true;
+  const QUOTA_MSG = 'Bilder bearbeiten ist für heute aufgebraucht (Gratis-Kontingent, ab 1 Uhr nachts wieder da). Ich kann das Bild trotzdem nachmalen – dann können Einzelheiten und Text vom Original abweichen.';
   if (!imageAvailable(env)) return fail(400, 'Bilder erstellen ist gerade nicht verfügbar.');
   const text = typeof body?.prompt === 'string' ? body.prompt.trim().slice(0, 1500) : '';
   if (!text) return fail(400, 'Beschreib kurz, was auf dem Bild sein soll.');
@@ -548,6 +551,7 @@ async function runImage(env, body) {
   // Gratis-Kontingent fürs echte Bearbeiten für heute aufgebraucht: Blob Vision schaut sich das Bild an,
   // dann wird es mit der Änderung nachgemalt (NVIDIA, unbegrenzt gratis). Schlechter, weil Einzelheiten abweichen können – die App sagt das dazu.
   if (outMode === 'edit' && image && notes.quota) {
+    if (!repaint) return fail(429, QUOTA_MSG, { ...meta(), mode: 'quota', edit: notes.join(' | ') }, { repaint: true });
     shortPrompt = prompt;
     const desc = await describeForRepaint(env, ref || image, text, context);
     if (desc) prompt = desc.slice(0, 2000);
@@ -566,9 +570,11 @@ async function runImage(env, body) {
     // Bearbeiten nicht möglich? Dann das Bild mit der Änderung neu malen.
     if (outMode === 'edit' && !res.ok && res.status !== 202 && res.status !== 429 && res.status !== 401 && res.status !== 403) {
       console.log('Bearbeiten fehlgeschlagen', res.status, (await res.text().catch(() => '')).slice(0, 300));
-      // Ein Foto des Nutzers nie durch ein ganz neues Bild ersetzen
-      if (body.photo === true) return fail(notes.quota ? 429 : 422, notes.quota ? 'Bilder bearbeiten ist für heute aufgebraucht (Gratis-Kontingent von Cloudflare). Morgen geht es wieder.' : 'Ich konnte dein Bild gerade nicht bearbeiten. Versuch es gleich nochmal.', { edit: notes.join(' | ') });
-      const redo = await improvePrompt(env, { text: text + (previous ? '\n(Based on the existing image: ' + previous + ')' : ''), previous: '', context, hasImage: false, mode: 'new', words: q.words });
+      // Ein Foto des Nutzers nie ungefragt durch ein neues Bild ersetzen
+      if (body.photo === true && !repaint) return fail(notes.quota ? 429 : 422, notes.quota ? QUOTA_MSG : 'Ich konnte dein Bild gerade nicht direkt bearbeiten. Ich kann es aber mit deiner Änderung nachmalen – dann können Einzelheiten und Text vom Original abweichen.', { edit: notes.join(' | ') }, { repaint: true });
+      let desc = '';
+      if (body.photo === true) { desc = await describeForRepaint(env, ref || image, text, context); }   // Foto: genau beschreiben lassen, dann nachmalen
+      const redo = desc ? { prompt: desc } : await improvePrompt(env, { text: text + (previous ? '\n(Based on the existing image: ' + previous + ')' : ''), previous: '', context, hasImage: false, mode: 'new', words: q.words });
       prompt = redo.prompt.slice(0, 2000);
       [width, height] = sizeFor(Number(body.size?.w), Number(body.size?.h), q.area);
       res = await generateImage(env, prompt, width, height, q.timeout, null, q.steps);

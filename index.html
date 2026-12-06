@@ -448,6 +448,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .dots i:nth-child(3){animation-delay:.3s}
 @keyframes dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 
+.repaint-btn{margin-top:8px;display:inline-flex;align-items:center;gap:6px}
 .msg-error{
   display:flex;gap:10px;align-items:flex-start;margin-top:8px;padding:10px 12px;border-radius:10px;
   background:var(--danger-soft);border:1px solid rgba(242,102,92,.25);color:#f6b0aa;font-size:13.5px;
@@ -1390,7 +1391,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.28.0',
+  version: '0.28.1',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -2448,6 +2449,12 @@ thread.addEventListener('click', async (e) => {
     thread.lastElementChild?.remove();
     if (old.kind === 'image') createImage(c, old.prompt, ASPECT_LIST.includes(old.aspect) ? old.aspect : state.aspect, old.reqMode || 'auto'); else generate(c);
   }
+  if (btn.dataset.act === 'repaint' && !state.generating) {
+    const old = c.messages[idx];
+    if (old.role === 'assistant') c.messages.splice(idx, 1);
+    msgEl.remove();
+    createImage(c, old.prompt, ASPECT_LIST.includes(old.aspect) ? old.aspect : state.aspect, old.reqMode || 'auto', null, true);
+  }
   if (btn.dataset.act === 'save') saveImage(c.messages[idx]);
   if (btn.dataset.act === 'speak') {
     if (Speaker.busy()) { Speaker.stop(); return; }
@@ -2963,8 +2970,8 @@ async function waitForJob(id, signal) {
   }
 }
 const PHOTO_EDIT_MSG = 'Ich konnte dein Bild gerade nicht bearbeiten. Versuch es gleich nochmal.';
-async function createImage(c, prompt, aspect = '1:1', mode = 'auto', resume = null) {
-  const msg = resume || { role: 'assistant', kind: 'image', content: '', prompt, aspect, reqMode: mode, quality: imageQuality(), model: 'bild', modelName: 'Blob Bild', ts: Date.now(), pending: true };
+async function createImage(c, prompt, aspect = '1:1', mode = 'auto', resume = null, repaint = false) {
+  const msg = resume || { role: 'assistant', kind: 'image', content: '', prompt, aspect, reqMode: mode, quality: imageQuality(), model: 'bild', modelName: 'Blob Bild', ts: Date.now(), pending: true, ...(repaint ? { repaint: true } : {}) };
   const findEl = () => [...thread.querySelectorAll('.msg')].find(x => x._msg === msg) || null;
   if (!resume) {
     c.messages.push(msg);
@@ -3002,7 +3009,7 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto', resume = nu
           small = encode(src, 496, 300000, 0.92).url;
         } catch (_) {}
       }
-      const payload = JSON.stringify({ prompt, aspect, mode: image ? mode : 'new', image, ref: small, size, photo: !!(image && ref.photo), quality: msg.quality || imageQuality(), previous: ref ? ref.desc : '', context: chatContext(c) });
+      const payload = JSON.stringify({ prompt, aspect, mode: image ? mode : 'new', image, ref: small, size, photo: !!(image && ref.photo), repaint: !!msg.repaint, quality: msg.quality || imageQuality(), previous: ref ? ref.desc : '', context: chatContext(c) });
       // Auftrag starten (läuft auf dem Server weiter) – ältere Server ohne Aufträge: direkt malen
       try {
         const r0 = await fetch(serverBase() + '/image/job', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' }, body: payload });
@@ -3016,9 +3023,9 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto', resume = nu
     }
     let j = null;
     try { j = await res.json(); } catch (_) {}
-    if (!res.ok) throw new Error((j && j.error) || 'Server-Fehler (' + res.status + ')');
-    // Ein Foto des Nutzers nie stillschweigend durch ein ganz neues Bild ersetzen
-    if (msg.photo && /^edit-fallback/.test(res.headers.get('X-Blob-Mode') || '')) throw new Error(PHOTO_EDIT_MSG);
+    if (!res.ok) { if (j && j.repaint) msg.canRepaint = true; throw new Error((j && j.error) || 'Server-Fehler (' + res.status + ')'); }
+    // Ein Foto des Nutzers nie stillschweigend durch ein ganz neues Bild ersetzen (außer der Nutzer will es)
+    if (msg.photo && !msg.repaint && /^edit-fallback/.test(res.headers.get('X-Blob-Mode') || '')) { msg.canRepaint = true; throw new Error(PHOTO_EDIT_MSG); }
     const url = pickImage(j);
     const how = res.headers.get('X-Blob-Mode') || 'new';
     const img = await dataUrlToImage(url);
@@ -3032,7 +3039,7 @@ async function createImage(c, prompt, aspect = '1:1', mode = 'auto', resume = nu
       msg.edited = true;
       msg.modelName = models.image.name + ' · bearbeitet';
       if (img.naturalWidth && img.naturalHeight) msg.aspect = img.naturalWidth + ':' + img.naturalHeight;
-      if (how === 'edit-fallback') msg.note = 'Direkt bearbeiten ging hier nicht – ich habe das Bild mit deiner Änderung neu gemalt.';
+      if (how === 'edit-fallback') msg.note = 'Direkt bearbeiten ging hier nicht – ich habe das Bild mit deiner Änderung neu gemalt' + (msg.repaint ? ', Einzelheiten können vom Original abweichen.' : '.');
       if (how === 'quota-fallback') {
         msg.modelName = models.image.name + ' · nachgemalt';
         msg.note = 'Das gute Bearbeiten ist für heute aufgebraucht (Gratis-Kontingent, ab 1 Uhr nachts wieder da). Ich habe das Bild deshalb mit deiner Änderung nachgemalt – Einzelheiten können vom Original abweichen.';
@@ -3091,6 +3098,7 @@ function updateImageMessage(el, isLast) {
   } else md.innerHTML = '';
   let x = '';
   if (m.error) x += '<div class="msg-error">' + icon('i-alert') + '<span>' + esc(m.error) + '</span></div>';
+  if (m.error && m.canRepaint && !m.pending && isLast) x += '<button class="btn repaint-btn" data-act="repaint">' + icon('i-refresh') + ' Trotzdem nachmalen</button>';
   if (m.stopped && !m.error) x += '<div class="stopped-note">Bild abgebrochen</div>';
   if (m.note && !m.pending) x += '<div class="gen-note">' + esc(m.note) + '</div>';
   if (!m.pending) {
