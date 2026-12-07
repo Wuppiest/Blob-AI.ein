@@ -196,9 +196,13 @@ Links auf **Clips** tippen oder im Chat z. B. „Mach mir ein Erklärvideo über
   - Nur die Bilder nutzen den Bild-Auftrag des Servers. Ist das Bild-Kontingent leer, kommt ein Emoji statt des Bildes.
 
 ## Lernstoff
-Links auf **Lernstoff** tippen, oder im Chat z. B. „Mach mir Karteikarten zu Unit 3“ oder „Erstell einen Übungstest zu Brüchen“ schreiben.
+Links auf **Lernstoff** tippen oder im Chat z. B. „Mach mir Karteikarten zu Unit 3“ oder „Erstell einen Übungstest zu Brüchen“ schreiben.
 
-- **Neues Thema:** Schreib, was du lernen musst, z. B. „Bruchrechnung, Klasse 6“. Du kannst auch bis zu 4 Fotos von Buch, Heft oder Arbeitsblatt anhängen, dann hält sich Blob genau an deren Inhalt. Wenn du „Klassenarbeit am …“ ankreuzt, macht Blob gleich einen Lernplan dazu. Das Erstellen dauert etwa 1–2 Minuten.
+- **Neues Thema:** Schreib, was du lernen musst, z. B. „Bruchrechnung, Klasse 6“. Du kannst auch bis zu 4 Fotos von Buch, Heft oder Arbeitsblatt anhängen, dann hält sich Blob genau an deren Inhalt. Das Erstellen dauert etwa ½–2 Minuten.
+- **Auswählen, was du bekommst:** Unter „Was möchtest du bekommen?“ tippst du an, was Blob machen soll: Lernzettel, Karteikarten, Übungstest, Lernplan, Lernspiel. Die App merkt sich deine Auswahl. Beim Lernplan wählst du das Datum der Klassenarbeit.
+  - Je weniger du auswählst, desto schneller ist Blob fertig.
+  - Im Thema zeigt **+** neben den Reitern, was noch fehlt. Ein Tippen darauf macht den Teil nachträglich dazu.
+  - Im Chat nimmt Blob, was du nennst: „Mach mir Karteikarten zu …“ macht nur Karteikarten.
 - **Liste:** Alle Themen stehen untereinander auf der Startseite. Antippen öffnet ein Thema, ✕ löscht es. Alles bleibt auf dem Gerät.
 - **Lernzettel:** Etwa eine A4-Seite mit Überschriften, Stichpunkten, Merksätzen, Formeln und Beispielen.
   - **In meiner Handschrift:** Schreibt den Lernzettel in deiner Handschrift, wenn du sie unter **Handschrift** angelernt hast (mindestens 30 Zeichen). Das Blatt kannst du in Fotos oder als Datei speichern.

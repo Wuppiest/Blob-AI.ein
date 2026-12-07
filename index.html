@@ -909,6 +909,17 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .ls-pic{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;border:1px solid var(--border-2)}
 .ls-pic img{width:100%;height:100%;object-fit:cover}
 .ls-pic button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:1}
+.ls-want{display:flex;flex-direction:column;gap:10px}
+.ls-want-h{font-size:14px;font-weight:600;color:var(--text-2)}
+.ls-parts{display:flex;flex-wrap:wrap;gap:8px}
+.ls-part{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px 0 11px;border-radius:999px;border:1px solid var(--border-2);background:var(--surface);color:var(--text-2);font-size:14px;font-weight:550}
+.ls-part .i{width:16px;height:16px}
+.ls-part.on{border-color:var(--accent);background:rgba(45,212,191,.12);color:var(--text)}
+.ls-part.on .i{color:var(--accent)}
+.ls-want .ls-part:not(.on) .i{opacity:0;width:0;margin-left:-7px}
+.ls-date[hidden]{display:none}
+#lsPane > .hw-p + .ls-parts{margin-top:12px}
+.ls-addtab .i{width:16px;height:16px}
 .ls-list{display:flex;flex-direction:column;gap:8px}
 .ls-item{position:relative;display:flex;align-items:center;gap:12px;padding:12px 44px 12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border-2);cursor:pointer}
 .ls-item:hover{background:var(--surface-3)}
@@ -1634,7 +1645,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.37.0',
+  version: '0.38.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -10026,6 +10037,8 @@ const Learn = (() => {
   const root = $('#learn'), body = $('#learnBody'), prog = $('#learnProg');
   let isOpen = false, view = 'start', topics = [], loaded = false, cur = null, tab = 'zettel', busy = false, ctrl = null, status = '', err = '', pics = [], pending = '';
   const MAX_PICS = 4;
+  let want = (() => { try { const w = JSON.parse(localStorage.getItem('blobai:lernwahl')); if (Array.isArray(w) && w.length) return w; } catch (_) {} return ['zettel', 'karten', 'test', 'spiel']; })(), wantDate = '';
+  const saveWant = () => { try { localStorage.setItem('blobai:lernwahl', JSON.stringify(want)); } catch (_) {} };
   const str = (v, n = 300) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const dayStr = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -10056,21 +10069,52 @@ const Learn = (() => {
     try { return JSON.parse(raw); } catch (_) {}
     try { return JSON.parse(raw.replace(/,\s*([}\]])/g, '$1').replace(/[“”„]/g, '"')); } catch (_) { return null; }
   }
-  const MAKE_PROMPT = `Du bist Blob, ein freundlicher Lernhelfer für Schüler. Mach aus dem Thema des Nutzers (und aus seinen Fotos, falls dabei – z. B. Buchseiten, Heftseiten, Arbeitsblätter) Lernmaterial. Sind Fotos dabei, halte dich genau an deren Inhalt. Alles auf Deutsch (außer Vokabeln), passend zur Klassenstufe (wenn genannt, sonst schätzen). Inhaltlich muss alles stimmen.
+  const PARTS = [['zettel', 'Lernzettel'], ['karten', 'Karteikarten'], ['test', 'Übungstest'], ['plan', 'Lernplan'], ['spiel', 'Lernspiel']];
+  const ALL = PARTS.map(x => x[0]);
+  const partsOf = (t) => (t && Array.isArray(t.parts) && t.parts.length) ? t.parts : ALL;
+  const has = (t, k) => partsOf(t).includes(k);
+  // Was der Nutzer im Text ausdrücklich nennt (z. B. „Mach mir Karteikarten zu …“)
+  function partsFromText(txt) {
+    const r = [];
+    if (/lernzettel|zusammenfassung|spickzettel/i.test(txt)) r.push('zettel');
+    if (/karteikarte|vokabelkarte/i.test(txt)) r.push('karten');
+    if (/übungstest|probetest|probearbeit|\btest\b/i.test(txt)) r.push('test');
+    if (/lernplan/i.test(txt)) r.push('plan');
+    if (/lernspiel|\bspiel\b|quiz/i.test(txt)) r.push('spiel');
+    return r;
+  }
+  // Basis für Test, Plan und spätere Teile
+  const basis = (t) => t.zettel || t.stoff || [t.karten && t.karten.length ? t.karten.map(k => '- ' + k.f + ': ' + k.a).join('\n') : '', t.quiz && t.quiz.length ? t.quiz.map(q => '- ' + q.q + ' → ' + q.r).join('\n') : ''].filter(Boolean).join('\n') || t.req || t.titel;
+  // Welche Abschnitte die KI schreiben soll
+  const secsFor = (parts, withPics, fresh = true) => {
+    const s = [];
+    if (parts.includes('zettel')) s.push('zettel');
+    if (parts.includes('karten')) s.push('karten');
+    if (parts.includes('spiel')) s.push('quiz');
+    if (fresh && !parts.includes('zettel') && (withPics || parts.includes('test') || parts.includes('plan') || !s.length)) s.push('stoff');
+    return s;
+  };
+  const SEC_TXT = {
+    zettel: `===LERNZETTEL===
+Ein Lernzettel in Markdown, etwa eine A4-Seite: ## Zwischenüberschriften, kurze Stichpunkte, die wichtigsten Merksätze als Zitat (> …), **fett** für Fachbegriffe, Formeln in LaTeX ($…$ bzw. $$…$$), je ein kurzes Beispiel. Keine Einleitung und kein Schlusswort.`,
+    stoff: `===STOFF===
+Der Lernstoff als knappe Stichpunkte in Markdown (10–25 Zeilen, „- …“): alle Fakten, Begriffe, Regeln, Formeln und Vokabeln, die man können muss. Nur für Blob intern, kein Fließtext.`,
+    karten: `===KARTEIKARTEN===
+12 bis 18 Zeilen, jede Zeile: Vorderseite | Rückseite
+Vorderseite: Frage oder Begriff. Rückseite: kurze Antwort, höchstens 2 Sätze. Kein LaTeX, Formeln normal (a² + b² = c², 3/4, √2).`,
+    quiz: `===QUIZ===
+15 bis 20 Zeilen, jede Zeile: Frage | richtige Antwort | falsche Antwort | falsche Antwort
+Das ist für ein Spiel: Frage höchstens 70 Zeichen, jede Antwort höchstens 22 Zeichen. Die falschen Antworten klingen plausibel, sind aber eindeutig falsch. Kein LaTeX.`
+  };
+  const SEC_KEY = { zettel: 'LERNZETTEL', stoff: 'STOFF', karten: 'KARTEIKARTEN', quiz: 'QUIZ' };
+  const makePrompt = (secs, head = true) => `Du bist Blob, ein freundlicher Lernhelfer für Schüler. Mach aus dem Thema des Nutzers (und aus seinen Fotos, falls dabei – z. B. Buchseiten, Heftseiten, Arbeitsblätter) Lernmaterial. Sind Fotos dabei, halte dich genau an deren Inhalt. Alles auf Deutsch (außer Vokabeln), passend zur Klassenstufe (wenn genannt, sonst schätzen). Inhaltlich muss alles stimmen.
 
-Antworte GENAU in diesem Format, die Zeilen mit === genau so:
-===TITEL===
+Antworte GENAU in diesem Format, die Zeilen mit === genau so, und schreib NUR diese Abschnitte:
+` + (head ? `===TITEL===
 kurzer Titel, höchstens 40 Zeichen
 ===FACH===
 ein Wort, z. B. Mathe, Deutsch, Englisch, Französisch, Latein, Bio, Physik, Chemie, Geschichte, Erdkunde, Politik, Religion, Informatik, Musik, Kunst
-===LERNZETTEL===
-Ein Lernzettel in Markdown, etwa eine A4-Seite: ## Zwischenüberschriften, kurze Stichpunkte, die wichtigsten Merksätze als Zitat (> …), **fett** für Fachbegriffe, Formeln in LaTeX ($…$ bzw. $$…$$), je ein kurzes Beispiel. Keine Einleitung und kein Schlusswort.
-===KARTEIKARTEN===
-12 bis 18 Zeilen, jede Zeile: Vorderseite | Rückseite
-Vorderseite: Frage oder Begriff. Rückseite: kurze Antwort, höchstens 2 Sätze. Kein LaTeX, Formeln normal (a² + b² = c², 3/4, √2).
-===QUIZ===
-15 bis 20 Zeilen, jede Zeile: Frage | richtige Antwort | falsche Antwort | falsche Antwort
-Das ist für ein Spiel: Frage höchstens 70 Zeichen, jede Antwort höchstens 22 Zeichen. Die falschen Antworten klingen plausibel, sind aber eindeutig falsch. Kein LaTeX.`;
+` : '') + secs.map(k => SEC_TXT[k]).join('\n');
   function sections(out) {
     const res = {}, parts = [], re = /^[ \t]*={2,}[ \t]*([A-Za-zÄÖÜäöü]+)[ \t]*={2,}[ \t]*$/gm;
     let m; while ((m = re.exec(out))) parts.push({ k: m[1].toUpperCase(), s: m.index, e: re.lastIndex });
@@ -10082,19 +10126,25 @@ Das ist für ein Spiel: Frage höchstens 70 Zeichen, jede Antwort höchstens 22 
     .filter(l => l.includes('|') && !/^[-:| ]+$/.test(l))
     .map(l => l.split(/\s*\|\s*/).map(x => x.replace(/\*\*/g, '').trim()))
     .filter(a => a.length >= n && a.slice(0, n).every(Boolean));
-  function parseMake(out) {
+  function parseMake(out, secs = ['zettel', 'karten', 'quiz']) {
     const S = sections(out);
-    if (!S.LERNZETTEL || S.LERNZETTEL.length < 40) return null;
+    if (secs.includes('zettel') && (!S.LERNZETTEL || S.LERNZETTEL.length < 40)) return null;
+    if (secs.includes('stoff') && (!S.STOFF || S.STOFF.length < 20)) return null;
     const karten = rows(S.KARTEIKARTEN, 2).filter(a => !/^vorderseite$/i.test(a[0])).map(a => ({ f: str(a[0], 200), a: str(a.slice(1).join(' | '), 400), box: 0 }));
     const quiz = rows(S.QUIZ, 3).filter(a => !/^frage$/i.test(a[0])).map(a => ({ q: str(a[0], 110), r: str(a[1], 40), f: a.slice(2, 4).map(x => str(x, 40)).filter(Boolean) })).filter(x => x.f.length && x.f.every(f => f.toLowerCase() !== x.r.toLowerCase()));
-    return { titel: str((S.TITEL || '').split('\n')[0], 60) || 'Lernstoff', fach: str((S.FACH || '').split(/[\n,]/)[0], 24).replace(/[.*]/g, ''), zettel: S.LERNZETTEL.replace(/^```(?:markdown)?\s*|```\s*$/g, '').trim(), karten, quiz, test: null, grades: [], plan: null, best: 0 };
+    if (secs.includes('karten') && karten.length < 3) return null;
+    if (secs.includes('quiz') && quiz.length < 3) return null;
+    const md = (x) => (x || '').replace(/^```(?:markdown)?\s*|```\s*$/g, '').trim();
+    return { titel: str((S.TITEL || '').split('\n')[0], 60) || 'Lernstoff', fach: str((S.FACH || '').split(/[\n,]/)[0], 24).replace(/[.*]/g, ''), zettel: md(S.LERNZETTEL), stoff: md(S.STOFF), karten, quiz, test: null, grades: [], plan: null, best: 0 };
   }
 
   /* ---------- Lernstoff machen ---------- */
-  async function make(req, date) {
+  async function make(req, date, parts) {
     if (busy) return;
     req = (req || '').trim();
+    parts = ALL.filter(k => (parts || ALL).includes(k));
     if (!req && !pics.length) { const t = $('#lsReq'); if (t) t.focus(); return; }
+    if (!parts.length) { toast('Wähl aus, was Blob machen soll', 'i-alert'); return; }
     if (!serverBase() || models.status !== 'ready') { await modelsReady; if (!serverBase() || models.status !== 'ready') { toast('Für Lernstoff braucht Blob die Verbindung zum Server', 'i-alert'); return; } }
     busy = true; err = ''; ctrl = new AbortController(); view = 'make'; status = pics.length ? 'Blob liest deine Fotos …' : 'Blob überlegt, was wichtig ist …';
     const sig = ctrl.signal, step = (t) => { status = t; const el = $('#lsStatus'); if (el) el.textContent = t; };
@@ -10104,19 +10154,20 @@ Das ist für ein Spiel: Frage höchstens 70 Zeichen, jede Antwort höchstens 22 
       Blob.setState('thinking', true);
       const text = (req || 'Mach Lernmaterial aus diesen Fotos.') + (date ? '\n(Die Klassenarbeit ist am ' + fmtDay(date) + '.)' : '');
       const content = usePics.length ? [{ type: 'text', text }, ...usePics.map(p => ({ type: 'image_url', image_url: { url: p.url } }))] : text;
-      const msgs = [{ role: 'system', content: MAKE_PROMPT }, { role: 'user', content }];
-      const onChunk = (acc) => { const t = /===\s*QUIZ/i.test(acc) ? 'Blob denkt sich Quizfragen fürs Spiel aus …' : /===\s*KARTEIKARTEN/i.test(acc) ? 'Blob schreibt Karteikarten …' : /===\s*LERNZETTEL/i.test(acc) ? 'Blob schreibt den Lernzettel …' : null; if (t && t !== status) step(t); };
+      const secs = secsFor(parts, usePics.length > 0);
+      const msgs = [{ role: 'system', content: makePrompt(secs) }, { role: 'user', content }];
+      const onChunk = (acc) => { const t = /===\s*QUIZ/i.test(acc) ? 'Blob denkt sich Quizfragen fürs Spiel aus …' : /===\s*KARTEIKARTEN/i.test(acc) ? 'Blob schreibt Karteikarten …' : /===\s*LERNZETTEL/i.test(acc) ? 'Blob schreibt den Lernzettel …' : /===\s*STOFF/i.test(acc) ? 'Blob sammelt, was wichtig ist …' : null; if (t && t !== status) step(t); };
       let t = null;
       for (let tries = 0; tries < 2 && !t; tries++) {
         const out = await llm(msgs, sig, { onChunk });
-        t = parseMake(out);
-        if (!t) msgs.push({ role: 'assistant', content: out.slice(0, 3000) }, { role: 'user', content: 'Bitte halte dich genau an das Format mit ===TITEL===, ===FACH===, ===LERNZETTEL===, ===KARTEIKARTEN=== und ===QUIZ===.' });
+        t = parseMake(out, secs);
+        if (!t) msgs.push({ role: 'assistant', content: out.slice(0, 3000) }, { role: 'user', content: 'Bitte halte dich genau an das Format mit ' + ['===TITEL===', '===FACH===', ...secs.map(k => '===' + SEC_KEY[k] + '===')].join(', ') + '.' });
       }
       if (!t) throw new Error('Blob konnte keinen Lernstoff machen. Versuch es nochmal.');
-      Object.assign(t, { id: uid(), req: req || 'Fotos', created: Date.now(), examDate: date || '' });
+      Object.assign(t, { id: uid(), req: req || 'Fotos', created: Date.now(), examDate: date || '', parts });
       topics.unshift(t); store();
-      cur = t; tab = 'zettel'; pics = [];
-      if (date && daysUntil(date) > 0) { step('Blob macht deinen Lernplan …'); try { await makePlan(t, date, sig); tab = 'plan'; } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Lernplan', e); } }
+      cur = t; tab = parts[0]; pics = [];
+      if (parts.includes('plan') && date && daysUntil(date) > 0) { step('Blob macht deinen Lernplan …'); try { await makePlan(t, date, sig); tab = 'plan'; } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Lernplan', e); } }
       view = 'topic';
     } catch (e) {
       if (e.name !== 'AbortError') err = e.message || 'Da ist etwas schiefgelaufen.';
@@ -10128,14 +10179,45 @@ Das ist für ein Spiel: Frage höchstens 70 Zeichen, jede Antwort höchstens 22 
     }
   }
 
+  /* ---------- Teil später dazunehmen ---------- */
+  async function addPart(t, k) {
+    if (busy || has(t, k)) return;
+    const secs = secsFor([k], false, false);
+    if (!secs.length) { t.parts = ALL.filter(x => partsOf(t).includes(x) || x === k); store(); tab = k; render(); return; }
+    if (!serverBase() || models.status !== 'ready') { await modelsReady; if (!serverBase() || models.status !== 'ready') { toast('Dafür braucht Blob die Verbindung zum Server', 'i-alert'); return; } }
+    busy = true; err = ''; ctrl = new AbortController(); view = 'make';
+    status = k === 'zettel' ? 'Blob schreibt den Lernzettel …' : k === 'karten' ? 'Blob schreibt Karteikarten …' : 'Blob denkt sich Quizfragen fürs Spiel aus …';
+    render();
+    try {
+      Blob.setState('thinking', true);
+      const msgs = [{ role: 'system', content: makePrompt(secs, false) }, { role: 'user', content: 'Thema: ' + t.titel + (t.fach ? ' (' + t.fach + ')' : '') + '\nUrsprünglicher Wunsch: ' + (t.req || t.titel) + '\n\nDer Lernstoff (halte dich daran):\n' + basis(t).slice(0, 9000) }];
+      let x = null;
+      for (let tries = 0; tries < 2 && !x; tries++) {
+        const out = await llm(msgs, ctrl.signal);
+        x = parseMake(out, secs);
+        if (!x) msgs.push({ role: 'assistant', content: out.slice(0, 3000) }, { role: 'user', content: 'Bitte halte dich genau an das Format mit ' + secs.map(s => '===' + SEC_KEY[s] + '===').join(', ') + '.' });
+      }
+      if (!x) throw new Error('Das hat nicht geklappt. Versuch es nochmal.');
+      if (k === 'zettel') t.zettel = x.zettel; else if (k === 'karten') t.karten = x.karten; else t.quiz = x.quiz;
+      t.parts = ALL.filter(y => partsOf(t).includes(y) || y === k); store(); tab = k;
+    } catch (e) { if (e.name !== 'AbortError') err = e.message || 'Da ist etwas schiefgelaufen.'; }
+    finally { busy = false; ctrl = null; Blob.relax(); view = 'topic'; if (isOpen) render(); }
+  }
+  function paneAdd(pane, t) {
+    const miss = PARTS.filter(([k]) => !has(t, k));
+    pane.innerHTML = '<p class="hw-p">Was soll Blob noch zu „' + esc(t.titel) + '“ machen?</p><div class="ls-parts">' +
+      miss.map(([k, n]) => '<button class="ls-part" data-l="addPart" data-v="' + k + '"><svg class="i"><use href="#i-plus"/></svg>' + n + '</button>').join('') + '</div>';
+  }
+
   /* ---------- Lernplan ---------- */
+  const planTools = (t) => { const x = [has(t, 'zettel') && ['den Lernzettel', '„Lernzettel lesen (10 Min.)“'], has(t, 'karten') && ['Karteikarten', '„Karteikarten üben (10 Min.)“'], has(t, 'test') && ['einen Übungstest mit Note', '„Übungstest machen“'], has(t, 'spiel') && ['ein Lernspiel', '„Lernspiel spielen“']].filter(Boolean); return x.length ? 'Die App hat ' + x.map(a => a[0]).join(', ') + ' – nutze sie, z. B. ' + x.map(a => a[1]).join(', ') + '. Andere Aufgaben (z. B. selbst aufschreiben, laut erklären, Aufgaben im Buch) sind auch gut.' : 'Gib konkrete Aufgaben wie „Stichpunkte selbst aufschreiben“, „jemandem laut erklären“, „Aufgaben im Buch rechnen“.'; };
   async function makePlan(t, date, signal) {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const n = daysUntil(date);
     if (!(n > 0)) throw new Error('Das Datum muss in der Zukunft liegen');
-    const heads = (t.zettel.match(/^#{1,3}\s+.+$/gm) || []).map(h => h.replace(/^#+\s+/, '')).join('; ');
+    const heads = ((t.zettel || '').match(/^#{1,3}\s+.+$/gm) || []).map(h => h.replace(/^#+\s+/, '')).join('; ') || basis(t).replace(/\s*\n\s*/g, '; ').slice(0, 1500);
     const prompt = 'Du bist Blob, ein Lernhelfer. Erstelle einen Lernplan bis zur Klassenarbeit.\nHeute ist ' + WDL[today.getDay()] + ', ' + dayStr(today) + '. Die Arbeit ist am ' + WDL[parseDay(date).getDay()] + ', ' + date + '. Bis dahin sind es ' + n + ' Tage.\n' +
-      'Regeln: Lerntage von heute bis zum Tag vor der Arbeit, höchstens 14 Lerntage (bei mehr Zeit Pausentage lassen, z. B. jeden zweiten Tag). Pro Tag 15–30 Minuten, 2–4 kleine, konkrete Aufgaben. Die App hat Lernzettel, Karteikarten, einen Übungstest mit Note und ein Lernspiel – nutze sie, z. B. „Karteikarten üben (10 Min.)“, „Übungstest machen“, „Lernspiel spielen“. Erst verstehen, dann üben, am Ende Test und Wiederholen. Der letzte Tag ist locker. Kein LaTeX, kein Markdown.\n' +
+      'Regeln: Lerntage von heute bis zum Tag vor der Arbeit, höchstens 14 Lerntage (bei mehr Zeit Pausentage lassen, z. B. jeden zweiten Tag). Pro Tag 15–30 Minuten, 2–4 kleine, konkrete Aufgaben. ' + planTools(t) + ' Erst verstehen, dann üben, am Ende Test und Wiederholen. Der letzte Tag ist locker. Kein LaTeX, kein Markdown.\n' +
       'Antworte NUR mit einem ```json-Block: {"tage":[{"datum":"JJJJ-MM-TT","titel":"kurz","aufgaben":["…","…"]}]}\n\nThema: ' + t.titel + (t.fach ? ' (' + t.fach + ')' : '') + '\nInhalt: ' + heads;
     const out = await llm([{ role: 'user', content: prompt }], signal);
     const j = parseJSON(out);
@@ -10154,7 +10236,7 @@ Antworte NUR mit einem \`\`\`json-Block:
     if (busy) return;
     busy = true; err = ''; ctrl = new AbortController(); t._testBusy = 'Blob schreibt deinen Test …'; render();
     try {
-      const out = await llm([{ role: 'system', content: TEST_PROMPT(lvl) }, { role: 'user', content: 'Lernstoff „' + t.titel + '“' + (t.fach ? ' (' + t.fach + ')' : '') + ':\n\n' + t.zettel }], ctrl.signal);
+      const out = await llm([{ role: 'system', content: TEST_PROMPT(lvl) }, { role: 'user', content: 'Lernstoff „' + t.titel + '“' + (t.fach ? ' (' + t.fach + ')' : '') + ':\n\n' + basis(t) }], ctrl.signal);
       const j = parseJSON(out);
       const fragen = (j && Array.isArray(j.fragen) ? j.fragen : []).map(q => {
         const typ = q.typ === 'auswahl' && Array.isArray(q.optionen) && q.optionen.length >= 2 ? 'auswahl' : 'offen';
@@ -10236,7 +10318,7 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
   function renderMake() {
     body.innerHTML = '<div class="hw-card"><h2 class="hw-h">Blob macht deinen Lernstoff</h2>' +
       '<div class="clip-making"><div class="clip-spin"></div><div id="lsStatus">' + esc(status) + '</div></div>' +
-      '<p class="hw-p">Das dauert meist ½–1 Minute: Lernzettel, Karteikarten und Quizfragen fürs Spiel.</p>' +
+      '<p class="hw-p">Das dauert meist ½–2 Minuten.</p>' +
       '<div class="hw-bar"><button class="btn" data-l="cancel">Abbrechen</button></div></div>';
   }
   const IDEAS = ['Bruchrechnung: Kürzen, Erweitern, Addieren', 'Photosynthese – Klasse 7', 'Englisch: Simple Past und Present Perfect', 'Die Französische Revolution', 'Satz des Pythagoras mit Beispielen'];
@@ -10244,22 +10326,23 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
     const def = new Date(); def.setDate(def.getDate() + 7);
     body.innerHTML = '<div class="hw-card">' +
       '<h2 class="hw-h">Lernstoff</h2>' +
-      '<p class="hw-p">Sag Blob, was du lernen musst – oder fotografiere die Seiten aus Buch oder Heft. Blob macht daraus einen <b>Lernzettel</b>, <b>Karteikarten</b>, einen <b>Übungstest mit Note</b>, einen <b>Lernplan</b> bis zur Arbeit und ein <b>Lernspiel</b>.</p>' +
+      '<p class="hw-p">Sag Blob, was du lernen musst – oder fotografiere die Seiten aus Buch oder Heft. Dann such dir aus, was Blob daraus machen soll.</p>' +
       (err ? '<p class="hw-p hw-warn">' + esc(err) + '</p>' : '') +
       '<textarea class="hw-text" id="lsReq" rows="3" placeholder="z. B. „Bruchrechnung, Klasse 6“ oder „Vokabeln Unit 3“"></textarea>' +
       (pics.length ? '<div class="ls-pics">' + pics.map((p, i) => '<div class="ls-pic"><img alt="" src="' + p.url + '"><button data-l="rmPic" data-i="' + i + '" aria-label="Foto entfernen">×</button></div>').join('') + '</div>' : '') +
       '<div class="ls-opts"><button class="btn" data-l="addPic"><svg class="i"><use href="#i-image"/></svg> Fotos' + (pics.length ? ' (' + pics.length + '/' + MAX_PICS + ')' : '') + '</button>' +
-      '<label class="ls-date"><input type="checkbox" id="lsHasDate"> Klassenarbeit am <input type="date" id="lsDate" class="input" value="' + dayStr(def) + '" min="' + dayStr(new Date(Date.now() + 864e5)) + '"></label>' +
-      '<span class="hw-sp"></span><button class="btn solid" data-l="make">Lernstoff machen</button></div>' +
+      '</div>' +
+      '<div class="ls-want"><div class="ls-want-h">Was möchtest du bekommen?</div><div class="ls-parts">' + PARTS.map(([k, n]) => '<button class="ls-part' + (want.includes(k) ? ' on' : '') + '" data-l="want" data-v="' + k + '" aria-pressed="' + want.includes(k) + '"><svg class="i"><use href="#i-check"/></svg>' + n + '</button>').join('') + '</div>' +
+      '<label class="ls-date"' + (want.includes('plan') ? '' : ' hidden') + '>Klassenarbeit am <input type="date" id="lsDate" class="input" value="' + (wantDate || dayStr(def)) + '" min="' + dayStr(new Date(Date.now() + 864e5)) + '"></label></div>' +
+      '<div class="hw-bar"><span class="hw-sp"></span><button class="btn solid" data-l="make"' + (want.length ? '' : ' disabled') + '>Lernstoff machen</button></div>' +
       '<div class="clip-ideas">' + IDEAS.map(t => '<button class="clip-idea" data-l="idea">' + esc(t) + '</button>').join('') + '</div>' +
       (topics.length ? '<h3 class="clip-h3">Dein Lernstoff</h3><div class="ls-list">' + topics.map(t => {
-        const sure = t.karten.filter(k => k.box >= 3).length, last = (t.grades || []).slice(-1)[0], d = t.examDate ? daysUntil(t.examDate) : null;
-        return '<div class="ls-item" data-l="open" data-id="' + t.id + '"><div class="ls-item-main"><b>' + esc(t.titel) + '</b><span>' + [t.fach, t.karten.length ? sure + '/' + t.karten.length + ' Karten sicher' : '', last ? 'Test: Note ' + last.note : '', d != null && d >= 0 ? (d === 0 ? 'Arbeit heute!' : 'Arbeit in ' + d + (d === 1 ? ' Tag' : ' Tagen')) : ''].filter(Boolean).map(esc).join(' · ') + '</span></div>' +
+        const sure = (t.karten || []).filter(k => k.box >= 3).length, last = (t.grades || []).slice(-1)[0], d = t.examDate ? daysUntil(t.examDate) : null;
+        return '<div class="ls-item" data-l="open" data-id="' + t.id + '"><div class="ls-item-main"><b>' + esc(t.titel) + '</b><span>' + [t.fach, has(t, 'karten') && t.karten.length ? sure + '/' + t.karten.length + ' Karten sicher' : '', last ? 'Test: Note ' + last.note : '', d != null && d >= 0 ? (d === 0 ? 'Arbeit heute!' : 'Arbeit in ' + d + (d === 1 ? ' Tag' : ' Tagen')) : ''].filter(Boolean).map(esc).join(' · ') + '</span></div>' +
           '<button class="clip-del" data-l="del" data-id="' + t.id + '" aria-label="Löschen">×</button></div>';
       }).join('') + '</div>' : '') + '</div>';
     const ta = $('#lsReq'); if (pending) { ta.value = pending; pending = ''; }
-    const hd = $('#lsHasDate'), dt = $('#lsDate');
-    dt.addEventListener('input', () => { hd.checked = true; });
+    $('#lsDate').addEventListener('input', (e) => { wantDate = e.target.value; });
   }
   const narrow = () => matchMedia('(max-width:520px)').matches;
   const TABS = [['zettel', 'Lernzettel'], ['karten', 'Karteikarten'], ['test', 'Test'], ['plan', 'Lernplan'], ['spiel', 'Spiel']];
@@ -10267,11 +10350,13 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
     const t = cur;
     body.innerHTML = '<div class="hw-card ls-card">' +
       '<div class="ls-head"><button class="icon-btn" data-l="back" aria-label="Zurück"><svg class="i"><use href="#i-left"/></svg></button><div class="ls-title"><h2 class="hw-h">' + esc(t.titel) + '</h2>' + (t.fach ? '<span class="ls-fach">' + esc(t.fach) + '</span>' : '') + '</div></div>' +
-      '<div class="hw-mode ls-tabs">' + TABS.map(([k, n]) => '<button class="hw-seg' + (tab === k ? ' on' : '') + '" data-l="tab" data-v="' + k + '">' + (narrow() ? n.replace(/^Lern(?=zettel|plan)/, '').replace(/^Kartei/, '').replace(/^./, c => c.toUpperCase()) : n) + '</button>').join('') + '</div>' +
+      '<div class="hw-mode ls-tabs">' + TABS.filter(([k]) => has(t, k)).map(([k, n]) => '<button class="hw-seg' + (tab === k ? ' on' : '') + '" data-l="tab" data-v="' + k + '">' + (narrow() ? n.replace(/^Lern(?=zettel|plan)/, '').replace(/^Kartei/, '').replace(/^./, c => c.toUpperCase()) : n) + '</button>').join('') + (partsOf(t).length < ALL.length ? '<button class="hw-seg ls-addtab' + (tab === 'add' ? ' on' : '') + '" data-l="tab" data-v="add" aria-label="Mehr dazunehmen" title="Mehr dazunehmen"><svg class="i"><use href="#i-plus"/></svg></button>' : '') + '</div>' +
       (err ? '<p class="hw-p hw-warn">' + esc(err) + '</p>' : '') +
       '<div id="lsPane"></div></div>';
     const pane = $('#lsPane');
-    if (tab === 'zettel') paneZettel(pane, t);
+    if (tab === 'add' ? partsOf(t).length >= ALL.length : !has(t, tab)) tab = partsOf(t)[0];
+    if (tab === 'add') paneAdd(pane, t);
+    else if (tab === 'zettel') paneZettel(pane, t);
     else if (tab === 'karten') paneKarten(pane, t);
     else if (tab === 'test') paneTest(pane, t);
     else if (tab === 'plan') panePlan(pane, t);
@@ -10383,7 +10468,7 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
     if (t._planBusy) { pane.innerHTML = '<div class="clip-making"><div class="clip-spin"></div><div>Blob macht deinen Lernplan …</div></div>'; return; }
     if (!P) { pane.innerHTML = '<p class="hw-p">Sag Blob, wann die Arbeit ist. Er verteilt den Stoff auf die Tage davor – jeden Tag nur 15–30 Minuten – und du hakst ab, was du geschafft hast.</p>' + form('Lernplan machen'); return; }
     const all = P.tage.flatMap(d => d.aufgaben), done = all.filter(a => a.done).length, left = daysUntil(P.datum), today = dayStr(new Date());
-    const link = (txt) => /karteikart/i.test(txt) ? 'karten' : /test|probe/i.test(txt) ? 'test' : /spiel/i.test(txt) ? 'spiel' : /lernzettel|zettel|lesen/i.test(txt) ? 'zettel' : '';
+    const link = (txt) => { const k = /karteikart/i.test(txt) ? 'karten' : /test|probe/i.test(txt) ? 'test' : /spiel/i.test(txt) ? 'spiel' : /lernzettel|zettel/i.test(txt) ? 'zettel' : ''; return k && has(t, k) ? k : ''; };
     pane.innerHTML = '<div class="lp-head"><div><b>Klassenarbeit: ' + fmtDay(P.datum) + '</b><span>' + (left > 1 ? 'noch ' + left + ' Tage' : left === 1 ? 'morgen!' : left === 0 ? 'heute – viel Erfolg!' : 'vorbei') + '</span></div><div class="lp-pct">' + Math.round(done / Math.max(1, all.length) * 100) + ' %</div></div>' +
       '<div class="lk-bar"><i class="s" style="width:' + (done / Math.max(1, all.length) * 100) + '%"></i></div>' +
       '<div class="lp-days">' + P.tage.map((d, di) => {
@@ -10649,16 +10734,27 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
   body.addEventListener('click', async (e) => {
     const el = e.target.closest('[data-l]'); if (!el || el.disabled) return;
     const a = el.dataset.l, t = cur;
-    if (a === 'make') { const hd = $('#lsHasDate'); make(($('#lsReq').value || ''), hd && hd.checked ? $('#lsDate').value : ''); }
+    if (a === 'make') {
+      const d = $('#lsDate') ? $('#lsDate').value : '';
+      if (want.includes('plan') && !(daysUntil(d) > 0)) { toast('Wähl das Datum der Klassenarbeit (in der Zukunft)', 'i-alert'); return; }
+      make(($('#lsReq').value || ''), want.includes('plan') ? d : '', want);
+    }
+    else if (a === 'want') {
+      const k = el.dataset.v; want = want.includes(k) ? want.filter(x => x !== k) : ALL.filter(x => want.includes(x) || x === k); saveWant();
+      el.classList.toggle('on', want.includes(k)); el.setAttribute('aria-pressed', want.includes(k));
+      const dl = body.querySelector('.ls-date'); if (dl) dl.hidden = !want.includes('plan');
+      const mb = body.querySelector('[data-l="make"]'); if (mb) mb.disabled = !want.length;
+    }
     else if (a === 'idea') { $('#lsReq').value = el.textContent; }
     else if (a === 'addPic') { pending = ($('#lsReq') || {}).value || ''; pickPics(pics, render); }
     else if (a === 'rmPic') { pending = ($('#lsReq') || {}).value || ''; pics.splice(+el.dataset.i, 1); render(); }
     else if (a === 'cancel') { if (ctrl) ctrl.abort(); }
-    else if (a === 'open') { const x = topics.find(y => y.id === el.dataset.id); if (x) { cur = x; tab = 'zettel'; err = ''; K = null; view = 'topic'; render(); } }
+    else if (a === 'open') { const x = topics.find(y => y.id === el.dataset.id); if (x) { cur = x; tab = partsOf(x)[0]; err = ''; K = null; view = 'topic'; render(); } }
     else if (a === 'del') { e.stopPropagation(); const x = topics.find(y => y.id === el.dataset.id); if (x && confirm('„' + x.titel + '“ löschen?')) { topics = topics.filter(y => y !== x); store(); render(); } }
     else if (a === 'back') { if (G.run) gPause(); view = 'start'; err = ''; render(); }
     else if (a === 'tab') { if (G.run) gPause(); tab = el.dataset.v; err = ''; render(); body.scrollTop = 0; }
     else if (!t) return;
+    else if (a === 'addPart') addPart(t, el.dataset.v);
     else if (a === 'hand') makeHand(t);
     else if (a === 'handShare') { try { await navigator.share({ files: await handFiles() }); } catch (err2) { if (err2.name !== 'AbortError') toast('Teilen ging nicht – tippe auf „Als Datei“', 'i-alert'); } }
     else if (a === 'handFile') { for (const f of await handFiles()) { const l = document.createElement('a'); l.href = URL.createObjectURL(f); l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 8000); } }
@@ -10714,7 +10810,7 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
     if (!busy && (text || view !== 'topic')) { view = 'start'; err = ''; }
     pending = text || '';
     render();
-    if (text && !busy) make(text);
+    if (text && !busy) { const ps = partsFromText(text), w = want.filter(k => k !== 'plan'); make(text, '', ps.length ? ps : w.length ? w : ALL.filter(k => k !== 'plan')); }
   }
   function close() {
     if (!isOpen) return;
