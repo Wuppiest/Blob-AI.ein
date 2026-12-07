@@ -149,6 +149,9 @@ export default {
       return handleTranscribe(request, env, cors);
     }
 
+    // Blobs eigene Stimmen (Piper, laufen im Browser): Bausteine und Stimmdateien durchreichen
+    if (path.startsWith('/tts/') && request.method === 'GET') return handleTts(path.slice(5), cors);
+
     return json({ error: 'Nicht gefunden.' }, 404, cors);
   },
 };
@@ -853,4 +856,78 @@ function json(data, status, headers) {
     status,
     headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' },
   });
+}
+
+
+/* ========================= Blobs Stimmen (Piper) =========================
+   Die Sprachausgabe läuft komplett im Browser (kostenlos, unbegrenzt). Der Server reicht nur die Dateien durch:
+   ONNX-Laufzeit, Aussprache (espeak-ng, auf Deutsch zugeschnitten: 0,9 MB statt 18 MB) und die Stimmen von Hugging Face. */
+const TTS_CDN = 'https://cdn.jsdelivr.net/npm/';
+const TTS_PW = '@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
+const TTS_FILES = {
+  'ort.js': ['onnxruntime-web@1.18.0/dist/ort.wasm.min.js', 'text/javascript; charset=utf-8'],
+  'ort-wasm-simd.wasm': ['onnxruntime-web@1.18.0/dist/ort-wasm-simd.wasm', 'application/wasm'],
+  'ort-wasm.wasm': ['onnxruntime-web@1.18.0/dist/ort-wasm.wasm', 'application/wasm'],
+  'phonemize.wasm': [TTS_PW + '.wasm', 'application/wasm'],
+};
+const TTS_HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/';
+const TTS_VOICES = {
+  kerstin: 'kerstin/low/de_DE-kerstin-low',
+  ramona: 'ramona/low/de_DE-ramona-low',
+  eva_k: 'eva_k/x_low/de_DE-eva_k-x_low',
+  thorsten: 'thorsten/medium/de_DE-thorsten-medium',
+  thorsten_emotional: 'thorsten_emotional/medium/de_DE-thorsten_emotional-medium',
+  karlsson: 'karlsson/low/de_DE-karlsson-low',
+  pavoque: 'pavoque/low/de_DE-pavoque-low',
+};
+const TTS_KEEP = (f) => !/_dict$/.test(f) || /\/de_dict$/.test(f);
+async function ttsGet(u, init = {}) {
+  const r = await fetch(u, { ...init, cf: { cacheTtl: 2592000, cacheEverything: true } });
+  if (!r.ok) throw new Error('Quelle ' + r.status + ' ' + u);
+  return r;
+}
+async function ttsMeta() {
+  const js = await (await ttsGet(TTS_CDN + TTS_PW + '.js')).text();
+  const m = js.match(/loadPackage\((\{"files":[\s\S]*?\})\)/);
+  if (!m) throw new Error('Paket unbekannt');
+  const meta = JSON.parse(m[1]);
+  const keep = meta.files.filter(f => TTS_KEEP(f.filename)).sort((a, b) => a.start - b.start);
+  let pos = 0;
+  const files = keep.map(f => { const n = { ...f, start: pos, end: pos + (f.end - f.start) }; pos = n.end; return n; });
+  return { js, raw: m[1], meta, keep, files, size: pos };
+}
+async function handleTts(name, cors) {
+  const hdr = (type, len) => ({ ...cors, 'Content-Type': type, 'Cache-Control': 'public, max-age=2592000', ...(len ? { 'Content-Length': String(len) } : {}) });
+  try {
+    if (TTS_FILES[name]) {
+      const [p, t] = TTS_FILES[name], r = await ttsGet(TTS_CDN + p);
+      return new Response(r.body, { headers: hdr(t, r.headers.get('Content-Length')) });
+    }
+    if (name === 'phonemize.js') {
+      const { js, raw, meta, files, size } = await ttsMeta();
+      return new Response(js.replace(raw, JSON.stringify({ ...meta, files, remote_package_size: size })), { headers: hdr('text/javascript; charset=utf-8') });
+    }
+    if (name === 'phonemize.data') {
+      const { keep, files, size } = await ttsMeta();
+      // zusammenhängende Bereiche gezielt holen (Range), statt die ganzen 18 MB
+      const ranges = [];
+      for (const f of keep) { const l = ranges[ranges.length - 1]; if (l && f.start <= l[1]) l[1] = Math.max(l[1], f.end); else ranges.push([f.start, f.end]); }
+      const parts = await Promise.all(ranges.map(async ([a, b]) => {
+        const r = await ttsGet(TTS_CDN + TTS_PW + '.data', { headers: { Range: 'bytes=' + a + '-' + (b - 1) } });
+        const buf = new Uint8Array(await r.arrayBuffer());
+        return { a, buf: r.status === 206 ? buf : buf.subarray(a, b) };
+      }));
+      const out = new Uint8Array(size);
+      keep.forEach((f, i) => { const pt = parts.find(p => f.start >= p.a && f.end <= p.a + p.buf.length); out.set(pt.buf.subarray(f.start - pt.a, f.end - pt.a), files[i].start); });
+      return new Response(out, { headers: hdr('application/octet-stream', size) });
+    }
+    const vm = name.match(/^voice\/([a-z_]+)\.(onnx|onnx\.json)$/);
+    if (vm && TTS_VOICES[vm[1]]) {
+      const r = await ttsGet(TTS_HF + TTS_VOICES[vm[1]] + '.' + vm[2]);
+      return new Response(r.body, { headers: hdr(vm[2] === 'onnx' ? 'application/octet-stream' : 'application/json; charset=utf-8', r.headers.get('Content-Length')) });
+    }
+  } catch (e) {
+    return json({ error: 'Stimme konnte nicht geladen werden.', detail: String(e.message || e) }, 502, cors);
+  }
+  return json({ error: 'Nicht gefunden.' }, 404, cors);
 }
