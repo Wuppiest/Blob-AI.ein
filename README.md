@@ -174,6 +174,9 @@ Links auf **Clips** tippen oder im Chat z. B. „Mach mir ein Erklärvideo über
 - **Speichern:**
   - Die letzten 12 Clips bleiben auf dem Gerät, zusammen mit der eingesprochenen Stimme.
   - **Als Video speichern:** Macht eine MP4- bzw. WebM-Datei mit Blobs Stimme, Bild, Untertiteln, Tönen und Musik. Der Clip läuft dafür einmal in Echtzeit durch. Blob spricht den Text vorher ein (bei einer Minute Clip etwa 10 Sekunden), dadurch passen Bild und Stimme genau zusammen.
+    - **Am iPhone:** Wenn das Video fertig ist, erscheint „In Fotos sichern“. Danach im Teilen-Fenster auf „Video sichern“ tippen, dann liegt es in der Fotos-App. „Als Datei“ speichert es stattdessen in der Dateien-App. Den Knopf braucht es, weil das Teilen-Fenster nur direkt nach einem Tippen aufgehen darf.
+    - **Am Android-Handy:** Genauso mit „In Galerie sichern“, z. B. in Google Fotos.
+    - **Am Computer:** Die Datei wird direkt heruntergeladen.
   - Nur wenn Blobs eigene Stimme nicht geht (z. B. sehr alter Browser), gibt es stattdessen die Knöpfe „Mit Stimme aufnehmen“ und „Ohne Stimme speichern“:
   - **Mit Stimme aufnehmen:** Die Stimme kommt dann von der Sprachausgabe des Geräts. Deshalb nimmt der Knopf sie über den Ton des Geräts mit auf:
     - **Am Computer (Chrome, Edge):** Die App fragt, ob sie den Bildschirm teilen darf. Wähle „Gesamter Bildschirm“ und hake „Systemaudio teilen“ an. Aufgenommen wird nur das Video selbst (1280×720), nicht dein Bildschirm, aber mit dem Ton: Stimme, Töne und Musik. Am Ende speichert die App die Datei.

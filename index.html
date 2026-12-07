@@ -800,7 +800,10 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .clip-rec-in ol{margin:8px 0 12px 18px;padding:0}
 .clip-rec-in li{margin:4px 0}
 .clip-rec-in p{margin:6px 0 12px}
-.clip-rec-btns{display:flex;gap:8px}
+.clip-rec-btns{display:flex;gap:8px;flex-wrap:wrap}
+.clip-rec-btns .btn{white-space:nowrap}
+.clip-rec-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.clip-rec-x{background:none;border:0;color:#fff;opacity:.7;font-size:18px;line-height:1;padding:4px 6px;cursor:pointer}
 .clip-count{font-size:min(30vw,160px);font-weight:800;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6)}
 .clip-rec-badge{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:8px;background:rgba(12,14,20,.8);color:#fff;font-size:13px;font-weight:600;padding:5px 6px 5px 10px;border-radius:10px}
 .clip-rec-badge .btn{height:26px;padding:0 9px;font-size:12px}
@@ -1472,7 +1475,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.34.1',
+  version: '0.35.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -9364,8 +9367,25 @@ So antwortest du:
     const blob = new window.Blob(chunks, { type: (mime || 'video/webm').split(';')[0] });
     const name = (title || 'Clip').replace(/[^\wÄÖÜäöüß -]/g, '').trim().replace(/\s+/g, '-') + suffix + (blob.type.includes('mp4') ? '.mp4' : '.webm');
     const file = new File([blob], name, { type: blob.type });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+    const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    // Handy: über das Teilen-Menü landet das Video in Fotos („Video sichern“). Das Menü darf nur direkt nach einem Tippen aufgehen –
+    // nach der Aufnahme ist das vorbei, darum fragt Blob kurz mit einem Knopf nach.
+    if (canShare && (isIOSDev() || /Android/i.test(navigator.userAgent))) {
+      if (navigator.userActivation && navigator.userActivation.isActive && await shareVid(file) === 'ok') return;
+      lastVid = file;
+      recBox('<div class="clip-rec-in"><div class="clip-rec-top"><b>Dein Video ist fertig 🎉</b><button class="clip-rec-x" data-a="vidClose" aria-label="Schließen">✕</button></div><p>' + (isIOSDev() ? 'Danach im Fenster auf <b>„Video sichern“</b> tippen – dann ist es in deiner Fotos-App.' : 'Danach z. B. Google Fotos oder „Speichern“ wählen.') + '</p>' +
+        '<div class="clip-rec-btns"><button class="btn solid" data-a="vidShare">' + (isIOSDev() ? 'In Fotos sichern' : 'In Galerie sichern') + '</button><button class="btn" data-a="vidFile">Als Datei</button></div></div>');
+      return;
+    }
+    if (canShare && navigator.userActivation && navigator.userActivation.isActive && await shareVid(file) !== 'fail') return;
+    downloadVid(file);
+  }
+  let lastVid = null;
+  async function shareVid(file) {
+    try { await navigator.share({ files: [file], title: file.name.replace(/\.\w+$/, '') }); return 'ok'; } catch (e) { return e.name === 'AbortError' ? 'abort' : 'fail'; }
+  }
+  function downloadVid(file) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
   }
 
   /* ---------- Mit Stimme aufnehmen ----------
@@ -9516,6 +9536,9 @@ So antwortest du:
     else if (a === 'voice') { e.preventDefault(); pause(); $('#userBtn').click(); setTimeout(() => { const v = $('#setVoice'); if (v) { v.scrollIntoView({ block: 'center' }); v.focus({ preventScroll: true }); } }, 120); }
     else if (a === 'recGo') recGuideGo();
     else if (a === 'recStop') stopRec(false);
+    else if (a === 'vidShare') { if (!lastVid) return; const r = await shareVid(lastVid); if (r === 'ok') { lastVid = null; recBox(''); } else if (r === 'fail') toast('Das ging nicht – tippe auf „Als Datei“', 'i-alert'); }
+    else if (a === 'vidFile') { if (lastVid) downloadVid(lastVid); lastVid = null; recBox(''); }
+    else if (a === 'vidClose') { lastVid = null; recBox(''); }
     else if (a === 'again') { if (cur) { const r = cur.req; make(r); } }
     else if (a === 'new') { stopPlay(); view = 'start'; err = ''; render(); }
     else if (a === 'edit') { const v = ($('#clipEdit').value || '').trim(); if (v && cur) make(v, cur); }
