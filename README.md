@@ -162,6 +162,13 @@ Die Tafel ist ein eigener Bildschirm: Tippe im Eingabefeld auf **Tafel** oder li
     - **Nachprüfen:** Blob vergleicht seine Lösung mit dem Arbeitsblatt. Er schaut, ob jede Aufgabe da ist, die Nummern stimmen und alles richtig ist, und bessert es wenn nötig aus.
   - Fragt man nach („1c ist falsch“) und es stimmt doch, sagt Blob das, und das Blatt bleibt, wie es ist.
 
+### Handschrift als Schriftart exportieren
+Unter **Handschrift → Anlernen** gibt es, sobald die Schrift angelernt ist, den Knopf **„Handschrift exportieren“**. Blob macht daraus eine echte Schriftdatei (.otf) mit allen angelernten Zeichen. Den Namen der Schrift kannst du selbst wählen.
+- **iPhone/iPad:** Die Datei speichern (oder teilen) und mit einer App wie **iFont** installieren: in iFont „Import“ → Datei wählen → „Installieren“, dann das Profil in den Einstellungen unter „Allgemein → VPN und Geräteverwaltung“ installieren. Danach steht die Schrift in Pages, Keynote, Word, GoodNotes und anderen Apps zur Auswahl.
+- **Computer:** Doppelklick auf die Datei → „Installieren“.
+- Pro Zeichen nimmt Blob die typischste deiner Schriftproben. Die Abstände kommen aus deinem Satz.
+- Der Schrift-Baukasten (opentype.js) wird beim ersten Mal aus dem Internet geladen, danach läuft alles auf dem Gerät. Kostenlos und unbegrenzt.
+
 ## Clips (Erklärvideos)
 Links auf **Clips** tippen oder im Chat z. B. „Mach mir ein Erklärvideo über Brüche“ schreiben. Blob macht daraus ein kurzes Lernvideo.
 
