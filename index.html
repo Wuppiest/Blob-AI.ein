@@ -873,7 +873,9 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hw-text{width:100%;resize:vertical;border-radius:12px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);padding:12px 14px;font:inherit;font-size:16px;line-height:1.5}
 .hw-out{width:100%;border-radius:12px;overflow:hidden;background:#fbfaf5}
 .hw-out canvas{display:block}
-.hw-tabs{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border)}
+.hw-tabs{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);min-width:0;overflow-x:auto;scrollbar-width:none}
+.hw-tabs::-webkit-scrollbar{display:none}
+@media (max-width:520px){.hw-tab{padding:0 9px;font-size:13px}.hw-tab svg{display:none}.hw-top{gap:8px;padding-left:12px;padding-right:8px}}
 .hw-tab{height:30px;padding:0 12px;border-radius:8px;font-size:13.5px;color:var(--text-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .hw-tab svg{width:14px;height:14px}
 .hw-tab.on{background:var(--surface-3);color:var(--text)}
@@ -898,6 +900,40 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hw-mode{display:flex;width:max-content;max-width:100%;gap:2px;padding:3px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);margin-top:12px;overflow-x:auto}
 .hw-seg{height:32px;padding:0 13px;border-radius:8px;font-size:13.5px;color:var(--text-2);white-space:nowrap}
 .hw-seg.on{background:var(--surface-3);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.hw-card.wb-card{max-width:1180px}
+.wb{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.wb .hw-mode{margin-top:0}
+.wb-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.wb-ic{font-size:18px;width:36px;height:36px}
+.wb-scroll{overflow:auto;max-height:80vh;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);padding:12px;-webkit-overflow-scrolling:touch}
+.wb-page{position:relative;margin:0 auto;aspect-ratio:1240/1754;box-shadow:0 4px 18px rgba(0,0,0,.35);border-radius:2px;background:#fdfdf8;min-width:0}
+.wb-page svg{display:block;width:100%;height:100%}
+.wb-ov{position:absolute;inset:0}
+.wb-box{position:absolute;border:1.5px dashed transparent;border-radius:6px;cursor:pointer}
+.wb-box:hover{border-color:rgba(59,130,246,.4)}
+.wb-box.empty{border-color:rgba(100,116,139,.5)}
+.wb-box.sel{border:1.5px solid #3b82f6;cursor:move;touch-action:none;background:rgba(59,130,246,.05)}
+.wb-h{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #3b82f6;touch-action:none;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.wb-h::after{content:'';position:absolute;inset:-12px}
+.wb-hl{left:-9px;top:50%;margin-top:-8px;cursor:ew-resize}
+.wb-hr{right:-9px;top:50%;margin-top:-8px;cursor:ew-resize}
+.wb-hs{right:-9px;bottom:-9px;cursor:nwse-resize;background:#3b82f6}
+.wb-side{display:flex;flex-direction:column;gap:14px;position:sticky;top:0}
+.wb-sec{display:flex;flex-direction:column;gap:11px;padding:14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}
+.wb-lab{font-size:13px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em}
+.wb-row{display:grid;grid-template-columns:100px minmax(0,1fr) 58px;align-items:center;gap:10px;font-size:13.5px;color:var(--text-2)}
+.wb-row b{font-weight:500;color:var(--text);text-align:right;font-size:12.5px;white-space:nowrap}
+.wb-row input[type=range]{width:100%;accent-color:var(--accent)}
+.wb-row>div{grid-column:2 / 4}
+.wb-chips{display:flex;flex-wrap:wrap;gap:7px}
+.wb-col{width:26px;height:26px;border-radius:50%;background:var(--c);border:2px solid var(--border-2);flex:none}
+.wb-col.none{background:linear-gradient(135deg,transparent 45%,#dc2626 46%,#dc2626 54%,transparent 55%)}
+.wb-col.on{outline:2px solid var(--accent);outline-offset:2px}
+.wb-al .hw-seg{height:28px;padding:0 11px}
+.wb-chk{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text)}
+.wb-chk input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.wb-note{font-size:12.5px;margin:0}
+@media (max-width:900px){.wb{grid-template-columns:minmax(0,1fr)}.wb-side{position:static}.wb-scroll{max-height:none;padding:8px}}
 .hw-seg[disabled]{opacity:.6}
 .hw-rlabel{font-size:13px;font-weight:600;color:var(--text-2);margin:14px 0 6px}
 .hw-rlabel:first-child{margin-top:0}
@@ -1214,7 +1250,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
     <div class="hw" id="hw" hidden>
       <div class="hw-top">
         <span class="hw-title"><svg class="i"><use href="#i-pencil"/></svg><span class="hw-tt">Handschrift</span></span>
-        <div class="hw-tabs" role="tablist"><button class="hw-tab" data-tab="learn" role="tab">Anlernen</button><button class="hw-tab" data-tab="ask" role="tab"><svg class="i"><use href="#i-sparkle"/></svg>Blob fragen</button></div>
+        <div class="hw-tabs" role="tablist"><button class="hw-tab" data-tab="learn" role="tab">Anlernen</button><button class="hw-tab" data-tab="write" role="tab">Schreiben</button><button class="hw-tab" data-tab="ask" role="tab"><svg class="i"><use href="#i-sparkle"/></svg>Blob fragen</button></div>
         <span class="hw-prog" id="hwProg"></span>
         <button class="icon-btn" id="hwClose" aria-label="Handschrift schließen"><svg class="i"><use href="#i-x"/></svg></button>
       </div>
@@ -1475,7 +1511,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.35.0',
+  version: '0.36.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -7162,7 +7198,7 @@ const HW = (() => {
   function setProg() {
     const d = doneCount();
     prog.textContent = view === 'chars' ? 'Zeichen ' + (idx + 1) + ' von ' + CHARS.length + ' · ' + d + ' fertig'
-      : view === 'sentence' ? 'Fast geschafft: der Satz' : view === 'ask' ? (ask.busy ? 'Blob arbeitet …' : '') : d + ' von ' + CHARS.length + ' Zeichen' + (profile.metrics ? ' · Satz fertig' : '');
+      : view === 'sentence' ? 'Fast geschafft: der Satz' : view === 'write' ? '' : view === 'ask' ? (ask.busy ? 'Blob arbeitet …' : '') : d + ' von ' + CHARS.length + ' Zeichen' + (profile.metrics ? ' · Satz fertig' : '');
   }
   function render() {
     pads = []; sheet = null; lastPad = null;
@@ -7170,8 +7206,10 @@ const HW = (() => {
     else if (view === 'sentence') renderSentence();
     else if (view === 'done') renderDone();
     else if (view === 'ask') renderAsk();
+    else if (view === 'write') renderWrite();
     else renderIntro();
-    root.querySelectorAll('.hw-tab').forEach(b => b.classList.toggle('on', (b.dataset.tab === 'ask') === (view === 'ask')));
+    const tab = view === 'ask' ? 'ask' : view === 'write' ? 'write' : 'learn';
+    root.querySelectorAll('.hw-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     setProg();
     body.scrollTop = 0;
   }
@@ -7384,16 +7422,9 @@ const HW = (() => {
     body.innerHTML = '<div class="hw-card">' +
       '<h2 class="hw-h">' + (complete() ? 'Deine Handschrift ist angelernt' : 'Deine Handschrift (noch nicht ganz fertig)') + '</h2>' +
       '<p class="hw-p">' + d + ' von ' + CHARS.length + ' Zeichen' + (m ? ' · Abstand zwischen Buchstaben: ' + m.letter.toFixed(2) + ' · zwischen Wörtern: ' + m.word.toFixed(2) + ' · Größe im Satz: ' + Math.round((m.scale || 1) * 100) + ' %' : ' · Satz fehlt noch') + '</p>' +
-      '<p class="hw-p">Erste Vorschau – tipp einen Text ein, er erscheint in deiner Schrift. Fehlende Zeichen sind grau.</p>' +
-      '<textarea class="hw-text" id="hwText" rows="3">Hallo! Das hier ist meine eigene Handschrift. 1, 2, 3 – los geht’s?</textarea>' +
-      '<div class="hw-out" id="hwOut"><canvas></canvas></div>' +
-      '<div class="hw-bar"><button class="btn solid" data-a="toAsk"><svg class="i"><use href="#i-sparkle"/></svg> Blob fragen: Arbeitsblatt ausfüllen</button></div>' +
-      '<div class="hw-bar"><button class="btn" data-a="again">Neu mischen</button><button class="btn" data-a="png"><svg class="i"><use href="#i-download"/></svg> Als Bild</button><span class="hw-sp"></span></div>' +
+      '<div class="hw-bar"><button class="btn solid" data-a="toWrite"><svg class="i"><use href="#i-pencil"/></svg> Selber schreiben (A4-Blatt)</button><button class="btn" data-a="toAsk"><svg class="i"><use href="#i-sparkle"/></svg> Blob fragen: Arbeitsblatt ausfüllen</button></div>' +
       '<div class="hw-bar"><button class="btn" data-a="fix">Zeichen ansehen und nachbessern</button><button class="btn" data-a="redoSentence">Satz neu schreiben</button><span class="hw-sp"></span><button class="btn danger" data-a="wipe">Alles löschen</button></div>' +
       '</div>';
-    const ta = $('#hwText');
-    ta.addEventListener('input', preview);
-    requestAnimationFrame(preview);
   }
   function preview() {
     const out = $('#hwOut'), ta = $('#hwText');
@@ -7412,6 +7443,289 @@ const HW = (() => {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
+
+  /* ---------- Selber schreiben: A4-Blatt mit Textfeldern (wie in GoodNotes) ---------- */
+  const WP = { W: 1240, H: 1754, LH: 60, TOP: 170, LEFT: 165, RIGHT: 1150 };
+  const WCOLS = [['Blau', '#1d4ed8'], ['Schwarz', '#111111'], ['Rot', '#dc2626'], ['Grün', '#15803d'], ['Bleistift', '#4b4b4b'], ['Lila', '#7e22ce'], ['Orange', '#ea580c'], ['Türkis', '#0d9488']];
+  const WBGS = [['', 'Kein Hintergrund'], ['#fde68a', 'Gelb'], ['#bbf7d0', 'Grün'], ['#bfdbfe', 'Blau'], ['#fbcfe8', 'Rosa']];
+  const WFMT = {
+    size: (v) => Math.round(v),
+    lh: (v) => (+v).toFixed(2).replace(/0$/, '').replace('.', ',') + '×',
+    letter: (v) => +v === 0 ? 'normal' : (v > 0 ? '+' : '') + Math.round(v * 100) + ' %',
+    word: (v) => Math.round(v * 100) + ' %',
+    w: (v) => Math.round(v / WP.W * 210) + ' mm',
+  };
+  let wdoc = null, wsel = null, wzoom = 1, wundo = [], wredo = [], wlast = 0, wout = 'blatt', wfile = null, wfileKey = '', wprepT = 0, wsaveT = 0, wdrag = null;
+  const wcache = new Map();
+  const newBox = (o) => Object.assign({ id: uid(), x: WP.LEFT, y: WP.TOP - 40, w: WP.RIGHT - WP.LEFT, text: '', size: 37, color: '#1d4ed8', align: 'left', lh: 1.6, letter: 0, word: 1, snap: true, bg: '', border: false, under: false, seed: 1 }, o || {});
+  async function wLoad() {
+    if (wdoc) return;
+    try { wdoc = await dbGet('blatt'); } catch (_) { wdoc = null; }
+    if (!wdoc || !Array.isArray(wdoc.boxes)) wdoc = { paper: 'liniert', boxes: [newBox({ text: 'Hallo! Das hier ist meine eigene Handschrift.\nTippe auf das Textfeld: Dann kannst du es verschieben, an den Griffen breiter oder größer ziehen und rechts alles einstellen.' })] };
+  }
+  const wBox = (id) => wdoc && wdoc.boxes.find(b => b.id === id);
+  // Rückgängig: vor einer Änderung den Stand merken (schnelle Änderungen hintereinander zählen als eine)
+  function wTouch() { const now = Date.now(); if (now - wlast > 900) { wundo.push(JSON.stringify(wdoc)); if (wundo.length > 80) wundo.shift(); wredo = []; } wlast = now; }
+  function wChanged() { clearTimeout(wsaveT); wsaveT = setTimeout(() => dbSet('blatt', wdoc).catch(() => {}), 500); clearTimeout(wprepT); wprepT = setTimeout(wPrep, 1200); }
+  function wUndo(redo) {
+    const from = redo ? wredo : wundo, to = redo ? wundo : wredo;
+    if (!from.length) return;
+    to.push(JSON.stringify(wdoc)); wdoc = JSON.parse(from.pop()); wlast = 0;
+    if (wsel && !wBox(wsel)) wsel = null;
+    body.querySelectorAll('[data-w="paper"]').forEach(x => x.classList.toggle('on', x.dataset.v === wdoc.paper));
+    wDraw(); wPanel(); wChanged();
+  }
+  // Zufall mit Startwert: dieselbe Zeile sieht immer gleich aus (bis „Neu mischen“)
+  function seeded(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+    return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  }
+  function wWrap(str, z, maxW, sp) {
+    const words = str.split(/ +/).filter(Boolean), res = []; let cur = '';
+    for (let wd of words) {
+      while (labelWidth(wd, z, sp) > maxW && wd.length > 1) {
+        let k = wd.length - 1; while (k > 1 && labelWidth(wd.slice(0, k) + '-', z, sp) > maxW) k--;
+        if (cur) { res.push(cur); cur = ''; }
+        res.push(wd.slice(0, k) + '-'); wd = wd.slice(k);
+      }
+      const t = cur ? cur + ' ' + wd : wd;
+      if (cur && labelWidth(t, z, sp) > maxW) { res.push(cur); cur = wd; } else cur = t;
+    }
+    if (cur) res.push(cur);
+    return res.length ? res : [''];
+  }
+  const wGrid = () => wdoc.paper === 'liniert' ? WP.LH : wdoc.paper === 'kariert' ? WP.LH / 2 : 0;
+  // Ein Textfeld setzen (lokale Koordinaten: links oben = 0,0)
+  function wLay(b) {
+    const gr = b.snap ? wGrid() : 0;
+    const key = JSON.stringify([b.text, b.w, b.size, b.color, b.align, b.lh, b.letter, b.word, b.bg, b.border, b.under, b.seed, gr]);
+    const c = wcache.get(b.id); if (c && c.key === key) return c;
+    const z = b.size, sp = { letter: b.letter * .3, word: b.word };
+    let lh = z * b.lh; if (gr) lh = Math.max(gr, Math.round(lh / gr) * gr);
+    const lines = [];
+    for (const para of String(b.text).replace(/\r/g, '').split('\n')) lines.push(...(para.trim() ? wWrap(para.trim(), z, b.w, sp) : ['']));
+    const R = Math.random; let svg = '';
+    try {
+      lines.forEach((t, i) => {
+        if (!t) return;
+        Math.random = seeded(b.seed + '|' + t);
+        const lw = labelWidth(t, z, sp), x = b.align === 'center' ? (b.w - lw) / 2 : b.align === 'right' ? b.w - lw : 0, base = z + i * lh;
+        svg += svgLabel(t, x, base, z, b.color, sp);
+        if (b.under) {
+          const y = base + z * .22, j = () => (Math.random() - .5) * 3;
+          svg += '<path d="M' + (x - 3).toFixed(1) + ' ' + (y + j()).toFixed(1) + 'Q' + (x + lw / 2).toFixed(1) + ' ' + (y + 2 + j()).toFixed(1) + ' ' + (x + lw + 4).toFixed(1) + ' ' + (y + j()).toFixed(1) + '" fill="none" stroke="' + b.color + '" stroke-width="' + Math.max(2, z * .07).toFixed(1) + '" stroke-linecap="round"/>';
+        }
+      });
+    } finally { Math.random = R; }
+    const h = z * 1.05 + (lines.length - 1) * lh + z * .45;
+    const fr = 'x="-14" y="-12" width="' + (b.w + 28).toFixed(1) + '" height="' + (h + 24).toFixed(1) + '" rx="12"';
+    let pre = '';
+    if (b.bg) pre += '<rect ' + fr + ' fill="' + b.bg + '" fill-opacity=".8"/>';
+    if (b.border) pre += '<rect ' + fr + ' fill="none" stroke="' + b.color + '" stroke-width="' + Math.max(2, z * .06).toFixed(1) + '"/>';
+    const r = { key, svg: pre + svg, h };
+    wcache.set(b.id, r);
+    return r;
+  }
+  // Oberkante; mit „Auf die Linien“ sitzt die Grundlinie der ersten Zeile auf einer Linie
+  function wTop(b) {
+    const gr = b.snap ? wGrid() : 0;
+    if (!gr) return b.y;
+    const org = wdoc.paper === 'liniert' ? WP.TOP : WP.TOP % gr;
+    return org + Math.round((b.y + b.size - org) / gr) * gr - 5 - b.size;
+  }
+  function wPaper() {
+    const P = wdoc.paper, ln = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>';
+    let s = '<rect width="' + WP.W + '" height="' + WP.H + '" fill="#fdfdf8"/>';
+    if (P === 'kariert') {
+      s += '<g stroke="#7896be" stroke-opacity=".38" stroke-width="1.2">';
+      for (let x = WP.LEFT - 120; x < WP.W - 40; x += 30) s += ln(x, 70, x, WP.H - 70);
+      for (let y = WP.TOP - 90; y < WP.H - 60; y += 30) s += ln(40, y, WP.W - 40, y);
+      s += '</g>';
+    } else if (P === 'liniert') {
+      s += '<g stroke="#6e91c8" stroke-opacity=".55" stroke-width="1.6">';
+      for (let y = WP.TOP; y <= WP.H - 109; y += WP.LH) s += ln(40, y, WP.W - 40, y);
+      s += '</g><line x1="' + (WP.LEFT - 22) + '" y1="40" x2="' + (WP.LEFT - 22) + '" y2="' + (WP.H - 40) + '" stroke="#dc5050" stroke-opacity=".55" stroke-width="2"/>';
+    }
+    if (P !== 'blanko') s += '<circle cx="52" cy="' + WP.H * .3 + '" r="15" fill="#e9e9e2"/><circle cx="52" cy="' + WP.H * .7 + '" r="15" fill="#e9e9e2"/>';
+    return s;
+  }
+  const wInk = () => wdoc.boxes.map(b => '<g transform="translate(' + b.x.toFixed(1) + ' ' + wTop(b).toFixed(1) + ')">' + wLay(b).svg + '</g>').join('');
+  const wPc = (v, of) => (v / of * 100).toFixed(3) + '%';
+  function wDraw() {
+    const sv = $('#wbSvg'), ov = $('#wbOv'); if (!sv || !ov) return;
+    sv.innerHTML = wPaper() + wInk();
+    ov.innerHTML = wdoc.boxes.map(b => {
+      const L = wLay(b), t = wTop(b), sel = b.id === wsel;
+      return '<div class="wb-box' + (sel ? ' sel' : '') + (b.text.trim() ? '' : ' empty') + '" data-box="' + b.id + '" style="left:' + wPc(b.x - 14, WP.W) + ';top:' + wPc(t - 12, WP.H) + ';width:' + wPc(b.w + 28, WP.W) + ';height:' + wPc(L.h + 24, WP.H) + '">' +
+        (sel ? '<i class="wb-h wb-hl" data-h="l"></i><i class="wb-h wb-hr" data-h="r"></i><i class="wb-h wb-hs" data-h="s"></i>' : '') + '</div>';
+    }).join('');
+  }
+  const wSeg = (k, opts, cur) => opts.map(([v, t]) => '<button class="hw-seg' + (cur === v ? ' on' : '') + '" data-w="' + k + '" data-v="' + v + '">' + t + '</button>').join('');
+  const wIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const wMobileShare = () => !!(navigator.canShare && navigator.share) && (wIOS() || /Android/i.test(navigator.userAgent));
+  const wNote = () => wout === 'blatt' ? 'Das ganze A4-Blatt als Bild (JPG, 2480 × 3508 Pixel) – gut zum Ausdrucken.' + (wMobileShare() ? (wIOS() ? ' Bei „In Fotos sichern“ danach <b>„Bild sichern“</b> tippen.' : '') : '')
+    : 'Nur deine Schrift, ohne Papier (PNG mit durchsichtigem Hintergrund) – zum Einfügen in GoodNotes, Notizen oder Präsentationen.' + (wMobileShare() && wIOS() ? ' Bei „In Fotos sichern“ danach <b>„Bild sichern“</b> tippen.' : '');
+  function renderWrite() {
+    if (!wdoc) { body.innerHTML = ''; wLoad().then(() => { if (view === 'write') render(); }); return; }
+    const share = wMobileShare();
+    body.innerHTML = '<div class="hw-card wb-card">' +
+      (complete() ? '' : '<p class="hw-p hw-warn">Deine Handschrift ist noch nicht ganz angelernt. Zeichen, die fehlen, schreibt Blob in seiner eigenen Schrift. <button class="clip-link" data-a="toChars">Weiter anlernen</button></p>') +
+      '<div class="wb"><div class="wb-main">' +
+        '<div class="wb-tools"><div class="hw-mode">' + wSeg('paper', [['liniert', 'Liniert'], ['kariert', 'Kariert'], ['blanko', 'Blanko']], wdoc.paper) + '</div>' +
+        '<button class="btn" data-w="add">＋ Textfeld</button><span class="hw-sp"></span>' +
+        '<button class="icon-btn wb-ic" data-w="undo" aria-label="Rückgängig" title="Rückgängig">↶</button><button class="icon-btn wb-ic" data-w="redo" aria-label="Wiederholen" title="Wiederholen">↷</button>' +
+        '<button class="icon-btn wb-ic" data-w="zout" aria-label="Verkleinern" title="Verkleinern">−</button><button class="icon-btn wb-ic" data-w="zin" aria-label="Vergrößern" title="Vergrößern">+</button></div>' +
+        '<div class="wb-scroll"><div class="wb-page" id="wbPage" style="width:' + Math.round(wzoom * 100) + '%"><svg id="wbSvg" viewBox="0 0 ' + WP.W + ' ' + WP.H + '" xmlns="http://www.w3.org/2000/svg"></svg><div class="wb-ov" id="wbOv"></div></div></div>' +
+      '</div><div class="wb-side"><div id="wbPanel"></div>' +
+        '<div class="wb-sec"><div class="wb-lab">Speichern</div><div class="hw-mode">' + wSeg('out', [['blatt', 'Ganzes Blatt'], ['schrift', 'Nur die Schrift']], wout) + '</div>' +
+        '<div class="hw-bar">' + (share ? '<button class="btn solid" data-w="photo">' + (wIOS() ? 'In Fotos sichern' : 'In Galerie sichern') + '</button>' : '') +
+        '<button class="btn' + (share ? '' : ' solid') + '" data-w="file"><svg class="i"><use href="#i-download"/></svg> Als Datei</button></div>' +
+        '<p class="hw-p wb-note" id="wbNote">' + wNote() + '</p></div>' +
+      '</div></div></div>';
+    wDraw(); wPanel(); wPrep();
+  }
+  function wPanel() {
+    const el = $('#wbPanel'); if (!el) return;
+    const b = wsel && wBox(wsel);
+    if (!b) {
+      el.innerHTML = '<div class="wb-sec"><div class="wb-lab">Textfeld</div><p class="hw-p wb-note">Tippe auf ein Textfeld, um es auszuwählen. Dann kannst du es verschieben, an den Griffen breiter (Seiten) oder größer (Ecke) ziehen und hier alles einstellen.</p>' +
+        '<div class="hw-bar"><button class="btn solid" data-w="add">＋ Neues Textfeld</button>' + (wdoc.boxes.length ? '<button class="btn" data-w="mixAll">Alles neu mischen</button>' : '') + '</div></div>';
+      return;
+    }
+    const rng = (k, lab, min, max, step) => '<label class="wb-row"><span>' + lab + '</span><input type="range" data-k="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + b[k] + '"><b data-o="' + k + '">' + WFMT[k](b[k]) + '</b></label>';
+    const chk = (k, lab, dis) => '<label class="wb-chk"><input type="checkbox" data-k="' + k + '"' + (b[k] ? ' checked' : '') + (dis ? ' disabled' : '') + '> ' + lab + '</label>';
+    el.innerHTML = '<div class="wb-sec"><div class="wb-lab">Textfeld</div>' +
+      '<textarea class="hw-text" id="wbText" rows="4" placeholder="Hier schreiben …"></textarea>' +
+      rng('size', 'Größe', 16, 110, 1) +
+      '<div class="wb-row"><span>Farbe</span><div class="wb-chips">' + WCOLS.map(([n, c]) => '<button class="wb-col' + (b.color === c ? ' on' : '') + '" data-w="col" data-v="' + c + '" style="--c:' + c + '" title="' + n + '" aria-label="' + n + '"></button>').join('') + '</div></div>' +
+      '<div class="wb-row"><span>Ausrichtung</span><div class="hw-mode wb-al">' + wSeg('align', [['left', 'Links'], ['center', 'Mitte'], ['right', 'Rechts']], b.align) + '</div></div>' +
+      rng('lh', 'Zeilenabstand', 1, 3, .05) + rng('letter', 'Buchstaben', -.6, 2, .05) + rng('word', 'Wörter', .4, 3, .05) + rng('w', 'Breite', 80, WP.W, 5) +
+      chk('snap', 'Auf die Linien setzen', wdoc.paper === 'blanko') + chk('under', 'Unterstreichen') + chk('border', 'Rahmen') +
+      '<div class="wb-row"><span>Hintergrund</span><div class="wb-chips">' + WBGS.map(([c, n]) => '<button class="wb-col' + (b.bg === c ? ' on' : '') + (c ? '' : ' none') + '" data-w="bg" data-v="' + c + '" style="--c:' + (c || 'transparent') + '" title="' + n + '" aria-label="' + n + '"></button>').join('') + '</div></div>' +
+      '<div class="hw-bar"><button class="btn" data-w="dup">Duplizieren</button><button class="btn" data-w="mix">Neu mischen</button><span class="hw-sp"></span><button class="btn danger" data-w="del">Löschen</button></div></div>';
+    $('#wbText').value = b.text;
+  }
+  // Werte im Panel nachziehen (nach Ziehen an den Griffen)
+  function wPanelSync() {
+    const b = wsel && wBox(wsel); if (!b) return;
+    for (const k of ['size', 'w']) { const i = body.querySelector('input[data-k="' + k + '"]'), o = body.querySelector('[data-o="' + k + '"]'); if (i) i.value = b[k]; if (o) o.textContent = WFMT[k](b[k]); }
+  }
+  // Bild machen: ganzes Blatt (JPG) oder nur die Schrift (PNG, durchsichtig, auf den Inhalt zugeschnitten)
+  async function wImage(kind) {
+    if (!wdoc.boxes.some(b => b.text.trim())) throw new Error('Auf dem Blatt steht noch nichts');
+    const S = 2, cv = document.createElement('canvas'); cv.width = WP.W * S; cv.height = WP.H * S;
+    const g = cv.getContext('2d');
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + WP.W * S + '" height="' + WP.H * S + '" viewBox="0 0 ' + WP.W + ' ' + WP.H + '">' + (kind === 'blatt' ? wPaper() : '') + wInk() + '</svg>';
+    const im = await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+    if (kind === 'blatt') { g.fillStyle = '#fdfdf8'; g.fillRect(0, 0, cv.width, cv.height); }
+    g.drawImage(im, 0, 0, cv.width, cv.height);
+    const blob = (c, t, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Bild ging nicht')), t, q));
+    if (kind === 'blatt') return new File([await blob(cv, 'image/jpeg', .92)], 'handschrift-blatt.jpg', { type: 'image/jpeg' });
+    const W = cv.width, H = cv.height, px = new Uint32Array(g.getImageData(0, 0, W, H).data.buffer);
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) { const r = y * W; let a = -1, z = -1; for (let x = 0; x < W; x++) if (px[r + x] >>> 24 > 8) { if (a < 0) a = x; z = x; } if (a >= 0) { if (a < x0) x0 = a; if (z > x1) x1 = z; if (y < y0) y0 = y; y1 = y; } }
+    if (x1 < 0) throw new Error('Auf dem Blatt steht noch nichts');
+    const m = 24; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W - 1, x1 + m); y1 = Math.min(H - 1, y1 + m);
+    const c2 = document.createElement('canvas'); c2.width = x1 - x0 + 1; c2.height = y1 - y0 + 1;
+    c2.getContext('2d').drawImage(cv, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
+    return new File([await blob(c2, 'image/png')], 'handschrift.png', { type: 'image/png' });
+  }
+  // Am Handy vorher fertig machen: das Teilen-Fenster darf nur direkt nach dem Tippen aufgehen
+  async function wPrep() {
+    if (view !== 'write' || !wdoc || !wMobileShare()) return;
+    const key = JSON.stringify(wdoc) + wout;
+    if (wfile && wfileKey === key) return;
+    try { const f = await wImage(wout); if (JSON.stringify(wdoc) + wout === key) { wfile = f; wfileKey = key; } } catch (_) {}
+  }
+  async function wSave(photo) {
+    const key = JSON.stringify(wdoc) + wout;
+    let f = wfile && wfileKey === key ? wfile : null, late = false;
+    if (!f) { try { f = await wImage(wout); wfile = f; wfileKey = key; late = true; } catch (e) { toast(e.message, 'i-alert'); return; } }
+    if (photo) {
+      try { await navigator.share({ files: [f] }); return; }
+      catch (e) { if (e.name === 'AbortError') return; if (late) { toast('Fertig – tippe nochmal auf „' + (wIOS() ? 'In Fotos sichern' : 'In Galerie sichern') + '“', 'i-download'); return; } }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  }
+  // Bedienung
+  body.addEventListener('input', (e) => {
+    if (view !== 'write') return;
+    const t = e.target, b = wsel && wBox(wsel);
+    if (!b) return;
+    if (t.id === 'wbText') { wTouch(); b.text = t.value; wDraw(); wChanged(); return; }
+    const k = t.dataset && t.dataset.k; if (!k) return;
+    wTouch();
+    if (t.type === 'checkbox') b[k] = t.checked;
+    else { b[k] = +t.value; const o = body.querySelector('[data-o="' + k + '"]'); if (o) o.textContent = WFMT[k](b[k]); }
+    wDraw(); wChanged();
+  });
+  body.addEventListener('click', (e) => {
+    if (view !== 'write') return;
+    const t = e.target.closest('[data-w]'); if (!t) return;
+    const a = t.dataset.w, b = wsel && wBox(wsel);
+    const mark = () => t.parentElement.querySelectorAll('[data-w="' + a + '"]').forEach(x => x.classList.toggle('on', x === t));
+    if (a === 'paper') { wTouch(); wdoc.paper = t.dataset.v; mark(); wDraw(); wPanel(); wChanged(); }
+    else if (a === 'add') {
+      wTouch();
+      const last = wdoc.boxes[wdoc.boxes.length - 1];
+      const nb = newBox({ y: last ? Math.min(WP.H - 200, wTop(last) + wLay(last).h + 70) : WP.TOP - 40, color: last ? last.color : '#1d4ed8', size: last ? last.size : 37 });
+      wdoc.boxes.push(nb); wsel = nb.id; wDraw(); wPanel(); wChanged();
+      const bx = body.querySelector('.wb-box.sel'); if (bx) bx.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (!isTouch) { const ta = $('#wbText'); if (ta) ta.focus({ preventScroll: true }); }
+    }
+    else if (a === 'undo' || a === 'redo') wUndo(a === 'redo');
+    else if (a === 'zin' || a === 'zout') { wzoom = Math.max(1, Math.min(3.4, Math.round(wzoom * (a === 'zin' ? 1.4 : 1 / 1.4) * 10) / 10)); const pg = $('#wbPage'); if (pg) pg.style.width = Math.round(wzoom * 100) + '%'; }
+    else if (a === 'out') { wout = t.dataset.v; mark(); const n = $('#wbNote'); if (n) n.innerHTML = wNote(); wPrep(); }
+    else if (a === 'photo') wSave(true);
+    else if (a === 'file') wSave(false);
+    else if (a === 'mixAll') { wTouch(); wdoc.boxes.forEach(x => { x.seed = (x.seed || 1) + 1; }); wDraw(); wChanged(); }
+    else if (!b) return;
+    else if (a === 'col') { wTouch(); b.color = t.dataset.v; mark(); wDraw(); wChanged(); }
+    else if (a === 'bg') { wTouch(); b.bg = t.dataset.v; mark(); wDraw(); wChanged(); }
+    else if (a === 'align') { wTouch(); b.align = t.dataset.v; mark(); wDraw(); wChanged(); }
+    else if (a === 'mix') { wTouch(); b.seed = (b.seed || 1) + 1; wDraw(); wChanged(); }
+    else if (a === 'dup') { wTouch(); const nb = Object.assign(JSON.parse(JSON.stringify(b)), { id: uid(), x: Math.min(WP.W - 100, b.x + 30), y: Math.min(WP.H - 100, wTop(b) + wLay(b).h + 40) }); wdoc.boxes.push(nb); wsel = nb.id; wDraw(); wPanel(); wChanged(); }
+    else if (a === 'del') { wTouch(); wdoc.boxes = wdoc.boxes.filter(x => x !== b); wcache.delete(b.id); wsel = null; wDraw(); wPanel(); wChanged(); }
+  });
+  // Textfelder auf dem Blatt: antippen = auswählen, dann ziehen = verschieben, Griffe = Breite (Seiten) und Größe (Ecke)
+  body.addEventListener('pointerdown', (e) => {
+    if (view !== 'write') return;
+    const ov = e.target.closest('#wbOv'); if (!ov) return;
+    const el = e.target.closest('[data-box]');
+    if (!el) { if (wsel) { wsel = null; wDraw(); wPanel(); } return; }
+    const b = wBox(el.dataset.box); if (!b) return;
+    const fresh = wsel !== b.id;
+    if (fresh) { wsel = b.id; wDraw(); wPanel(); if (e.pointerType !== 'mouse') return; }   // am Handy: erst auswählen (so kann man weiter scrollen)
+    e.preventDefault();
+    wdrag = { id: b.id, h: e.target.dataset.h || '', x0: e.clientX, y0: e.clientY, sc: ov.getBoundingClientRect().width / WP.W, o: { x: b.x, y: b.y, w: b.w, size: b.size, h: wLay(b).h }, moved: false, pid: e.pointerId, fresh };
+    try { ov.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  body.addEventListener('pointermove', (e) => {
+    if (!wdrag || e.pointerId !== wdrag.pid) return;
+    const b = wBox(wdrag.id); if (!b) return;
+    const dx = (e.clientX - wdrag.x0) / wdrag.sc, dy = (e.clientY - wdrag.y0) / wdrag.sc, o = wdrag.o;
+    if (!wdrag.moved) { if (Math.hypot(dx, dy) * wdrag.sc < 4) return; wdrag.moved = true; wlast = 0; wTouch(); }
+    if (wdrag.h === 'r') b.w = Math.round(Math.max(80, Math.min(WP.W, o.w + dx)));
+    else if (wdrag.h === 'l') { const nw = Math.round(Math.max(80, Math.min(WP.W, o.w - dx))); b.x = o.x + o.w - nw; b.w = nw; }
+    else if (wdrag.h === 's') b.size = Math.round(Math.max(16, Math.min(110, o.size * Math.max(.2, (o.h + dy) / o.h))));
+    else { b.x = Math.max(60 - o.w, Math.min(WP.W - 60, o.x + dx)); b.y = Math.max(-20, Math.min(WP.H - 60, o.y + dy)); }
+    wDraw();
+  });
+  const wEnd = (e) => {
+    if (!wdrag || e.pointerId !== wdrag.pid) return;
+    const d = wdrag; wdrag = null;
+    if (d.moved) { wPanelSync(); wChanged(); }
+    else if (!d.fresh && !d.h && e.type === 'pointerup') { const ta = $('#wbText'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }   // nochmal antippen = schreiben
+  };
+  body.addEventListener('pointerup', wEnd);
+  body.addEventListener('pointercancel', wEnd);
+  document.addEventListener('keydown', (e) => {
+    if (!isOpen || view !== 'write') return;
+    const tag = (document.activeElement && document.activeElement.tagName) || '', typing = tag === 'TEXTAREA' || tag === 'INPUT';
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); wUndo(e.shiftKey); }
+    else if ((e.key === 'Backspace' || e.key === 'Delete') && wsel && !typing) { e.preventDefault(); const d = body.querySelector('[data-w="del"]'); if (d) d.click(); }
+  });
 
   /* ---------- Blob fragen: Bild hochladen, Blob löst es und schreibt in deiner Handschrift hinein ---------- */
   // Text in deiner Schrift als SVG (für Bilder). Fehlende Zeichen schreibt Blob in seiner eigenen Handschrift.
@@ -7436,8 +7750,9 @@ const HW = (() => {
     }
     return out;
   }
-  function svgLabel(str, x, base, sz, col) {
-    const m = profile.metrics || { letter: .12, word: .9 }, u = sz * .48, sw = Math.max(1.1, u * .1);
+  const spaced = (sp) => { const m = profile.metrics || { letter: .12, word: .9 }; return sp ? { letter: Math.max(-.05, m.letter + (sp.letter || 0)), word: m.word * (sp.word || 1) } : m; };
+  function svgLabel(str, x, base, sz, col, sp) {
+    const m = spaced(sp), u = sz * .48, sw = Math.max(1.1, u * .1);
     let gx = x, out = '';
     const f2 = (v) => v.toFixed(1);
     for (const sg of segs(str)) {
@@ -7933,8 +8248,8 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
   }
   const isPlain = (prep, img) => !prep || (!prep.rot && prep.box[0] < 1 && prep.box[1] < 1 && prep.box[2] >= img.naturalWidth - 1 && prep.box[3] >= img.naturalHeight - 1);
   // Breite eines Textes in der eigenen Schrift (Mittel über die Proben)
-  function labelWidth(str, sz) {
-    const m = profile.metrics || { letter: .12, word: .9 }, u = sz * .48;
+  function labelWidth(str, sz, sp) {
+    const m = spaced(sp), u = sz * .48;
     let w = 0;
     for (const sg of segs(str)) {
       if (sg.t === 'sp') { w += m.word * u; continue; }
@@ -8442,7 +8757,8 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
     const t = e.target.closest('[data-tab]');
     if (!t) return;
     if (!(await keepChar())) { toast('Erst alle 5 Felder ausfüllen – oder leeren', 'i-alert'); return; }
-    view = t.dataset.tab === 'ask' ? 'ask' : complete() ? 'done' : 'intro';
+    view = t.dataset.tab === 'ask' ? 'ask' : t.dataset.tab === 'write' ? 'write' : complete() ? 'done' : 'intro';
+    if (view === 'write') await wLoad();
     render();
   });
 
@@ -8468,6 +8784,7 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
     else if (a === 'redoSentence') { profile.sentence = null; view = 'sentence'; render(); }
     else if (a === 'pick') pickFile();
     else if (a === 'toAsk') { view = 'ask'; render(); }
+    else if (a === 'toWrite') { await wLoad(); view = 'write'; render(); }
     else if (a === 'ask') askBlob();
     else if (a === 'stop') { if (ask.ctrl) ask.ctrl.abort(); }
     else if (a === 'rm') removePic(+t.dataset.i);
@@ -8487,7 +8804,8 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
     root.hidden = false;
     app.classList.add('hw-on');
     if (isMobile()) app.classList.remove('sb-open');
-    view = complete() ? 'done' : 'intro';
+    view = complete() ? 'write' : 'intro';
+    if (view === 'write') await wLoad();
     render();
   }
   async function close() {
@@ -8497,7 +8815,7 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
     app.classList.remove('hw-on');
     setTimeout(() => { if (!isOpen) { root.hidden = true; body.innerHTML = ''; pads = []; sheet = null; } }, 260);
   }
-  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask, _draw: () => drawAll().then(render), _fields: (c) => detectFields(c), _check: () => checkResult(), _sheet: (t) => renderSheet(t) };
+  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask, _draw: () => drawAll().then(render), _fields: (c) => detectFields(c), _check: () => checkResult(), _sheet: (t) => renderSheet(t), _wdoc: () => wdoc };
 })();
 
 /* ===================== Clips: kurze Erklärvideos =====================
