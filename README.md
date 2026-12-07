@@ -239,6 +239,17 @@ Links auf **Lernstoff** tippen oder im Chat z. B. „Mach mir Karteikarten zu Un
   - **Steuerung:** Am Computer zielst du mit der Maus und schießt per Klick, oder du nimmst W A S D / die Pfeiltasten und die Leertaste. Am Handy tippst du einfach auf einen Gegner, dann schießt Blob darauf.
 - **Kostenlos und unbegrenzt:** Alles kommt von den normalen Textmodellen.
 
+## Anstehendes
+In der Seitenleiste unter **Anstehendes** trägst du Tests, Klassenarbeiten, Vorträge, Referate, Hausaufgaben und Abgaben ein.
+- **Eintrag:** Ein Eintrag hat Art, Fach, Datum, Thema, Notizen und Fotos (z. B. die Themenliste vom Lehrer, Buchseiten, den Hefteintrag oder Arbeitsblätter).
+- **Bearbeiten:** Du kannst jeden Eintrag jederzeit öffnen, ändern und weitere Fotos hinzufügen. Änderungen werden automatisch gespeichert, alles bleibt auf deinem Gerät.
+- **Übersicht:** Oben stehen die nächsten 7 Tage, darunter alles Spätere. Vergangene Einträge kommen unter „Vorbei“. Die Zahl in der Seitenleiste zeigt, wie viel in den nächsten 7 Tagen ansteht.
+- **Blob kennt deine Einträge:** Sag im Chat, bei Clips, beim Lernstoff oder an der Tafel zum Beispiel „Erklär mir den anstehenden Bio-Test“. Blob sucht den passenden Eintrag und arbeitet mit deinen Notizen und Fotos.
+  - Gibt es mehrere Tests im selben Fach, nennst du einfach das Datum, z. B. „der Test am 12.12.“. Ohne Datum nimmt Blob den nächsten und sagt dazu, welcher noch kommt.
+  - „Biotest“, „Mathearbeit“, „meine nächste Klassenarbeit“ oder „was steht an?“ versteht Blob auch.
+- **Fotos werden einmal gelesen:** Blob liest jedes Foto einmal und merkt sich den Inhalt. Danach geht es schnell. Ein ✓ am Foto zeigt, dass Blob es gelesen hat.
+- **Direkt loslegen:** Unter jedem Eintrag gibt es Knöpfe für ein Erklärvideo, Lernstoff (das Datum wird für den Lernplan übernommen), die Tafel oder den Chat.
+
 ## Sprache
 - **Stimmen:** Blob hat eigene Stimmen. Sie klingen auf jedem Gerät gleich (iPhone, Android, Computer), sind kostenlos und unbegrenzt. Die Stimmen des Geräts (z. B. die iPhone-Stimmen) stehen nicht mehr in der Liste.
   - Unter Einstellungen → **Stimme** wählst du eine aus. Sie gilt für Vorlesen, Sprachchat und Clips. Im Clip-Player springt „Stimme ändern“ direkt dorthin.

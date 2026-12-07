@@ -125,6 +125,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tool:hover{background:var(--surface-2);color:var(--text)}
 .tool.active{background:var(--surface-2);color:var(--text)}
 .tool .badge{margin-left:auto}
+.tool .sb-count{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent,#3ccfb0);color:#04130f;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.tool .sb-count[hidden]{display:none}
 .badge{
   font-size:10.5px;font-weight:600;color:var(--text-3);border:1px solid var(--border-2);
   border-radius:999px;padding:1px 7px;letter-spacing:.02em;white-space:nowrap;
@@ -767,8 +769,9 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hw{position:absolute;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;opacity:0;transition:opacity .25s;
   --bw:clamp(86px,calc((100vw - 80px) / 5.3),160px)}
 .hw[hidden]{display:none}
-.app.hw-on .hw:not(.clip):not(.learn){opacity:1}
+.app.hw-on .hw:not(.clip):not(.learn):not(.anst){opacity:1}
 .app.learn-on .learn{opacity:1}
+.app.anst-on .anst{opacity:1}
 .app.clip-on .clip{opacity:1}
 .clip-card{max-width:1000px}
 .clip-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
@@ -929,6 +932,57 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .ls-item .clip-del{top:50%;margin-top:-13px}
 .ls-card{max-width:900px}
 .ls-head{display:flex;align-items:center;gap:8px}
+/* Anstehendes */
+.an-head{display:flex;align-items:flex-start;gap:16px;justify-content:space-between}
+.an-head .btn{flex:none}
+.an-list{display:flex;flex-direction:column;gap:10px}
+.an-item{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);border-left:4px solid var(--c);transition:background .15s,transform .15s}
+.an-item:hover{background:var(--surface-2)}
+.an-item:active{transform:scale(.99)}
+.an-item.past{opacity:.62}
+.an-date{flex:none;width:52px;height:56px;border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.an-date b{font-size:21px;font-weight:750}
+.an-date span{font-size:12px;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em}
+.an-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.an-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
+.an-art{color:var(--c);font-weight:700}
+.an-fach{padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--text-2)}
+.an-rel{color:var(--text-3)}
+.an-rel.soon{color:#f59e0b;font-weight:650}
+.an-title{font-size:15.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-note{font-size:13px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-thumbs{flex:none;display:flex;align-items:center}
+.an-thumbs img,.an-thumbs i{width:40px;height:40px;border-radius:9px;object-fit:cover;border:2px solid var(--surface);margin-left:-12px;background:var(--surface-2)}
+.an-thumbs i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;color:var(--text-2)}
+.an-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:34px 18px;border:1px dashed var(--border-2);border-radius:16px;color:var(--text-3)}
+.an-empty .i{width:34px;height:34px;color:var(--text-2)}
+.an-empty b{color:var(--text);font-size:16px}
+.an-empty span{max-width:440px;font-size:14px}
+.an-past summary{cursor:pointer;color:var(--text-3);font-size:14px;padding:6px 0;margin-bottom:6px}
+.an-form{display:flex;flex-direction:column;gap:16px}
+.an-row{display:grid;grid-template-columns:1fr 190px;gap:12px}
+.an-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.an-lab{font-size:13px;font-weight:650;color:var(--text-2)}
+.an-lab small{font-weight:400;color:var(--text-3)}
+.an-artb.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--text)}
+.an-notes{min-height:120px}
+.an-imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.an-img{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;border:1px solid var(--border-2);background:var(--surface-2)}
+.an-img img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
+.an-x{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center}
+.an-read{position:absolute;left:6px;bottom:6px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:rgba(0,0,0,.62);color:#8fe3c0;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.an-add{aspect-ratio:3/4;border-radius:12px;border:1.5px dashed var(--border-2);color:var(--text-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px}
+.an-add:hover{background:var(--surface-2);color:var(--text)}
+.an-saved{font-size:12.5px;color:var(--text-3)}
+.an-use{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--border-2)}
+.an-use .hw-bar{flex-wrap:wrap}
+@media (max-width:640px){
+  .an-head{flex-direction:column;gap:10px}
+  .an-row{grid-template-columns:1fr 1fr}
+  .an-imgs{grid-template-columns:repeat(3,1fr)}
+  .an-thumbs img:nth-child(n+2),.an-thumbs i{display:none}
+  .an-saved{display:none}
+}
 .ls-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
 .ls-fach{font-size:12.5px;padding:3px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border-2);color:var(--text-2)}
 .ls-tabs{margin-top:0}
@@ -1267,6 +1321,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <button class="tool" data-tool="images"><svg class="i"><use href="#i-image"/></svg>Bilder</button>
       <button class="tool" data-tool="clips"><svg class="i"><use href="#i-video"/></svg>Clips</button>
       <button class="tool" data-tool="learn"><svg class="i"><use href="#i-book"/></svg>Lernstoff</button>
+      <button class="tool" data-tool="anstehend"><svg class="i"><use href="#i-calendar"/></svg>Anstehendes<span class="sb-count" hidden></span></button>
       <button class="tool" data-tool="board"><svg class="i"><use href="#i-board"/></svg>Tafel</button>
       <button class="tool" data-tool="voice"><svg class="i"><use href="#i-wave"/></svg>Sprachchat</button>
       <button class="tool" data-tool="handwriting"><svg class="i"><use href="#i-pencil"/></svg>Handschrift</button>
@@ -1402,6 +1457,14 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <div class="hw-body" id="clipBody"></div>
     </div>
 
+    <div class="hw anst" id="anst" hidden>
+      <div class="hw-top">
+        <span class="hw-title"><svg class="i"><use href="#i-calendar"/></svg><span class="hw-tt">Anstehendes</span></span>
+        <span class="hw-prog" id="anstProg"></span>
+        <button class="icon-btn" id="anstClose" aria-label="Anstehendes schließen"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="hw-body" id="anstBody"></div>
+    </div>
     <div class="hw learn" id="learn" hidden>
       <div class="hw-top">
         <span class="hw-title"><svg class="i"><use href="#i-book"/></svg><span class="hw-tt">Lernstoff</span></span>
@@ -1655,7 +1718,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.41.0',
+  version: '0.42.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -1705,6 +1768,7 @@ function contextPrompt() {
   let board = '';
   try { board = Tafel.recent(); } catch (_) {}
   if (board) lines.push('Zuletzt an der Tafel besprochen (gehört zum Gespräch mit dem Nutzer):\n' + board);
+  try { const an = Anst.summary(); if (an) lines.push(an); } catch (_) {}
   const tools = [];
   if (models.image) {
     tools.push('[[bild: genaue Beschreibung]] – malt ein neues Bild. Nutze das, wenn der Nutzer ein Bild, Foto, eine Zeichnung, ein Logo, Poster, Schaubild o. Ä. möchte – auch wenn er sich auf vorher Besprochenes bezieht („mal das mal“). Die Beschreibung muss für sich allein verständlich sein (Inhalt aus dem Gespräch einsetzen). Optional mit Format: [[bild 16:9: …]] (1:1, 3:4, 4:3, 9:16 oder 16:9).');
@@ -2251,6 +2315,8 @@ $('#history').addEventListener('keydown', (e) => {
 $('#searchInput').addEventListener('input', (e) => { state.query = e.target.value; renderHistory(); });
 
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.tool === 'anstehend') { Anst.open(); return; }
+  if (Anst.isOpen && !b.querySelector('.badge')) Anst.close();
   if (b.dataset.tool === 'handwriting') { if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); HW.open(); return; }
   if (b.dataset.tool === 'clips') { if (Learn.isOpen) Learn.close(); Clip.open(); return; }
   if (b.dataset.tool === 'learn') { Learn.open(); return; }
@@ -2781,7 +2847,7 @@ function newChat() {
 }
 
 function openChat(id) {
-  try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); } catch (_) {}
+  try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); if (Anst.isOpen) Anst.close(); } catch (_) {}
   if (state.activeId === id) { if (isMobile()) app.classList.remove('sb-open'); return; }
   if (state.generating) stopGeneration();
   state.activeId = id;
@@ -2903,6 +2969,15 @@ async function generate(c, again = false) {
     }
     const provider = Providers[model.provider];
     if (!provider) throw new Error('Unbekannter Provider: ' + model.provider);
+    // Bezieht sich der Nutzer auf etwas aus „Anstehendes“? Dann bekommt Blob Notizen und Fotos dazu
+    if (hl && hl.role === 'user') {
+      try {
+        const recent = c.messages.filter(m => m.role === 'user').slice(-3).reverse().map(m => m.content || '');
+        const ax = await Anst.ctxForChat(recent, ctrl.signal);
+        if (ax) { if (typeof hl.content === 'string') hl.content += ax; else { const tp = hl.content.find(p => p.type === 'text'); if (tp) tp.text += ax; else hl.content.unshift({ type: 'text', text: ax.trim() }); } }
+      } catch (e) { console.warn('Anstehendes', e); }
+      if (ctrl.signal.aborted) throw new DOMException('abort', 'AbortError');
+    }
     const apiMessages = [{ role: 'system', content: systemPromptFor(effort, hyper) }, ...history];
     const onModel = (name) => {
       if (!name || name === msg.modelName) return;
@@ -6532,7 +6607,9 @@ Bei Kreisen: Berühren heißt Abstand der Mittelpunkte = Summe der Radien.`;
     if ((hasInk() && (dirty || opts.check)) || look) { try { img = await snapshot(!checking); } catch (e) { console.warn('Tafelbild', e); } }
     if (t !== run) return;
     dirty = false;
-    hist.push({ role: 'user', content: img ? [{ type: 'text', text }, { type: 'image_url', image_url: { url: img } }] : text });
+    let ax = '';
+    if (!checking) { try { if (Anst.match(text).length) { talkText('Ich schaue in deine Liste „Anstehendes“ …', 'hint'); ax = await Anst.ctxFor(text, { quiet: true }); } } catch (e) { console.warn('Anstehendes', e); } if (t !== run) return; }
+    hist.push({ role: 'user', content: img ? [{ type: 'text', text: text + ax }, { type: 'image_url', image_url: { url: img } }] : text + ax });
     if (hist.length > 24) hist = hist.slice(-24);
     const messages = [{ role: 'system', content: systemPrompt(!!img) },
       ...hist.map((m, i) => (i < hist.length - 1 && Array.isArray(m.content)) ? { role: m.role, content: textOfContent(m.content) + ' [Tafelbild]' } : m)];
@@ -9642,6 +9719,8 @@ So antwortest du:
     const msgs = [{ role: 'system', content: CLIP_PROMPT }];
     if (prev) msgs.push({ role: 'user', content: 'Bisheriger Wunsch: ' + prev.req }, { role: 'assistant', content: '```json\n' + JSON.stringify(clean(prev.script)) + '\n```' }, { role: 'user', content: 'Ändere den Clip so: ' + req + '\nGib das komplette neue Drehbuch als JSON. Lass "prompt" bei Bildern, die bleiben sollen, wörtlich gleich.' });
     else msgs.push({ role: 'user', content: req });
+    try { const ax = await Anst.ctxFor(prev ? prev.req + ' ' + req : req, { quiet: !!prev, signal }); if (ax) msgs[msgs.length - 1].content += ax; } catch (e) { console.warn('Anstehendes', e); }
+    if (signal && signal.aborted) throw new DOMException('abort', 'AbortError');
     for (let tries = 0; tries < 2; tries++) {
       const out = await ask(msgs, signal, deep);
       const sc = norm(parseJSON(out));
@@ -10142,7 +10221,7 @@ So antwortest du:
 
   async function open(text = '') {
     if (state.voice) Voice.close();
-    try { if (HW.isOpen) HW.close(); if (typeof Clip !== "undefined" && Clip.isOpen) Clip.close(); if (typeof Learn !== "undefined" && Learn.isOpen) Learn.close(); } catch (_) {}
+    try { if (HW.isOpen) HW.close(); if (typeof Clip !== "undefined" && Clip.isOpen) Clip.close(); if (typeof Learn !== "undefined" && Learn.isOpen) Learn.close(); if (Anst.isOpen) Anst.close(); } catch (_) {}
     await load();
     isOpen = true; root.hidden = false;
     app.classList.add('clip-on');
@@ -10280,7 +10359,12 @@ ein Wort, z. B. Mathe, Deutsch, Englisch, Französisch, Latein, Bio, Physik, Che
     render();
     try {
       Blob.setState('thinking', true);
-      const text = (req || 'Mach Lernmaterial aus diesen Fotos.') + (date ? '\n(Die Klassenarbeit ist am ' + fmtDay(date) + '.)' : '');
+      let ax = '';
+      if (req) {
+        const hit = Anst.match(req)[0];
+        if (hit && !hit.all) { step('Blob schaut sich „' + hit.fach + '“ in Anstehendes an …'); ax = await Anst.ctxFor(req, { quiet: true, signal: sig }); if (sig.aborted) throw new DOMException('abort', 'AbortError'); }
+      }
+      const text = (req || 'Mach Lernmaterial aus diesen Fotos.') + (date ? '\n(Die Klassenarbeit ist am ' + fmtDay(date) + '.)' : '') + ax;
       const content = usePics.length ? [{ type: 'text', text }, ...usePics.map(p => ({ type: 'image_url', image_url: { url: p.url } }))] : text;
       const secs = secsFor(parts, usePics.length > 0);
       const msgs = [{ role: 'system', content: makePrompt(secs) }, { role: 'user', content }];
@@ -11390,7 +11474,7 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
 
   async function open(text = '') {
     if (state.voice) Voice.close();
-    try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); } catch (_) {}
+    try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); if (Anst.isOpen) Anst.close(); } catch (_) {}
     await load();
     isOpen = true; root.hidden = false;
     app.classList.add('learn-on');
@@ -11407,8 +11491,277 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
     const st = $('#lgStage'); if (st) st.classList.remove('full');
     setTimeout(() => { if (!isOpen) { root.hidden = true; if (!busy) body.innerHTML = ''; } }, 260);
   }
-  return { open, close, get isOpen() { return isOpen; }, _topics: () => topics, _cur: () => cur, _set: (t) => { cur = t; view = 'topic'; render(); }, _tab: (k) => { tab = k; render(); }, _gs: () => GS, _parse: parseMake };
+  async function prefill(text, date) {
+    if (date) { wantDate = date; if (!want.includes('plan')) { want = want.concat('plan'); try { localStorage.setItem('blobai:lernwahl', JSON.stringify(want)); } catch (_) {} } }
+    await open();
+    if (busy) return;
+    view = 'start'; err = ''; pending = text || ''; render();
+  }
+  return { open, close, prefill, get isOpen() { return isOpen; }, _topics: () => topics, _cur: () => cur, _set: (t) => { cur = t; view = 'topic'; render(); }, _tab: (k) => { tab = k; render(); }, _gs: () => GS, _parse: parseMake };
 })();
+/* ---------- Anstehendes: Tests, Klassenarbeiten, Vorträge … mit Notizen, Bildern und Datum ---------- */
+const Anst = (() => {
+  const root = $('#anst'), body = $('#anstBody'), prog = $('#anstProg');
+  const ARTEN = [['test', 'Test', '#3b82f6'], ['ka', 'Klassenarbeit', '#ef4444'], ['vortrag', 'Vortrag', '#a855f7'], ['referat', 'Referat', '#ec4899'], ['ha', 'Hausaufgabe', '#f59e0b'], ['abgabe', 'Abgabe', '#14b8a6'], ['sonst', 'Sonstiges', '#64748b']];
+  const artOf = (k) => ARTEN.find(a => a[0] === k) || ARTEN[ARTEN.length - 1];
+  const FAECHER = ['Mathe', 'Deutsch', 'Englisch', 'Französisch', 'Latein', 'Spanisch', 'Bio', 'Chemie', 'Physik', 'Geschichte', 'Erdkunde', 'Politik', 'Religion', 'Ethik', 'Informatik', 'Musik', 'Kunst', 'Sport', 'Wirtschaft', 'Technik'];
+  const ALIAS = { bio: ['bio', 'biologie'], mathe: ['mathe', 'mathematik', 'mathearbeit'], deutsch: ['deutsch'], englisch: ['englisch', 'english', 'engl'], 'französisch': ['französisch', 'franz', 'franzö', 'frz'], latein: ['latein', 'lat'], spanisch: ['spanisch', 'span'], chemie: ['chemie', 'chem'], physik: ['physik', 'phy'], geschichte: ['geschichte', 'geschi', 'ges'], erdkunde: ['erdkunde', 'geo', 'geografie', 'geographie', 'erdi'], politik: ['politik', 'powi', 'sowi', 'pol'], religion: ['religion', 'reli'], ethik: ['ethik'], informatik: ['informatik', 'info'], musik: ['musik'], kunst: ['kunst'], sport: ['sport'], wirtschaft: ['wirtschaft', 'wirt'], technik: ['technik'] };
+  let isOpen = false, loaded = false, items = [], view = 'list', cur = null, draft = null, dirty = false;
+  const MAX_IMG = 12;
+
+  /* Speicher */
+  let dbP = null;
+  const idb = () => dbP || (dbP = new Promise((res, rej) => { const r = indexedDB.open('blob-anstehend', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  async function load() {
+    if (loaded) return; loaded = true;
+    try { const d = await idb(); items = await new Promise((res) => { const q = d.transaction('kv').objectStore('kv').get('list'); q.onsuccess = () => res(Array.isArray(q.result) ? q.result : []); q.onerror = () => res([]); }); } catch (_) { items = []; }
+    updateBadge();
+  }
+  let storeT = 0;
+  function store() { updateBadge(); clearTimeout(storeT); storeT = setTimeout(async () => { try { const d = await idb(); d.transaction('kv', 'readwrite').objectStore('kv').put(items, 'list'); } catch (e) { console.warn('Anstehendes speichern', e); toast('Konnte nicht speichern', 'i-alert'); } }, 250); }
+
+  /* Datum */
+  const dayStr = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const parseDay = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], WDL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  const MONL = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
+  const daysUntil = (s) => { const d = parseDay(s); if (!d) return null; const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((d - t) / 864e5); };
+  const fmtDay = (s, long) => { const d = parseDay(s); return d ? (long ? WDL[d.getDay()] + ', ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear() : WD[d.getDay()] + ', ' + d.getDate() + '.' + (d.getMonth() + 1) + '.') : 'ohne Datum'; };
+  const rel = (s) => { const n = daysUntil(s); return n == null ? '' : n === 0 ? 'heute' : n === 1 ? 'morgen' : n === 2 ? 'übermorgen' : n > 0 ? 'in ' + n + ' Tagen' : n === -1 ? 'gestern' : 'vor ' + (-n) + ' Tagen'; };
+  const label = (it) => [it.fach, artOf(it.art)[1]].filter(Boolean).join('-') + (it.titel ? ': ' + it.titel : '');
+  const sorted = () => items.slice().sort((a, b) => (a.datum || '9999') < (b.datum || '9999') ? -1 : (a.datum || '9999') > (b.datum || '9999') ? 1 : b.created - a.created);
+  const upcoming = () => sorted().filter(it => !it.datum || daysUntil(it.datum) >= 0);
+
+  /* Bilder einlesen (einmal, dann gemerkt) – damit Blob sie überall nutzen kann */
+  const READ_PROMPT = 'Das ist ein Foto, das ein Schüler zu einem anstehenden Test, einer Klassenarbeit oder einem Vortrag gespeichert hat (z. B. Themenliste, Buchseite, Heftaufschrieb, Arbeitsblatt, Tafelbild). Schreib ALLES Lernrelevante ab: Text, Überschriften, Stichpunkte, Aufgaben, Formeln, Vokabeln, Tabellen, Beschriftungen von Skizzen. Ist es eine Zeichnung oder ein Foto ohne Text, beschreib kurz und genau, was zu sehen ist. Nur den Inhalt, keine Einleitung, kein Kommentar.';
+  const reading = new Map();
+  function readImg(it, img) {
+    if (img.text != null) return Promise.resolve(img.text);
+    if (reading.has(img.id)) return reading.get(img.id);
+    const p = (async () => {
+      if (!serverBase() || models.status !== 'ready') await modelsReady;
+      const vm = models.list.find(m => m.vision) || getModel(state.model);
+      let out = '';
+      for await (const ch of Providers.server({ model: vm, messages: [{ role: 'user', content: [{ type: 'text', text: READ_PROMPT }, { type: 'image_url', image_url: { url: img.url } }] }], hyper: true, long: true })) out += ch;
+      img.text = stripThink(out).trim().slice(0, 6000); store();
+      if (isOpen && view === 'edit') { const el = body.querySelector('[data-img="' + img.id + '"] .an-read'); if (el) { el.textContent = '✓'; el.title = 'Blob hat das Bild gelesen'; } }
+      return img.text;
+    })().catch(e => { console.warn('Bild lesen', e); return null; }).finally(() => reading.delete(img.id));
+    reading.set(img.id, p);
+    return p;
+  }
+  const readAll = (it) => Promise.all((it.bilder || []).map(b => readImg(it, b)));
+
+  /* Was meint der Nutzer? („der anstehende Bio-Test“, „die Arbeit am 12.12.“, „was steht an?“) */
+  const norm = (s) => String(s || '').toLowerCase().replace(/[-_/]/g, ' ');
+  function datesIn(t) {
+    const out = [], now = new Date();
+    for (const m of t.matchAll(/(\d{1,2})\.\s?(\d{1,2})\.?(?:\s?(\d{2,4}))?/g)) out.push([+m[1], +m[2], m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : null]);
+    for (const m of t.matchAll(new RegExp('(\\d{1,2})\\.?\\s*(' + MONL.join('|') + ')', 'g'))) out.push([+m[1], MONL.indexOf(m[2]) + 1, null]);
+    return out.filter(d => d[0] >= 1 && d[0] <= 31 && d[1] >= 1 && d[1] <= 12).map(d => { const y = d[2] || now.getFullYear(); let dt = new Date(y, d[1] - 1, d[0]); if (!d[2] && dt < new Date(now.getFullYear(), now.getMonth(), now.getDate()) - 60 * 864e5) dt = new Date(y + 1, d[1] - 1, d[0]); return dayStr(dt); });
+  }
+  const SUF = '(?:test|tests|arbeit|klausur|vortrag|referat|prüfung|stoff|hausaufgabe|hausaufgaben|lzk|ka|ex|heft|buch|themen|lehrer|lehrerin|unterricht|e)?';
+  const fachKey = (f) => { f = norm(f).trim(); const al = Object.entries(ALIAS).find(([k, v]) => v.includes(f) || k === f || f.startsWith(k) || v.some(w => w.length >= 4 && f.startsWith(w))); return al ? al[0] : f; };
+  const fachHit = (it, t) => {
+    const f = norm(it.fach).trim(); if (!f) return false;
+    const al = Object.entries(ALIAS).find(([k, v]) => v.includes(f) || k === f || f.startsWith(k) || v.some(w => w.length >= 4 && f.startsWith(w)));
+    const words = new Set(al ? al[1].concat(f) : [f]);
+    return [...words].some(w => new RegExp('(^|[^a-zäöüß])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + SUF + '(?![a-zäöüß])', 'i').test(t));
+  };
+  const ART_RE = { test: /tests?\b|kurztest|lzk|lernzielkontrolle|kontrolle|ex\b|stegreif/, ka: /klassenarbeit|klausur|\barbeit\b|schulaufgabe|prüfung/, vortrag: /vortrag|präsentation|gfs/, referat: /referat|präsentation/, ha: /hausaufgabe|hausi|\bha\b/, abgabe: /abgabe|abgeben/, sonst: /$^/ };
+  function match(text) {
+    if (!items.length || !text) return [];
+    const t = norm(text), dates = datesIn(t);
+    const all = /was (steht|kommt) (bei mir |so |alles |denn )*an|alles anstehende|alle anstehenden|was ich (alles )?(schreibe|habe)|meine (nächsten )?(tests|arbeiten|termine|klassenarbeiten)|was kommt (bald|als nächstes|demnächst)/.test(t) || /was steht (bei mir )?an|alles anstehende|alle anstehenden|meine (nächsten )?(tests|arbeiten|termine)|was kommt (bald|als nächstes)/.test(t);
+    const pool = sorted();
+    if (all) { const r = upcoming().filter(it => !it.datum || daysUntil(it.datum) <= 45).slice(0, 8); r.all = true; return r; }
+    const ref = /anstehend|nächst|kommend|bevorsteh|morgig|demnächst|bald|\bmein(e|en|er|em)?\b/.test(t);
+    let best = [], bestS = 0;
+    for (const it of pool) {
+      let s = 0;
+      const fh = fachHit(it, t), ah = (ART_RE[it.art] || /$^/).test(t);
+      const anyArt = /tests?\b|arbeit|klausur|vortrag|referat|präsentation|prüfung|hausaufgabe|abgabe|kontrolle/.test(t);
+      const dn = daysUntil(it.datum), dh = dates.includes(it.datum) || (/\bheute\b/.test(t) && dn === 0) || (/(^|[^ü])\bmorgen\b/.test(t) && !/übermorgen/.test(t) && dn === 1) || (/übermorgen/.test(t) && dn === 2);
+      const th = (it.titel || '').toLowerCase().split(/[^a-zäöüß0-9]+/).filter(w => w.length >= 5).some(w => t.includes(w));
+      if (dates.length && !dh) continue;
+      if (dh) s += 5;
+      if (fh) s += 3;
+      if (ah) s += 2; else if (anyArt && fh) s += 1;
+      if (th) s += 2;
+      const ok = dh || th || (fh && (anyArt || ref)) || (ah && ref);
+      if (!ok) continue;
+      const d = daysUntil(it.datum); if (d != null && d < 0) s -= dh ? 0 : 3;
+      if (s > bestS) { bestS = s; best = [it]; } else if (s === bestS) best.push(it);
+    }
+    if (!best.length) return [];
+    // Bei Gleichstand: der nächste anstehende
+    const fut = best.filter(it => !it.datum || daysUntil(it.datum) >= 0);
+    return [(fut.length ? fut : best)[0]].concat([]);
+  }
+  function block(it, more, brief) {
+    const imgs = brief ? [] : (it.bilder || []).filter(b => b.text);
+    if (brief) return '- „' + label(it) + '“ – ' + (it.datum ? fmtDay(it.datum, true) + ' (' + rel(it.datum) + ')' : 'ohne Datum') + (it.notizen ? ': ' + it.notizen.trim().replace(/\s*\n\s*/g, ' · ').slice(0, 400) : '') + ((it.bilder || []).length ? ' [' + it.bilder.length + ' Foto(s)]' : '');
+    return '„' + label(it) + '“ – ' + (it.datum ? fmtDay(it.datum, true) + ' (' + rel(it.datum) + ')' : 'ohne Datum') +
+      (it.notizen ? '\nNotizen des Schülers:\n' + it.notizen.trim().slice(0, 6000) : '') +
+      (imgs.length ? '\nAus seinen ' + imgs.length + ' Foto(s) abgelesen:\n' + imgs.map((b, i) => '[Foto ' + (i + 1) + ']\n' + b.text.slice(0, Math.max(1500, Math.floor(16000 / imgs.length)))).join('\n') : '') +
+      (more && more.length ? '\n(Im selben Fach steht außerdem an: ' + more.map(m => label(m) + ' am ' + fmtDay(m.datum)).join('; ') + ' – erwähne kurz, welchen du meinst.)' : '');
+  }
+  // Kontext für Chat, Clips, Lernstoff, Tafel. Gibt Text zurück (oder '').
+  async function ctxFor(text, { quiet = false, timeout = 60000, signal } = {}) {
+    await load();
+    const hits = match(text);
+    if (!hits.length) return '';
+    if (hits.all) return '\n\n[Aus „Anstehendes“ – die Liste des Schülers (die nächsten Wochen):\n' + hits.map(h => block(h, null, true)).join('\n') + ']';
+    const it = hits[0];
+    if (!quiet) toast('Blob schaut sich „' + label(it) + '“ an', 'i-calendar');
+    if ((it.bilder || []).some(b => b.text == null)) await Promise.race([readAll(it), new Promise(r => { setTimeout(r, timeout); if (signal) signal.addEventListener('abort', r); })]);
+    const more = datesIn(norm(text)).length ? [] : items.filter(x => x !== it && x.fach && fachKey(x.fach) === fachKey(it.fach) && daysUntil(x.datum) >= 0);
+    return '\n\n[Aus „Anstehendes“ – das hat der Schüler selbst eingetragen. Das ist der Stoff, der drankommt: Halte dich an seine Notizen und Fotos und erkläre genau diese Themen.\n' + block(it, more) + ']';
+  }
+  // Kurze Liste für Blobs Systemanweisung
+  function summary() {
+    const up = upcoming().slice(0, 8);
+    if (!up.length) return '';
+    return 'Anstehende Termine des Nutzers (aus seiner Liste „Anstehendes“; Details mit Notizen und Fotos bekommst du, wenn er sich darauf bezieht):\n' + up.map(it => '- ' + label(it) + ' – ' + (it.datum ? fmtDay(it.datum) + ' (' + rel(it.datum) + ')' : 'ohne Datum')).join('\n');
+  }
+  function updateBadge() {
+    const b = document.querySelector('.tool[data-tool="anstehend"] .sb-count'); if (!b) return;
+    const n = items.filter(it => { const d = daysUntil(it.datum); return d != null && d >= 0 && d <= 7; }).length;
+    b.textContent = n || ''; b.hidden = !n;
+  }
+
+  /* ---------- Ansichten ---------- */
+  function render() {
+    if (!isOpen) return;
+    prog.textContent = view === 'edit' && draft ? (cur ? 'Bearbeiten' : 'Neu') : '';
+    if (view === 'edit' && draft) renderEdit(); else renderList();
+  }
+  function card(it) {
+    const a = artOf(it.art), d = parseDay(it.datum), n = daysUntil(it.datum), soon = n != null && n >= 0 && n <= 3;
+    return '<button class="an-item' + (n != null && n < 0 ? ' past' : '') + '" data-a="open" data-id="' + it.id + '" style="--c:' + a[2] + '">' +
+      '<span class="an-date">' + (d ? '<b>' + d.getDate() + '</b><span>' + MON[d.getMonth()] + '</span>' : '<b>?</b>') + '</span>' +
+      '<span class="an-main"><span class="an-top"><span class="an-art">' + esc(a[1]) + '</span>' + (it.fach ? '<span class="an-fach">' + esc(it.fach) + '</span>' : '') + (it.datum ? '<span class="an-rel' + (soon ? ' soon' : '') + '">' + rel(it.datum) + '</span>' : '') + '</span>' +
+      '<b class="an-title">' + esc(it.titel || (it.fach ? it.fach + '-' + a[1] : a[1])) + '</b>' +
+      (it.notizen ? '<span class="an-note">' + esc(it.notizen.split('\n').filter(Boolean).slice(0, 2).join(' · ')) + '</span>' : '') + '</span>' +
+      ((it.bilder || []).length ? '<span class="an-thumbs">' + it.bilder.slice(0, 3).map(b => '<img alt="" src="' + b.url + '">').join('') + (it.bilder.length > 3 ? '<i>+' + (it.bilder.length - 3) + '</i>' : '') + '</span>' : '') +
+      '</button>';
+  }
+  function renderList() {
+    const up = upcoming(), past = sorted().filter(it => it.datum && daysUntil(it.datum) < 0).reverse();
+    const week = up.filter(it => it.datum && daysUntil(it.datum) <= 7), later = up.filter(it => !week.includes(it));
+    body.innerHTML = '<div class="hw-card an-card">' +
+      '<div class="an-head"><div><h2 class="hw-h">Anstehendes</h2><p class="hw-p">Trag Tests, Klassenarbeiten, Vorträge und mehr ein – mit Notizen und Fotos. Blob kennt sie dann: Sag z. B. im Chat oder bei Clips „Erklär mir den anstehenden Bio-Test“ oder „Hilf mir bei der Arbeit am 12.12.“.</p></div>' +
+      '<button class="btn solid" data-a="new"><svg class="i"><use href="#i-plus"/></svg> Neu eintragen</button></div>' +
+      (!items.length ? '<div class="an-empty"><svg class="i"><use href="#i-calendar"/></svg><b>Noch nichts eingetragen</b><span>Tipp: Fotografiere die Themenliste vom Lehrer oder deinen Hefteintrag – Blob liest die Fotos und lernt daraus mit dir.</span></div>' : '') +
+      (week.length ? '<h3 class="clip-h3">Die nächsten 7 Tage</h3><div class="an-list">' + week.map(card).join('') + '</div>' : '') +
+      (later.length ? '<h3 class="clip-h3">' + (week.length ? 'Später' : 'Demnächst') + '</h3><div class="an-list">' + later.map(card).join('') + '</div>' : '') +
+      (past.length ? '<details class="an-past"><summary>Vorbei (' + past.length + ')</summary><div class="an-list">' + past.map(card).join('') + '</div></details>' : '') +
+      '</div>';
+  }
+  function renderEdit() {
+    const it = draft, a = artOf(it.art), isNew = !cur;
+    body.innerHTML = '<div class="hw-card an-card">' +
+      '<div class="ls-head"><button class="icon-btn" data-a="back" aria-label="Zurück"><svg class="i"><use href="#i-left"/></svg></button><h2 class="hw-h">' + (isNew ? 'Neu eintragen' : esc(label(it))) + '</h2></div>' +
+      '<div class="an-form">' +
+      '<div class="an-field"><span class="an-lab">Was?</span><div class="ls-parts">' + ARTEN.map(([k, n, c]) => '<button class="ls-part an-artb' + (it.art === k ? ' on' : '') + '" data-a="art" data-v="' + k + '" style="--c:' + c + '">' + n + '</button>').join('') + '</div></div>' +
+      '<div class="an-row">' +
+      '<label class="an-field"><span class="an-lab">Fach</span><input class="input" id="anFach" list="anFaecher" maxlength="40" placeholder="z. B. Bio" value="' + esc(it.fach || '') + '"><datalist id="anFaecher">' + FAECHER.map(f => '<option value="' + f + '">').join('') + '</datalist></label>' +
+      '<label class="an-field"><span class="an-lab">Datum</span><input class="input" type="date" id="anDatum" value="' + esc(it.datum || '') + '"></label>' +
+      '</div>' +
+      '<label class="an-field"><span class="an-lab">Thema</span><input class="input" id="anTitel" maxlength="120" placeholder="z. B. Zellbiologie, Kapitel 3" value="' + esc(it.titel || '') + '"></label>' +
+      '<label class="an-field"><span class="an-lab">Notizen</span><textarea class="hw-text an-notes" id="anNotizen" rows="5" placeholder="Was kommt dran? Seiten im Buch, Themen, Tipps vom Lehrer, was du noch üben willst …">' + esc(it.notizen || '') + '</textarea></label>' +
+      '<div class="an-field"><span class="an-lab">Fotos <small>(Themenliste, Buchseiten, Hefteintrag, Arbeitsblätter …)</small></span>' +
+      '<div class="an-imgs">' + (it.bilder || []).map(b => '<div class="an-img" data-img="' + b.id + '"><img alt="" src="' + b.url + '" data-a="zoom" data-id="' + b.id + '"><button class="an-x" data-a="rmImg" data-id="' + b.id + '" aria-label="Foto entfernen">×</button><span class="an-read" title="' + (b.text != null ? 'Blob hat das Bild gelesen' : 'Blob liest das Bild …') + '">' + (b.text != null ? '✓' : '…') + '</span></div>').join('') +
+      ((it.bilder || []).length < MAX_IMG ? '<button class="an-add" data-a="addImg"><svg class="i"><use href="#i-plus"/></svg><span>Fotos</span></button>' : '') + '</div></div>' +
+      '</div>' +
+      '<div class="hw-bar">' + (isNew ? '<button class="btn" data-a="back">Abbrechen</button><span class="hw-sp"></span><button class="btn solid" data-a="save">Eintragen</button>'
+        : '<button class="btn danger" data-a="del">Löschen</button><span class="hw-sp"></span><span class="an-saved">Wird automatisch gespeichert</span><button class="btn solid" data-a="back">Fertig</button>') + '</div>' +
+      (isNew ? '' : '<div class="an-use"><span class="an-lab">Mit Blob lernen</span><div class="hw-bar">' +
+        '<button class="btn" data-a="useClip"><svg class="i"><use href="#i-video"/></svg> Erklärvideo</button>' +
+        '<button class="btn" data-a="useLearn"><svg class="i"><use href="#i-book"/></svg> Lernstoff</button>' +
+        '<button class="btn" data-a="useBoard"><svg class="i"><use href="#i-board"/></svg> An der Tafel</button>' +
+        '<button class="btn" data-a="useChat"><svg class="i"><use href="#i-chat"/></svg> Im Chat fragen</button></div></div>') +
+      '</div>';
+    const sync = () => { draft.fach = $('#anFach').value.trim(); draft.datum = $('#anDatum').value; draft.titel = $('#anTitel').value.trim(); draft.notizen = $('#anNotizen').value; if (cur) commit(); };
+    ['anFach', 'anDatum', 'anTitel', 'anNotizen'].forEach(id => $('#' + id).addEventListener('input', sync));
+    const ta = $('#anNotizen'); const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(520, ta.scrollHeight + 2) + 'px'; }; ta.addEventListener('input', grow); grow();
+  }
+  function commit() { if (!cur) return; Object.assign(cur, draft, { updated: Date.now() }); store(); }
+  function blank() { const d = new Date(); d.setDate(d.getDate() + 7); return { id: uid(), art: 'test', fach: '', titel: '', datum: dayStr(d), notizen: '', bilder: [], created: Date.now(), updated: Date.now() }; }
+  async function addImgs() {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+    inp.addEventListener('change', async () => {
+      const fs = [...(inp.files || [])].slice(0, MAX_IMG - draft.bilder.length);
+      for (const f of fs) {
+        try {
+          const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+          const img = { id: uid(), url: encode(await dataUrlToImage(url), 1600, 900000).url };
+          draft.bilder.push(img);
+          if (cur) { commit(); readImg(cur, img); }
+        } catch (_) { toast('Ein Foto konnte ich nicht öffnen', 'i-alert'); }
+      }
+      render();
+    });
+    inp.click();
+  }
+  const ask = (it) => (it.art === 'sonst' ? 'meinen Termin „' + (it.titel || it.fach || 'Sonstiges') + '“' : (it.art === 'ka' || it.art === 'abgabe' || it.art === 'ha' ? 'meine ' : 'meinen ') + label(it).replace(/:.*/, '')) + (it.datum ? ' am ' + fmtDay(it.datum).replace(/^\S+, /, '') : '');
+
+  body.addEventListener('click', async (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const a = el.dataset.a;
+    if (a === 'new') { cur = null; draft = blank(); view = 'edit'; render(); body.scrollTop = 0; setTimeout(() => { const f = $('#anFach'); if (f && !isTouch) f.focus(); }, 50); }
+    else if (a === 'open') { cur = items.find(x => x.id === el.dataset.id) || null; if (!cur) return; draft = JSON.parse(JSON.stringify(cur)); draft.bilder = cur.bilder; view = 'edit'; render(); body.scrollTop = 0; readAll(cur); }
+    else if (a === 'back') { if (cur) commit(); cur = null; draft = null; view = 'list'; render(); body.scrollTop = 0; }
+    else if (a === 'art') { draft.art = el.dataset.v; if (cur) commit(); body.querySelectorAll('.an-artb').forEach(b => b.classList.toggle('on', b === el)); }
+    else if (a === 'save') {
+      if (!draft.fach && !draft.titel && !draft.notizen && !draft.bilder.length) { toast('Trag wenigstens Fach oder Thema ein', 'i-alert'); return; }
+      items.push(draft); store(); readAll(draft); toast('Eingetragen', 'i-check'); cur = null; draft = null; view = 'list'; render();
+    }
+    else if (a === 'del') { if (!cur || !confirm('„' + label(cur) + '“ löschen?')) return; items = items.filter(x => x !== cur); store(); cur = null; draft = null; view = 'list'; render(); }
+    else if (a === 'addImg') addImgs();
+    else if (a === 'rmImg') { const i = draft.bilder.findIndex(b => b.id === el.dataset.id); if (i >= 0 && confirm('Foto entfernen?')) { draft.bilder.splice(i, 1); if (cur) commit(); render(); } }
+    else if (a === 'zoom') { const b = draft.bilder.find(x => x.id === el.dataset.id); if (b) openLightbox(b.url); }
+    else if (a === 'useClip' || a === 'useLearn' || a === 'useBoard' || a === 'useChat') {
+      const it = cur; commit(); close();
+      if (a === 'useClip') Clip.open('Erkläre mir den Stoff für ' + ask(it));
+      else if (a === 'useLearn') Learn.prefill('Lernstoff für ' + ask(it), it.datum && daysUntil(it.datum) > 0 ? it.datum : '');
+      else if (a === 'useBoard') Tafel.open('Erkläre mir an der Tafel das Wichtigste für ' + ask(it));
+      else { newChat(); setImageMode(false); input.value = 'Hilf mir, mich auf ' + ask(it) + ' vorzubereiten: '; autosize(); updateSendBtn(); input.focus(); }
+    }
+  });
+  body.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && view === 'edit' && !cur) { e.preventDefault(); const b = body.querySelector('[data-a="save"]'); if (b) b.click(); } });
+  $('#anstClose').addEventListener('click', () => close());
+
+  async function open() {
+    if (state.voice) Voice.close();
+    try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); } catch (_) {}
+    await load();
+    isOpen = true; root.hidden = false;
+    app.classList.add('anst-on');
+    if (isMobile()) app.classList.remove('sb-open');
+    if (view === 'edit' && !draft) view = 'list';
+    render();
+  }
+  function close() {
+    if (!isOpen) return;
+    if (cur && draft) commit();
+    isOpen = false; app.classList.remove('anst-on');
+    setTimeout(() => { if (!isOpen) root.hidden = true; }, 260);
+  }
+  load();
+  // Im Chat: auch Folgefragen („und Aufgabe 2?“) beziehen sich noch auf den Termin
+  async function ctxForChat(texts, signal) {
+    await load();
+    for (let i = 0; i < texts.length; i++) {
+      if (!texts[i]) continue;
+      const h = match(texts[i]);
+      if (h.length) return ctxFor(texts[i], { quiet: i > 0, signal });
+    }
+    return '';
+  }
+  return { open, close, get isOpen() { return isOpen; }, ctxFor, ctxForChat, summary, match: (t) => match(t), _items: () => items, _load: load, _read: readImg };
+})();
+
 // „Mach mir einen Lernzettel / Karteikarten / Übungstest zu …“ → Lernstoff
 const wantsLearn = (t) => /(lernzettel|karteikarte|übungstest|probetest|probearbeit|lernplan|lernspiel)/i.test(t) && /\b(mach|mache|erstell|erstelle|schreib|schreibe|bau|gib|brauch)\w*\b/i.test(t);
 // „Mach ein Video / einen Clip über …“ → Clips
