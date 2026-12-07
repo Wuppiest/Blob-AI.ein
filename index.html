@@ -1472,7 +1472,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.34.0',
+  version: '0.34.1',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -9220,7 +9220,7 @@ So antwortest du:
   function retime(c) { const v = voiceFor(c); timeline(c.script, c.script.stimme.tempo, v ? v.secs : null); }
   function prepBox(t) {
     const b = $('#clipPrep'); if (!b) return;
-    b.hidden = !t; if (t) b.querySelector('div').textContent = t;
+    b.hidden = !t; if (t) b.querySelector('.clip-prep-t').textContent = t;
   }
   function setupPlayer() {
     const cv = $('#clipCanvas'); if (!cv || !cur) return;
@@ -9288,7 +9288,7 @@ So antwortest du:
       const me = P, c = cur, frac = P.t / c.script.total;
       me.prep = true; syncBtn(); prepBox('Blob spricht seinen Text ein …');
       try { await voiceUp(c, prepBox); } catch (e) { console.warn('Clip-Stimme', e); }
-      me.prep = false; prepBox('');
+      me.prep = false; prepBox(''); syncBtn();
       if (P !== me || cur !== c) return;
       retime(c); P.t = frac * c.script.total;
     }
@@ -9306,7 +9306,7 @@ So antwortest du:
     const sc = cur.script, t = frac * sc.total, i = Math.max(0, sc.szenen.findIndex(s => t < s.t0 + s.dur));
     const was = P.playing; pause(); P.t = sc.szenen[i].t0; draw(); if (was) play();
   }
-  function syncBtn() { const b = $('#clipPlay'); if (b) b.innerHTML = P && P.playing ? '❚❚' : '▶'; const big = $('#clipBig'); if (big) big.hidden = !!(P && P.playing); }
+  function syncBtn() { const b = $('#clipPlay'); if (b) b.innerHTML = P && P.playing ? '❚❚' : '▶'; const big = $('#clipBig'); if (big) big.hidden = !!(P && (P.playing || P.prep)); }
 
   /* ---------- Als Video speichern ---------- */
   async function exportVideo() {
@@ -9315,9 +9315,9 @@ So antwortest du:
     const c = cur;
     let v = null;
     if (blobOn()) {
-      if (P) P.prep = true; prepBox('Blob spricht seinen Text ein …');
+      if (P) P.prep = true; syncBtn(); prepBox('Blob spricht seinen Text ein …');
       try { await voiceUp(c, prepBox); v = voiceFor(c); } catch (e) { console.warn('Clip-Stimme', e); toast('Blobs Stimme ging gerade nicht – das Video wird ohne Stimme gespeichert', 'i-alert'); }
-      if (P) P.prep = false; prepBox('');
+      if (P) P.prep = false; prepBox(''); syncBtn();
       if (cur !== c) return;
       retime(c); if (P) { P.t = 0; P.scene = -1; draw(); }
     }
@@ -9463,7 +9463,7 @@ So antwortest du:
         '<div class="clip-head"><h2 class="hw-h">' + esc(sc.titel) + '</h2><span class="clip-meta">' + fmt(sc.total) + ' · ' + sc.szenen.length + ' Szenen' + (cur.checked ? ' · ✓ nachgeprüft' : '') + '</span></div>' +
         (err ? '<p class="hw-p hw-warn">' + esc(err) + '</p>' : '') +
         '<div class="clip-stage" id="clipStage"><canvas id="clipCanvas" width="' + W + '" height="' + H + '"></canvas><button class="clip-big" id="clipBig" data-a="play" aria-label="Abspielen">▶</button><button class="clip-x" data-a="unfull" aria-label="Vollbild schließen">✕</button>' +
-        '<div class="clip-rec" id="clipRec" hidden></div><div class="clip-export" id="clipPrep" hidden><div class="clip-spin"></div><div></div></div><div class="clip-export" id="clipExport" hidden><div>Video wird aufgenommen … (läuft einmal in Echtzeit durch)</div><div class="clip-prog"><i id="clipExportBar"></i></div><button class="btn">Abbrechen</button></div></div>' +
+        '<div class="clip-rec" id="clipRec" hidden></div><div class="clip-export" id="clipPrep" hidden><div class="clip-spin"></div><div class="clip-prep-t"></div></div><div class="clip-export" id="clipExport" hidden><div>Video wird aufgenommen … (läuft einmal in Echtzeit durch)</div><div class="clip-prog"><i id="clipExportBar"></i></div><button class="btn">Abbrechen</button></div></div>' +
         '<div class="clip-ctrl"><button class="icon-btn" id="clipPlay" data-a="toggle" aria-label="Abspielen/Pause">▶</button><button class="icon-btn" data-a="restart" aria-label="Von vorn"><svg class="i"><use href="#i-refresh"/></svg></button>' +
         '<div class="clip-prog clip-seek" id="clipSeek"><i id="clipBar"></i>' + sc.szenen.map(s => '<b style="left:' + (s.t0 / sc.total * 100).toFixed(2) + '%"></b>').join('') + '</div><span class="clip-time" id="clipTime"></span>' +
         '<button class="clip-tg' + (state.settings.clipSubs !== false ? ' on' : '') + '" data-a="subs">UT</button><button class="clip-tg' + (state.settings.clipSound !== false ? ' on' : '') + '" data-a="sound">Ton</button><button class="icon-btn" data-a="full" aria-label="Vollbild"><svg class="i"><use href="#i-expand"/></svg></button></div>' +
