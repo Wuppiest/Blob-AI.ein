@@ -790,6 +790,21 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .clip-note{font-size:13px}
 .clip-export{position:absolute;inset:0;background:rgba(8,10,16,.82);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;z-index:3}
 .clip-export[hidden]{display:none}
+.clip-rec{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:none}
+.clip-rec[hidden]{display:none}
+.clip-rec>*{pointer-events:auto}
+.clip-rec-in{max-width:520px;max-height:100%;overflow:auto;background:rgba(12,14,20,.92);color:#fff;border-radius:14px;padding:16px 18px;font-size:14px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.clip-rec-in ol{margin:8px 0 12px 18px;padding:0}
+.clip-rec-in li{margin:4px 0}
+.clip-rec-in p{margin:6px 0 12px}
+.clip-rec-btns{display:flex;gap:8px}
+.clip-count{font-size:min(30vw,160px);font-weight:800;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+.clip-rec-badge{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:8px;background:rgba(12,14,20,.8);color:#fff;font-size:13px;font-weight:600;padding:5px 6px 5px 10px;border-radius:10px}
+.clip-rec-badge .btn{height:26px;padding:0 9px;font-size:12px}
+.clip-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.25)}
+.clip-rec-badge .clip-dot{animation:clipblink 1s steps(2) infinite}
+@keyframes clipblink{50%{opacity:.25}}
+.clip-stage.rec .clip-big{display:none}
 .clip-export .clip-prog{width:min(420px,80%)}
 .clip-making{display:flex;align-items:center;gap:14px;padding:18px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border-2);font-size:15px}
 .clip-spin{width:26px;height:26px;border-radius:50%;border:3px solid var(--border-2);border-top-color:var(--accent);animation:clipspin 1s linear infinite;flex:none}
@@ -1443,7 +1458,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.31.0',
+  version: '0.32.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -8899,7 +8914,7 @@ So antwortest du:
 
   /* ---------- Abspielen ---------- */
   let P = null;   // { t, playing, last, raf, scene, speechDone, subs, sound, export }
-  function stopPlay() { if (P) { P.playing = false; cancelAnimationFrame(P.raf); } if (Speaker.ok) Speaker.stop(); ClipSound.stopMusic(); }
+  function stopPlay() { if (REC) stopRec(false); if (P) { P.playing = false; cancelAnimationFrame(P.raf); } if (Speaker.ok) Speaker.stop(); ClipSound.stopMusic(); }
   function fmt(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function setupPlayer() {
     const cv = $('#clipCanvas'); if (!cv || !cur) return;
@@ -8949,7 +8964,7 @@ So antwortest du:
     if (!P.speechDone && nt >= s.t0 + s.dur - .35) { nt = s.t0 + s.dur - .35; P.hold += dt; if (P.hold > 25) P.speechDone = true; }
     P.t = nt;
     sounds(s, lt0, P.t - s.t0);
-    if (P.t >= sc.total) { P.t = sc.total; P.playing = false; ClipSound.stopMusic(); if (P.sound) ClipSound.play('tada'); draw(); syncBtn(); return; }
+    if (P.t >= sc.total) { P.t = sc.total; P.playing = false; ClipSound.stopMusic(); if (P.sound) ClipSound.play('tada'); draw(); syncBtn(); if (P.onEnd) { const f = P.onEnd; P.onEnd = null; setTimeout(f, 1200); } return; }
     draw();
     P.raf = requestAnimationFrame(tick);
   }
@@ -9007,11 +9022,95 @@ So antwortest du:
     ClipSound.stopMusic(); rec.stop(); await done;
     if (box) box.hidden = true;
     if (stop) return;
+    await saveVideo(chunks, mime, sc.titel);
+  }
+  const VIDEO_TYPES = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+  const videoMime = () => VIDEO_TYPES.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; } }) || '';
+  async function saveVideo(chunks, mime, title, suffix = '') {
     const blob = new window.Blob(chunks, { type: (mime || 'video/webm').split(';')[0] });
-    const name = (sc.titel || 'Clip').replace(/[^\wÄÖÜäöüß -]/g, '').trim().replace(/\s+/g, '-') + (blob.type.includes('mp4') ? '.mp4' : '.webm');
+    const name = (title || 'Clip').replace(/[^\wÄÖÜäöüß -]/g, '').trim().replace(/\s+/g, '-') + suffix + (blob.type.includes('mp4') ? '.mp4' : '.webm');
     const file = new File([blob], name, { type: blob.type });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  }
+
+  /* ---------- Mit Stimme aufnehmen ----------
+     Die Stimme kommt von der Sprachausgabe des Geräts und lässt sich nicht direkt mitschneiden.
+     Am Computer: Die App lässt sich den Ton freigeben (Bildschirm teilen mit Systemaudio) und nimmt Bild + Ton selbst auf.
+     Am Handy dürfen Webseiten keine Aufnahme starten: Die App führt durch die Bildschirmaufnahme des Geräts und spielt den Clip im Vollbild ab. */
+  let REC = null;
+  const isIOSDev = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const canCapture = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder) && !isIOSDev() && !/Android/i.test(navigator.userAgent);
+  async function wake(on) {
+    try {
+      if (on && navigator.wakeLock) REC && (REC.lock = await navigator.wakeLock.request('screen'));
+      else if (!on && REC && REC.lock) { REC.lock.release(); REC.lock = null; }
+    } catch (_) {}
+  }
+  function recBox(html) { const b = $('#clipRec'); if (!b) return null; b.hidden = !html; b.innerHTML = html || ''; return b; }
+  function startRec() {
+    if (!cur || !P || REC) return;
+    if (!Speaker.ok) { toast('Dein Gerät hat keine Sprachausgabe – Blob kann hier nicht sprechen', 'i-alert'); return; }
+    if (canCapture()) return recDesktop();
+    pause();
+    REC = { kind: 'guide', sound: P.sound, full: true }; P.sound = true;
+    $('#clipStage').classList.add('full', 'rec');
+    recBox('<div class="clip-rec-in"><b>So kommt Blobs Stimme mit ins Video</b><ol>' +
+      (isIOSDev() ? '<li>Öffne das Kontrollzentrum (von oben rechts nach unten wischen) und tippe auf den Aufnahme-Knopf ⏺. Fehlt er: Einstellungen → Kontrollzentrum → „Bildschirmaufnahme“ hinzufügen.</li><li>Stummschalter aus und Lautstärke hoch, sonst ist die Stimme leise.</li>'
+        : '<li>Starte die Bildschirmaufnahme deines Geräts (Schnelleinstellungen → „Bildschirmaufnahme“) und wähle „Medien-Ton“ bzw. „Ton des Geräts“.</li>') +
+      '<li>Komm zurück und tippe auf „Los“. Nach 3 Sekunden läuft der Clip im Vollbild von vorn. Halte das Handy quer, dann wird das Video groß.</li><li>Am Ende stoppst du die Aufnahme und schneidest den Anfang ab. Das Video liegt dann in deinen Fotos.</li></ol>' +
+      '<div class="clip-rec-btns"><button class="btn solid" data-a="recGo">Los</button><button class="btn" data-a="recStop">Abbrechen</button></div></div>');
+  }
+  async function recGuideGo() {
+    if (!REC || REC.kind !== 'guide') return;
+    if (Speaker.ok) Speaker.unlock(); ClipSound.ctx();
+    await wake(true);
+    P.t = 0; P.scene = -1; draw();
+    for (let n = 3; n >= 1; n--) { if (!REC) return; recBox('<div class="clip-count">' + n + '</div>'); await new Promise(r => setTimeout(r, 1000)); }
+    if (!REC) return;
+    recBox('');
+    P.onEnd = () => { if (!REC) return; recBox('<div class="clip-rec-in"><b>Fertig!</b><p>Stoppe jetzt die Bildschirmaufnahme. Das Video mit Blobs Stimme liegt dann in deinen Fotos.</p><div class="clip-rec-btns"><button class="btn solid" data-a="recStop">Schließen</button></div></div>'); };
+    play();
+  }
+  async function recDesktop() {
+    let ds;
+    try {
+      ds = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'monitor', frameRate: 5 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false }, systemAudio: 'include', selfBrowserSurface: 'include', surfaceSwitching: 'exclude', monitorTypeSurfaces: 'include' });
+    } catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast('Aufnahme ging nicht: ' + (e.message || e.name), 'i-alert'); return; }
+    const at = ds.getAudioTracks();
+    if (!at.length) { ds.getTracks().forEach(t => t.stop()); toast('Ohne Ton geteilt – dann fehlt die Stimme. Wähle „Gesamter Bildschirm“ und hake „Systemaudio teilen“ an.', 'i-alert'); return; }
+    pause();
+    const mime = videoMime(), vs = P.cv.captureStream(30);
+    at.forEach(tr => vs.addTrack(tr));   // der freigegebene Ton enthält Stimme, Töne und Musik
+    const mr = new MediaRecorder(vs, mime ? { mimeType: mime, videoBitsPerSecond: 5000000, audioBitsPerSecond: 160000 } : undefined), chunks = [];
+    mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    REC = { kind: 'desk', sound: P.sound, mr, chunks, ds, mime, surface: (ds.getVideoTracks()[0]?.getSettings() || {}).displaySurface };
+    ds.getVideoTracks().forEach(tr => tr.addEventListener('ended', () => stopRec(true)));
+    P.sound = true;
+    await wake(true);
+    recBox('<div class="clip-rec-badge"><span class="clip-dot"></span>Aufnahme läuft <button class="btn" data-a="recStop">Abbrechen</button></div>');
+    P.t = 0; P.scene = -1; draw();
+    mr.start(500);
+    await new Promise(r => setTimeout(r, 400));
+    if (!REC) return;
+    P.onEnd = () => stopRec(true);
+    play();
+  }
+  async function stopRec(keep = false) {
+    const r = REC; if (!r) return; REC = null;
+    if (P) { P.onEnd = null; if (P.playing) pause(); P.sound = r.sound; }
+    if (r.lock) { try { r.lock.release(); } catch (_) {} }
+    recBox('');
+    const st = $('#clipStage'); if (st) st.classList.remove('rec'); if (r.full && st) st.classList.remove('full');
+    if (r.kind !== 'desk') return;
+    const done = new Promise(res => { r.mr.onstop = res; });
+    try { if (r.mr.state !== 'inactive') r.mr.stop(); } catch (_) {}
+    await Promise.race([done, new Promise(res => setTimeout(res, 2000))]);
+    r.ds.getTracks().forEach(t => t.stop());
+    if (!keep || !r.chunks.length || !cur) return;
+    await saveVideo(r.chunks, r.mime, cur.script.titel, '-mit-Stimme');
+    if (r.surface === 'browser') toast('Gespeichert. Fehlt die Stimme? Dann beim nächsten Mal „Gesamter Bildschirm“ mit „Systemaudio teilen“ wählen.', 'i-video');
+    else toast('Video mit Stimme gespeichert', 'i-video');
   }
 
   /* ---------- Oberfläche ---------- */
@@ -9030,12 +9129,12 @@ So antwortest du:
         '<div class="clip-head"><h2 class="hw-h">' + esc(sc.titel) + '</h2><span class="clip-meta">' + fmt(sc.total) + ' · ' + sc.szenen.length + ' Szenen' + (cur.checked ? ' · ✓ nachgeprüft' : '') + '</span></div>' +
         (err ? '<p class="hw-p hw-warn">' + esc(err) + '</p>' : '') +
         '<div class="clip-stage" id="clipStage"><canvas id="clipCanvas" width="' + W + '" height="' + H + '"></canvas><button class="clip-big" id="clipBig" data-a="play" aria-label="Abspielen">▶</button>' +
-        '<div class="clip-export" id="clipExport" hidden><div>Video wird aufgenommen … (läuft einmal in Echtzeit durch)</div><div class="clip-prog"><i id="clipExportBar"></i></div><button class="btn">Abbrechen</button></div></div>' +
+        '<div class="clip-rec" id="clipRec" hidden></div><div class="clip-export" id="clipExport" hidden><div>Video wird aufgenommen … (läuft einmal in Echtzeit durch)</div><div class="clip-prog"><i id="clipExportBar"></i></div><button class="btn">Abbrechen</button></div></div>' +
         '<div class="clip-ctrl"><button class="icon-btn" id="clipPlay" data-a="toggle" aria-label="Abspielen/Pause">▶</button><button class="icon-btn" data-a="restart" aria-label="Von vorn"><svg class="i"><use href="#i-refresh"/></svg></button>' +
         '<div class="clip-prog clip-seek" id="clipSeek"><i id="clipBar"></i>' + sc.szenen.map(s => '<b style="left:' + (s.t0 / sc.total * 100).toFixed(2) + '%"></b>').join('') + '</div><span class="clip-time" id="clipTime"></span>' +
         '<button class="clip-tg' + (state.settings.clipSubs !== false ? ' on' : '') + '" data-a="subs">UT</button><button class="clip-tg' + (state.settings.clipSound !== false ? ' on' : '') + '" data-a="sound">Ton</button><button class="icon-btn" data-a="full" aria-label="Vollbild"><svg class="i"><use href="#i-expand"/></svg></button></div>' +
-        '<div class="hw-bar"><button class="btn" data-a="save"><svg class="i"><use href="#i-download"/></svg> Als Video speichern</button><button class="btn" data-a="again">Neu machen</button><span class="hw-sp"></span><button class="btn" data-a="new">Neuer Clip</button></div>' +
-        '<p class="hw-p clip-note">Im gespeicherten Video sind Bilder, Untertitel, Töne und Musik. Die Stimme kommt vom Gerät und lässt sich im Browser nicht mitaufnehmen – mit der Bildschirmaufnahme deines Geräts ist sie mit drauf.</p>' +
+        '<div class="hw-bar"><button class="btn solid" data-a="rec"><span class="clip-dot"></span> Mit Stimme aufnehmen</button><button class="btn" data-a="save"><svg class="i"><use href="#i-download"/></svg> Ohne Stimme speichern</button><button class="btn" data-a="again">Neu machen</button><span class="hw-sp"></span><button class="btn" data-a="new">Neuer Clip</button></div>' +
+        '<p class="hw-p clip-note">' + (canCapture() ? '<b>Mit Stimme aufnehmen:</b> Die App nimmt den Clip mit Blobs Stimme selbst auf. Beim Teilen „Gesamter Bildschirm“ wählen und „Systemaudio teilen“ anhaken – aufgenommen wird nur das Video, nicht dein Bildschirm.' : '<b>Mit Stimme aufnehmen:</b> Blob hilft dir, die Bildschirmaufnahme deines Geräts zu starten, und spielt den Clip dann im Vollbild ab – so ist seine Stimme mit drauf.') + ' „Ohne Stimme speichern“ geht sofort: Bilder, Untertitel, Töne und Musik.</p>' +
         '<div class="hw-ask"><textarea class="hw-text" id="clipEdit" rows="2" placeholder="Etwas ändern? z. B. „kürzer“, „mehr Beispiele“, „lustiger“"></textarea><button class="btn solid" data-a="edit">Ändern</button></div>' +
         '</div>';
       setupPlayer(); syncBtn();
@@ -9071,6 +9170,9 @@ So antwortest du:
     else if (a === 'sound') { state.settings.clipSound = !(state.settings.clipSound !== false); save(); const was = P && P.playing; pause(); if (P) P.sound = state.settings.clipSound; t.classList.toggle('on', P && P.sound); if (was) play(); }
     else if (a === 'full') { const st = $('#clipStage'); st.classList.toggle('full'); }
     else if (a === 'save') exportVideo();
+    else if (a === 'rec') startRec();
+    else if (a === 'recGo') recGuideGo();
+    else if (a === 'recStop') stopRec(false);
     else if (a === 'again') { if (cur) { const r = cur.req; make(r); } }
     else if (a === 'new') { stopPlay(); view = 'start'; err = ''; render(); }
     else if (a === 'edit') { const v = ($('#clipEdit').value || '').trim(); if (v && cur) make(v, cur); }

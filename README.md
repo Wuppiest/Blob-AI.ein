@@ -169,8 +169,11 @@ Links auf **Clips** tippen oder im Chat z. B. „Mach mir ein Erklärvideo über
 - **Ändern:** Unter dem Video, z. B. „kürzer“, „mehr Beispiele“, „lustiger“. Bilder, die bleiben, werden nicht neu gemalt.
 - **Speichern:**
   - Die letzten 12 Clips bleiben auf dem Gerät.
-  - „Als Video speichern“ macht eine MP4- bzw. WebM-Datei mit Bild, Untertiteln, Tönen und Musik.
-  - Blobs Stimme ist nicht in der Datei, weil die Sprachausgabe des Geräts sich im Browser nicht aufnehmen lässt. Mit der Bildschirmaufnahme des Geräts ist sie mit drauf.
+  - **Mit Stimme aufnehmen:** Die Stimme kommt von der Sprachausgabe des Geräts. Deshalb nimmt der Knopf sie über den Ton des Geräts mit auf:
+    - **Am Computer (Chrome, Edge):** Die App fragt, ob sie den Bildschirm teilen darf. Wähle „Gesamter Bildschirm“ und hake „Systemaudio teilen“ an. Aufgenommen wird nur das Video selbst (1280×720), nicht dein Bildschirm, aber mit dem Ton: Stimme, Töne und Musik. Am Ende speichert die App die Datei.
+    - **Am iPhone und Android:** Webseiten dürfen keine Bildschirmaufnahme starten. Blob erklärt im Vollbild, wie du die Bildschirmaufnahme des Geräts startest. Nach „Los“ und einem Countdown läuft der Clip im Vollbild ohne Bedienknöpfe. Am Ende sagt Blob, dass du die Aufnahme stoppen kannst. Das Video liegt dann in deinen Fotos.
+    - Während der Aufnahme bleibt der Bildschirm an, und der Ton ist immer eingeschaltet.
+  - **Ohne Stimme speichern:** Das geht sofort und macht eine MP4- bzw. WebM-Datei mit Bild, Untertiteln, Tönen und Musik.
 - **Kostenlos und unbegrenzt:**
   - Das Drehbuch schreiben die normalen Modelle.
   - Die Stimme kommt vom Gerät.
