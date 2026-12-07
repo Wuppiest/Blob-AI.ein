@@ -166,6 +166,10 @@ Links auf **Clips** tippen oder im Chat z. B. „Mach mir ein Erklärvideo über
   - Passende Hintergründe, zum Beispiel Tafel, Weltraum, Höhle oder Meer.
   - Soundeffekte und Hintergrundmusik. Die Musik wird leiser, wenn Blob spricht.
 - **Selbstkontrolle:** Blob schaut sich alle Szenen als Bild an. Er prüft Stil, Länge, Richtigkeit und Bilder und bessert nach, wenn etwas nicht passt. Das dauert etwa ½–1 Minute. Bei Aufwand „Gering“ wird nicht geprüft, bei „Hoch“ und „Ultra“ bis zu zweimal. Weicht die Länge stark vom Wunsch ab, kürzt oder verlängert Blob den Clip vorher.
+- **Abspielen:**
+  - Der Regler **Tempo** (0,6× bis 1,4×) macht Blobs Stimme und das Bild zusammen langsamer oder schneller. Die App merkt sich den Wert, und er gilt auch beim Aufnehmen und Speichern.
+  - Im Vollbild schließt **✕** oben rechts das Vollbild, am Computer auch Esc. Während der Clip läuft, blendet sich das ✕ aus. Tippen oder die Maus bewegen holt es zurück.
+  - Während einer Aufnahme bricht das ✕ die Aufnahme ab.
 - **Ändern:** Unter dem Video, z. B. „kürzer“, „mehr Beispiele“, „lustiger“. Bilder, die bleiben, werden nicht neu gemalt.
 - **Speichern:**
   - Die letzten 12 Clips bleiben auf dem Gerät.
