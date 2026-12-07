@@ -1024,6 +1024,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .lg-missed span{color:#94a3b8}
 .lg-x{position:absolute;top:10px;right:10px;opacity:.9}
 .lg-help{font-size:13.5px}
+.lg-pick{align-self:flex-start;margin-bottom:2px}
 @media (max-width:620px){.lg-stage{aspect-ratio:3/4}.lp-day{grid-template-columns:1fr;gap:6px}.lk-row{grid-template-columns:auto minmax(0,1fr)}.lk-row span{grid-column:2}.ls-zettel{padding:16px}}
 .hw-font{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:14px;border:1px solid var(--border-2);background:var(--surface-2)}
 .hw-font-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -1652,7 +1653,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.39.0',
+  version: '0.40.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -10606,26 +10607,33 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
 
   /* ---------- Lernspiel: Blob rennt (drei Bahnen, Hindernisse, Antwort-Tore) ---------- */
   const G = { run: false };
-  let GS = null, gcv = null, gg = null;
+  let GS = null, gcv = null, gg = null, gameKind = (() => { try { return localStorage.getItem('blobai:lernspiel') === 'fly' ? 'fly' : 'run'; } catch (_) { return 'run'; } })();
+  const GAMES = { run: ['🏃', 'Blob rennt', 'best'], fly: ['✈️', 'Blob fliegt', 'bestFly'] };
+  const isFly = () => GS && GS.kind === 'fly';
   const ZF = 70, FOC = 9;
   function paneSpiel(pane, t) {
     const ok = t.quiz && t.quiz.length >= 3;
-    pane.innerHTML = '<div class="lg-stage" id="lgStage"><canvas id="lgCv"></canvas><div class="lg-over" id="lgOver"></div><button class="clip-x lg-x" data-l="gFull" aria-label="Vollbild">⤢</button></div>' +
-      '<p class="hw-p lg-help">' + (isTouch ? 'Wische nach links oder rechts, um die Bahn zu wechseln, nach oben zum Springen. Oder tippe links/rechts.' : 'Pfeiltasten ← → wechseln die Bahn, ↑ oder Leertaste springt, P pausiert.') + ' Lauf durch das Tor mit der <b>richtigen Antwort</b>!</p>';
+    pane.innerHTML = '<div class="hw-mode lg-pick">' + Object.entries(GAMES).map(([k, v]) => '<button class="hw-seg' + (gameKind === k ? ' on' : '') + '" data-l="gKind" data-v="' + k + '">' + v[0] + ' ' + v[1] + '</button>').join('') + '</div>' +
+      '<div class="lg-stage" id="lgStage"><canvas id="lgCv"></canvas><div class="lg-over" id="lgOver"></div><button class="clip-x lg-x" data-l="gFull" aria-label="Vollbild">⤢</button></div>' +
+      '<p class="hw-p lg-help">' + (gameKind === 'fly'
+        ? (isTouch ? 'Finger aufs Bild legen und ziehen – wie ein Steuerknüppel: nach links, rechts, oben oder unten.' : 'Fliegen mit W A S D oder den Pfeiltasten, P pausiert.') + ' Flieg durch den Ring mit der <b>richtigen Antwort</b> und weich den Ballons aus!'
+        : (isTouch ? 'Wische nach links oder rechts, um die Bahn zu wechseln, nach oben zum Springen. Oder tippe links/rechts.' : 'Pfeiltasten ← → wechseln die Bahn, ↑ oder Leertaste springt, P pausiert.') + ' Lauf durch das Tor mit der <b>richtigen Antwort</b>!') + '</p>';
     gcv = $('#lgCv'); gg = gcv.getContext('2d');
     gBind();
     if (!ok) { gOver('<b>Für das Spiel fehlen Quizfragen</b><p>Mach den Lernstoff nochmal neu, dann klappt es.</p>'); return; }
-    if (!GS || GS.id !== t.id) GS = null;
+    if (!GS || GS.id !== t.id || (GS.kind || 'run') !== gameKind) GS = null;
     gStartScreen();
     gDrawIdle();
   }
   function gOver(html) { const o = $('#lgOver'); if (!o) return; o.hidden = !html; o.innerHTML = html ? '<div class="lg-box">' + html + '</div>' : ''; }
   function gStartScreen() {
-    const best = cur.best || 0;
+    const best = cur[GAMES[gameKind][2]] || 0;
+    if (gameKind === 'fly' && !(GS && !GS.over && GS.t > 0)) { gOver('<div class="lg-logo">Blob fliegt ✈️</div><p>Flieg frei herum, sammle Sterne, weich den Ballons aus – und flieg durch den Ring mit der richtigen Antwort.</p>' + (best ? '<p>Rekord: <b>' + best + '</b></p>' : '') + '<div class="hw-bar"><button class="btn solid" data-l="gNew">Abheben</button></div>'); return; }
     if (GS && !GS.over && GS.t > 0) gOver('<b>Pause</b><p>' + GS.score + ' Punkte · ' + '❤'.repeat(GS.lives) + '</p><div class="hw-bar"><button class="btn solid" data-l="gGo">Weiter</button><button class="btn" data-l="gNew">Neu starten</button></div>');
     else gOver('<div class="lg-logo">Blob rennt</div><p>Weiche Hindernissen aus, sammle Sterne – und lauf durch das Tor mit der richtigen Antwort.</p>' + (best ? '<p>Rekord: <b>' + best + '</b></p>' : '') + '<div class="hw-bar"><button class="btn solid" data-l="gNew">Los geht’s</button></div>');
   }
   function gNew() {
+    if (gameKind === 'fly') return fNew();
     GS = { id: cur.id, t: 0, v: 12, dist: 0, lane: 0, px: 0, jump: 0, vy: 0, lives: 3, inv: 0, score: 0, bonus: 0, stars: 0, right: 0, asked: 0, streak: 0, objs: [], nextObs: 26, nextGate: 55, qs: shuffle(cur.quiz.slice()), qi: 0, q: null, msg: null, over: false, missed: [], shake: 0, deco: 0 };
     gGo();
   }
@@ -10635,11 +10643,12 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
     ClipSound.ctx(); if (state.settings.clipSound !== false) { try { ClipSound.music('verspielt'); } catch (_) {} }
     cancelAnimationFrame(G.raf); G.raf = requestAnimationFrame(gLoop);
   }
-  function gPause() { if (!G.run) return; G.run = false; cancelAnimationFrame(G.raf); try { ClipSound.stopMusic(); } catch (_) {} if ($('#lgOver')) gStartScreen(); }
+  function gPause() { fKeys.clear(); if (GS) GS.stick = null; if (!G.run) return; G.run = false; cancelAnimationFrame(G.raf); try { ClipSound.stopMusic(); } catch (_) {} if ($('#lgOver')) gStartScreen(); }
   function gEnd() {
     G.run = false; GS.over = true; cancelAnimationFrame(G.raf);
     try { ClipSound.stopMusic(); } catch (_) {}
-    const rec = GS.score > (cur.best || 0); if (rec) { cur.best = GS.score; store(); }
+    const bk = GAMES[GS.kind || 'run'][2], rec = GS.score > (cur[bk] || 0); if (rec) { cur[bk] = GS.score; store(); }
+    fKeys.clear();
     ClipSound.play(rec ? 'tada' : 'falsch');
     gOver('<b>' + (rec ? 'Neuer Rekord! 🏆' : 'Vorbei!') + '</b><p><b class="lg-score">' + GS.score + '</b> Punkte · ' + GS.right + ' von ' + GS.asked + ' Fragen richtig · ' + GS.stars + ' Sterne</p>' +
       (GS.missed.length ? '<div class="lg-missed"><span>Das solltest du dir merken:</span>' + GS.missed.slice(-5).map(q => '<div>' + esc(q.q) + ' → <b>' + esc(q.r) + '</b></div>').join('') + '</div>' : '') +
@@ -10648,7 +10657,7 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
   function gLoop(now) {
     if (!G.run || !GS || !gcv || !gcv.isConnected) { G.run = false; return; }
     const dt = Math.min(.05, (now - GS.last) / 1000); GS.last = now;
-    gStep(dt); gDraw();
+    if (isFly()) { fStep(dt); fDraw(); } else { gStep(dt); gDraw(); }
     if (G.run) G.raf = requestAnimationFrame(gLoop);
   }
   function gMove(d) { if (!G.run) return; const n = Math.max(-1, Math.min(1, GS.lane + d)); if (n !== GS.lane) { GS.lane = n; ClipSound.play('swoosh'); } }
@@ -10716,6 +10725,7 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
   }
   function gDrawIdle() {
     if (!gcv) return;
+    if (gameKind === 'fly') { if (GS && isFly() && !GS.over) fDraw(); else fIdle(); return; }
     const keep = GS;
     if (!GS) GS = { t: 0, v: 0, dist: 0, lane: 0, px: 0, jump: 0, lives: 3, inv: 0, score: 0, objs: [], q: null, msg: null, idle: true, deco: 0, shake: 0 };
     gDraw(); if (!keep) GS = null;
@@ -10830,10 +10840,230 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
     g.beginPath(); g.ellipse(x - ex, ey, er, er * 1.35, 0, 0, 7); g.ellipse(x + ex, ey, er, er * 1.35, 0, 0, 7); g.fill();
     g.strokeStyle = '#1e293b'; g.lineWidth = Math.max(1.2, u * .018); g.lineCap = 'round'; g.beginPath(); g.arc(x, ey + er * 2.3, er * 1.5, .15 * Math.PI, .85 * Math.PI); g.stroke();
   }
+  /* ---------- Lernspiel 2: Blob fliegt (frei fliegen, durch den Ring mit der richtigen Antwort) ---------- */
+  const FD = 6, FZ = 130;   // Abstand Kamera–Flugzeug, Sichtweite
+  const fKeys = new Set();
+  function fArea() { const r = gcv ? gcv.clientWidth / Math.max(1, gcv.clientHeight) : 1.5; return { xr: r < 1 ? 5.5 : 8.5, y0: 1, y1: r < 1 ? 9.5 : 8.5 }; }
+  function fNew() {
+    GS = { kind: 'fly', id: cur.id, t: 0, v: 16, dist: 0, x: 0, y: 4, vx: 0, vy: 0, stick: null, lives: 3, inv: 0, score: 0, bonus: 0, stars: 0, right: 0, asked: 0, streak: 0, objs: [], nextObs: 30, nextGate: 45, nextDeco: 0, qs: shuffle(cur.quiz.slice()), qi: 0, q: null, ans: null, msg: null, over: false, missed: [], shake: 0, puff: 0 };
+    for (let z = 4; z < FZ; z += 5 + Math.random() * 6) fDeco(z);
+    gGo();
+  }
+  function fIdle() {
+    const S = { kind: 'fly', idle: true, t: performance.now() / 1000, v: 0, dist: 0, x: 0, y: 4, vx: 0, vy: 0, lives: 3, inv: 0, score: 0, objs: [], q: null, msg: null, shake: 0, puff: 0 };
+    const keep = GS; GS = S; for (let z = 4; z < FZ; z += 7) fDeco(z); fDraw(); GS = keep;
+  }
+  function fDeco(z) {
+    const S = GS, r = Math.random();
+    if (r < .62) S.objs.push({ k: Math.random() < .2 ? 'house' : 'tree', x: (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 34), y: 0, z, c: Math.random() });
+    else S.objs.push({ k: 'cloud', x: (Math.random() - .5) * 60, y: 11 + Math.random() * 7, z, c: .7 + Math.random() * .9 });
+  }
+  function fInput() {
+    let ix = 0, iy = 0;
+    if (fKeys.has('a') || fKeys.has('arrowleft')) ix -= 1;
+    if (fKeys.has('d') || fKeys.has('arrowright')) ix += 1;
+    if (fKeys.has('w') || fKeys.has('arrowup')) iy += 1;
+    if (fKeys.has('s') || fKeys.has('arrowdown')) iy -= 1;
+    if (GS.stick) { ix += GS.stick.x; iy += GS.stick.y; }
+    return [Math.max(-1, Math.min(1, ix)), Math.max(-1, Math.min(1, iy))];
+  }
+  function fStep(dt) {
+    const S = GS, A = fArea();
+    S.t += dt; S.v = Math.min(32, 16 + S.t * .12);
+    const dz = S.v * dt; S.dist += dz;
+    const [ix, iy] = fInput();
+    S.vx += (ix * 11 - S.vx) * Math.min(1, dt * 5); S.vy += (iy * 8 - S.vy) * Math.min(1, dt * 5);
+    S.x += S.vx * dt; S.y += S.vy * dt;
+    if (S.x < -A.xr) { S.x = -A.xr; S.vx = Math.max(0, S.vx); } if (S.x > A.xr) { S.x = A.xr; S.vx = Math.min(0, S.vx); }
+    if (S.y < A.y0) { S.y = A.y0; S.vy = Math.max(0, S.vy); } if (S.y > A.y1) { S.y = A.y1; S.vy = Math.min(0, S.vy); }
+    S.inv = Math.max(0, S.inv - dt); S.shake = Math.max(0, S.shake - dt); S.puff = Math.max(0, S.puff - dt);
+    const near = (o, r) => Math.hypot(o.x - S.x, o.y - S.y) < r;
+    for (const o of S.objs) {
+      const z0 = o.z; o.z -= dz;
+      if (o.done || !(z0 > 0 && o.z <= 0)) continue;
+      o.done = true;
+      if (o.k === 'star') { if (near(o, 1.25)) { o.gone = true; S.stars++; S.bonus += 10; ClipSound.play('pop'); } }
+      else if (o.k === 'balloon') { if (near(o, 1.35)) gHit(); }
+      else if (o.k === 'cloud') { if (Math.abs(o.x - S.x) < 3 * o.c && Math.abs(o.y - S.y) < 1.2 * o.c) S.puff = .5; }
+      else if (o.k === 'ring') {
+        if (o.lead) {
+          const rings = S.objs.filter(r => r.k === 'ring' && r.gid === o.gid), hit = rings.find(r => near(r, r.r * 1.08));
+          rings.forEach(r => { r.done = true; r.res = r === hit ? (r.ok ? 'ok' : 'bad') : (r.ok ? 'show' : ''); });
+          S.asked++;
+          if (hit && hit.ok) { S.right++; S.streak++; const add = 100 + (S.streak - 1) * 25; S.bonus += add; ClipSound.play('richtig'); gSay('Richtig! +' + add + (S.streak > 1 ? '  (' + S.streak + '× in Folge)' : ''), '#22c55e'); }
+          else { S.missed.push(o.q); S.inv = 0; gHit((hit ? 'Falsch! ' : 'Verpasst! ') + 'Richtig war: ' + o.q.r); }
+          S.q = null; S.ans = null;
+        }
+      }
+    }
+    S.objs = S.objs.filter(o => o.z > -FD + .6 && !o.gone);
+    S.score = Math.floor(S.dist) + S.bonus;
+    // Ringe mit Antworten
+    if (S.dist >= S.nextGate && !S.q) {
+      const q = S.qs[S.qi % S.qs.length]; S.qi++;
+      if (S.qi % S.qs.length === 0) shuffle(S.qs);
+      const ans = shuffle([{ t: q.r, ok: true }, ...q.f.slice(0, 2).map(t => ({ t, ok: false }))]);
+      const n = ans.length, sx = Math.min(A.xr * .62, 5.2), my = (A.y0 + A.y1) / 2, pat = Math.floor(Math.random() * 3);
+      const pos = n === 2 ? [[-sx * .7, my + (Math.random() - .5) * 2], [sx * .7, my + (Math.random() - .5) * 2]]
+        : pat === 0 ? [[-sx, my], [0, my], [sx, my]]
+        : pat === 1 ? [[-sx, my - 2.2], [0, my + 2.4], [sx, my - 2.2]]
+        : [[-sx, my + 2.2], [0, my - 2.4], [sx, my + 2.2]];
+      const gid = Math.random(), z = FZ - 5;
+      ans.forEach((a, i) => S.objs.push({ k: 'ring', gid, lead: i === 0, x: pos[i][0], y: Math.max(A.y0 + .6, Math.min(A.y1 - .3, pos[i][1])), z, r: 1.75, t: a.t, ok: a.ok, col: DOOR[i], q }));
+      S.q = q; S.ans = ans.map((a, i) => ({ t: a.t, col: DOOR[i] }));
+      S.nextGate = S.dist + 150 + Math.random() * 60;
+    }
+    // Ballons und Sterne (nicht direkt bei den Ringen)
+    if (S.dist >= S.nextObs) {
+      S.nextObs = S.dist + Math.max(14, 26 - S.t * .05) + Math.random() * 10;
+      const nearRing = S.objs.some(o => o.k === 'ring' && Math.abs(o.z - (FZ - 5)) < 22);
+      if (!nearRing) {
+        const nb = S.t > 25 && Math.random() < .45 ? 2 : 1;
+        for (let i = 0; i < nb; i++) S.objs.push({ k: 'balloon', x: S.x + (Math.random() - .5) * A.xr * 1.4, y: A.y0 + .5 + Math.random() * (A.y1 - A.y0 - .5), z: FZ - 5 - i * 4, c: Math.floor(Math.random() * 4) });
+        if (Math.random() < .7) { let x = (Math.random() - .5) * A.xr * 1.6, y = A.y0 + 1 + Math.random() * (A.y1 - A.y0 - 1.5); const dx = (Math.random() - .5) * .9, dy = (Math.random() - .5) * .7; for (let i = 0; i < 6; i++) { S.objs.push({ k: 'star', x, y, z: FZ - 12 + i * 3 }); x += dx; y = Math.max(A.y0 + .3, Math.min(A.y1, y + dy)); } }
+      }
+    }
+    if (S.dist >= S.nextDeco) { S.nextDeco = S.dist + 4 + Math.random() * 6; fDeco(FZ); }
+    if (S.msg && S.t > S.msg.until) S.msg = null;
+  }
+  const BAL = [['#ef4444', '#fbbf24'], ['#3b82f6', '#f8fafc'], ['#a855f7', '#facc15'], ['#22c55e', '#f8fafc']];
+  function fDraw() {
+    const [W, H] = gSize(), g = gg, S = GS;
+    const F = Math.min(H * .95, W * 1.05), hy = H * .34, camX = S.x * .72, camY = 1.6 + S.y * .9;
+    const P = (x, y, z) => { const dz = z + FD; return [W / 2 + (x - camX) * F / dz, hy - (y - camY) * F / dz, F / dz]; };
+    g.save();
+    if (S.shake > 0) g.translate((Math.random() - .5) * 10 * S.shake / .35, (Math.random() - .5) * 6 * S.shake / .35);
+    // Himmel
+    let gr = g.createLinearGradient(0, 0, 0, hy); gr.addColorStop(0, '#4f9cf9'); gr.addColorStop(1, '#d6ecff'); g.fillStyle = gr; g.fillRect(-20, -20, W + 40, hy + 21);
+    // Berge (weit weg, leichte Verschiebung)
+    const mx = -camX * 6;
+    g.fillStyle = '#a7c7e7'; g.beginPath(); g.moveTo(-20, hy); for (let x = -20; x <= W + 20; x += 30) g.lineTo(x, hy - 26 - 22 * Math.abs(Math.sin((x - mx) * .011)) - 10 * Math.sin((x - mx) * .037)); g.lineTo(W + 20, hy); g.fill();
+    g.fillStyle = '#8fc79a'; g.beginPath(); g.moveTo(-20, hy); for (let x = -20; x <= W + 20; x += 30) g.lineTo(x, hy - 8 - 9 * Math.sin((x - mx * 1.6) * .02 + 1)); g.lineTo(W + 20, hy + 1); g.fill();
+    // Boden: Felder in Streifen, Linien laufen zum Horizont
+    g.fillStyle = '#5cb860'; g.fillRect(-20, hy, W + 40, H - hy + 20);
+    const band = 9, ph = S.dist % (band * 2);
+    for (let z = -ph - FD + .6; z < FZ; z += band) {
+      const z1 = Math.max(-FD + .6, z), z2 = Math.min(FZ, z + band); if (z2 <= z1) continue;
+      if (Math.round((z + S.dist) / band) % 2) continue;
+      const y1 = P(0, 0, z1)[1], y2 = P(0, 0, z2)[1];
+      g.fillStyle = '#4faa55'; g.fillRect(-20, Math.min(y1, y2), W + 40, Math.abs(y1 - y2) + .5);
+    }
+    g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1.2;
+    for (let k = -12; k <= 12; k++) { const a = P(k * 7, 0, -FD + .8), b = P(k * 7, 0, FZ); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    // Dinge: hinten zuerst, das Flugzeug an seiner Stelle
+    const objs = S.objs.filter(o => o.z < FZ && o.z > -FD + .6).sort((a, b) => b.z - a.z);
+    let planeDrawn = false;
+    for (const o of objs) {
+      if (o.z < 0 && !planeDrawn) { fPlane(g, P, S); planeDrawn = true; }
+      const [x, y, s] = P(o.x, o.y, o.z), fade = Math.min(1, (FZ - o.z) / 25) * (o.z < 0 && o.k !== 'tree' && o.k !== 'house' ? Math.max(0, Math.min(1, (o.z + FD - 1.2) / (FD - 1.2))) * .7 : 1);
+      if (fade <= .01) continue;
+      g.globalAlpha = fade;
+      if (o.k === 'tree') { const u = s; g.fillStyle = '#7a5230'; g.fillRect(x - u * .12, y - u * 1.1, u * .24, u * 1.1); g.fillStyle = o.c < .5 ? '#2f8f46' : '#3aa457'; g.beginPath(); g.arc(x, y - u * 1.5, u * .75, 0, 7); g.fill(); }
+      else if (o.k === 'house') { const u = s; g.fillStyle = '#f1e4cf'; g.fillRect(x - u, y - u * 1.2, u * 2, u * 1.2); g.fillStyle = '#c2410c'; g.beginPath(); g.moveTo(x - u * 1.2, y - u * 1.2); g.lineTo(x, y - u * 2.1); g.lineTo(x + u * 1.2, y - u * 1.2); g.fill(); g.fillStyle = '#7dd3fc'; g.fillRect(x - u * .55, y - u * .85, u * .4, u * .35); }
+      else if (o.k === 'cloud') { g.globalAlpha = fade * .85; g.fillStyle = '#fff'; const u = s * o.c; g.beginPath(); g.ellipse(x, y, u * 3, u * 1.1, 0, 0, 7); g.ellipse(x - u * 1.4, y + u * .2, u * 1.7, u * .8, 0, 0, 7); g.ellipse(x + u * 1.2, y - u * .5, u * 1.6, u * 1, 0, 0, 7); g.fill(); }
+      else if (o.k === 'star') { star(g, x, y + Math.sin(S.t * 5 + o.z) * s * .08, s * .55); }
+      else if (o.k === 'balloon') { const u = s, [c1, c2] = BAL[o.c]; g.strokeStyle = '#7c5a3a'; g.lineWidth = Math.max(1, u * .04); g.beginPath(); g.moveTo(x - u * .35, y + u * .55); g.lineTo(x - u * .22, y + u * 1.05); g.moveTo(x + u * .35, y + u * .55); g.lineTo(x + u * .22, y + u * 1.05); g.stroke(); g.fillStyle = '#a16207'; g.fillRect(x - u * .25, y + u * 1.0, u * .5, u * .35); g.fillStyle = c1; g.beginPath(); g.ellipse(x, y - u * .1, u * .95, u * 1.1, 0, 0, 7); g.fill(); g.fillStyle = c2; g.beginPath(); g.ellipse(x, y - u * .1, u * .35, u * 1.1, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(x - u * .45, y - u * .5, u * .18, u * .35, -.4, 0, 7); g.fill(); }
+      else if (o.k === 'ring') fRing(g, o, x, y, s, S);
+      g.globalAlpha = 1;
+    }
+    if (!planeDrawn) fPlane(g, P, S);
+    if (S.puff > 0) { g.fillStyle = 'rgba(255,255,255,' + (S.puff * 1.4).toFixed(2) + ')'; g.fillRect(-20, -20, W + 40, H + 40); }
+    g.restore();
+    // Joystick-Anzeige (Handy)
+    if (S.stick && S.stick.ox != null) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); g.arc(S.stick.ox, S.stick.oy, 46, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(S.stick.ox + S.stick.x * 40, S.stick.oy - S.stick.y * 40, 18, 0, 7); g.fill(); }
+    fHud(W, H);
+  }
+  function fRing(g, o, x, y, s, S) {
+    const R = o.r * s, lw = Math.max(2, R * .2);
+    const col = o.res === 'ok' ? '#22c55e' : o.res === 'bad' ? '#ef4444' : o.col;
+    if (o.res === '' && o.done) g.globalAlpha *= .35;
+    g.fillStyle = col; g.globalAlpha *= 1; const a0 = g.globalAlpha;
+    g.globalAlpha = a0 * .16; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); g.globalAlpha = a0;
+    g.lineWidth = lw; g.strokeStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(x + lw * .25, y + lw * .35, R, 0, 7); g.stroke();
+    g.strokeStyle = col; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke();
+    g.lineWidth = Math.max(1, lw * .25); g.strokeStyle = 'rgba(255,255,255,.65)'; g.beginPath(); g.arc(x, y, R - lw * .2, Math.PI * 1.05, Math.PI * 1.6); g.stroke();
+    if (o.z < 0) return;
+    // Antwort im Ring
+    const fs = Math.max(9, Math.min(R * .42, 46)); g.font = '800 ' + fs + 'px system-ui, -apple-system, Segoe UI, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const lines = wrapTxt(g, o.t, R * 1.7, 3);
+    g.lineJoin = 'round'; g.lineWidth = Math.max(2, fs * .22); g.strokeStyle = 'rgba(15,23,42,.85)'; g.fillStyle = '#fff';
+    lines.forEach((l, i) => { const yy = y + (i - (lines.length - 1) / 2) * fs * 1.12; g.strokeText(l, x, yy); g.fillText(l, x, yy); });
+  }
+  function fPlane(g, P, S) {
+    if (S.inv > 0 && Math.floor(S.inv * 10) % 2) return;
+    const [x, y, s] = P(S.x, S.y, 0), [sx, sy, ss] = P(S.x, 0, 0), u = s * .4;
+    // Schatten auf dem Boden
+    g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(sx, sy, ss * .75, ss * .14, 0, 0, 7); g.fill();
+    const bank = S.idle ? Math.sin(S.t * 1.3) * .08 : S.vx * .032, pitch = S.idle ? 0 : S.vy * .03;
+    g.save(); g.translate(x, y + (S.idle ? Math.sin(S.t * 2) * u * .08 : 0)); g.rotate(bank);
+    // Tragflächen
+    g.fillStyle = '#e11d48'; g.beginPath(); g.moveTo(-u * 2.3, u * .1 + pitch * u * 2); g.lineTo(u * 2.3, u * .1 + pitch * u * 2); g.lineTo(u * 2.1, u * .38); g.lineTo(-u * 2.1, u * .38); g.closePath(); g.fill();
+    g.fillStyle = '#be123c'; g.fillRect(-u * 2.2, u * .3, u * 4.4, u * .08);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(-u * 1.6, u * .24, u * .13, 0, 7); g.arc(u * 1.6, u * .24, u * .13, 0, 7); g.fill();
+    // Rumpf (von hinten)
+    const fg = g.createLinearGradient(-u * .5, 0, u * .5, 0); fg.addColorStop(0, '#f43f5e'); fg.addColorStop(1, '#be123c');
+    g.fillStyle = fg; g.beginPath(); g.ellipse(0, u * .2, u * .52, u * .5, 0, 0, 7); g.fill();
+    // Höhenleitwerk und Seitenruder
+    g.fillStyle = '#e11d48'; g.beginPath(); g.moveTo(-u * .95, u * .32 - pitch * u); g.lineTo(u * .95, u * .32 - pitch * u); g.lineTo(u * .8, u * .48); g.lineTo(-u * .8, u * .48); g.closePath(); g.fill();
+    g.fillStyle = '#fb7185'; g.beginPath(); g.moveTo(-u * .1, u * .2); g.lineTo(-u * .06, -u * .75); g.lineTo(u * .06, -u * .75); g.lineTo(u * .12, u * .2); g.closePath(); g.fill();
+    // Blob im Cockpit
+    const bw = u * .34, bh = u * .42, by = -u * .2;
+    const bgd = g.createLinearGradient(0, by - bh, 0, by + bh * .4); bgd.addColorStop(0, '#ffffff'); bgd.addColorStop(1, '#dbe1ea');
+    g.fillStyle = bgd; g.beginPath(); g.moveTo(-bw, by + bh * .3); g.bezierCurveTo(-bw * 1.05, by - bh * .7, -bw * .6, by - bh * 1.1, 0, by - bh * 1.1); g.bezierCurveTo(bw * .6, by - bh * 1.1, bw * 1.05, by - bh * .7, bw, by + bh * .3); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(147,197,253,.45)'; g.beginPath(); g.ellipse(0, -u * .02, u * .46, u * .34, 0, Math.PI, 0); g.fill();
+    // Propeller-Wind
+    if (!S.idle) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = Math.max(1, u * .04); for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(sd * u * 2.35, u * .18); g.lineTo(sd * u * (2.35 + .5 + Math.random() * .4), u * .22); g.stroke(); } }
+    g.restore();
+  }
+  function fHud(W, H) {
+    const S = GS, g = gg, pad = 12, fs = Math.max(13, Math.min(20, W * .035));
+    g.font = '700 ' + fs + 'px system-ui, -apple-system, Segoe UI, sans-serif'; g.textBaseline = 'middle';
+    if (!S.idle) {
+      g.textAlign = 'left'; g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 4;
+      g.fillText('❤'.repeat(Math.max(0, S.lives)) + '♡'.repeat(Math.max(0, 3 - S.lives)), pad, pad + fs / 2 + 2);
+      g.textAlign = 'right'; g.fillText(String(S.score), W - pad, pad + fs / 2 + 2);
+      g.shadowBlur = 0;
+    }
+    if (S.q) {
+      const qf = Math.max(14, Math.min(23, W * .04)); g.font = '700 ' + qf + 'px system-ui, -apple-system, Segoe UI, sans-serif';
+      const lines = wrapTxt(g, S.q.q, W * .82, 3), af = qf * .78;
+      g.font = '700 ' + af + 'px system-ui, -apple-system, Segoe UI, sans-serif';
+      const chips = (S.ans || []).map(a => ({ ...a, w: Math.min(W * .42, g.measureText(a.t).width) + af * 1.9 }));
+      const rowsA = []; let row = [], rw = 0; for (const c of chips) { if (row.length && rw + c.w + 8 > W * .86) { rowsA.push(row); row = []; rw = 0; } row.push(c); rw += c.w + 8; } if (row.length) rowsA.push(row);
+      g.font = '700 ' + qf + 'px system-ui, -apple-system, Segoe UI, sans-serif';
+      const bw = Math.min(W - 20, Math.max(...lines.map(l => g.measureText(l).width), ...rowsA.map(r => r.reduce((s, c) => s + c.w + 8, -8))) + 30);
+      const bh = lines.length * qf * 1.25 + rowsA.length * af * 1.8 + 22, by = pad + fs + 10;
+      g.fillStyle = 'rgba(15,23,42,.82)'; rrect(g, (W - bw) / 2, by, bw, bh, 12); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; lines.forEach((l, i) => g.fillText(l, W / 2, by + 9 + qf * .62 + i * qf * 1.25));
+      g.font = '700 ' + af + 'px system-ui, -apple-system, Segoe UI, sans-serif';
+      let yy = by + 12 + lines.length * qf * 1.25 + af * .7;
+      for (const r of rowsA) {
+        let xx = W / 2 - r.reduce((s, c) => s + c.w + 8, -8) / 2;
+        for (const c of r) { g.fillStyle = c.col; rrect(g, xx, yy - af * .75, c.w, af * 1.5, af * .75); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(wrapTxt(g, c.t, c.w - af, 1)[0], xx + c.w / 2, yy); xx += c.w + 8; }
+        yy += af * 1.8;
+      }
+    }
+    if (S.msg) {
+      const mf = Math.max(15, Math.min(26, W * .045)); g.font = '800 ' + mf + 'px system-ui, -apple-system, Segoe UI, sans-serif';
+      const lines = wrapTxt(g, S.msg.t, W * .8, 2), bw = Math.min(W - 24, Math.max(...lines.map(l => g.measureText(l).width)) + 30), bh = lines.length * mf * 1.25 + 16, by = H * .58;
+      g.globalAlpha = Math.min(1, (S.msg.until - S.t) * 3); g.fillStyle = S.msg.col; rrect(g, (W - bw) / 2, by, bw, bh, 12); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; lines.forEach((l, i) => g.fillText(l, W / 2, by + 8 + mf * .62 + i * mf * 1.25)); g.globalAlpha = 1;
+    }
+  }
   let gBound = false, touch = null;
   function gBind() {
-    gcv.addEventListener('pointerdown', (e) => { touch = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    gcv.addEventListener('pointerdown', (e) => {
+      touch = { x: e.clientX, y: e.clientY, t: performance.now() };
+      if (isFly() && G.run) { const r = gcv.getBoundingClientRect(); GS.stick = { x: 0, y: 0, ox: e.clientX - r.left, oy: e.clientY - r.top }; try { gcv.setPointerCapture(e.pointerId); } catch (_) {} }
+    });
+    gcv.addEventListener('pointermove', (e) => {
+      if (!touch || !isFly() || !GS.stick) return;
+      const k = (v) => Math.max(-1, Math.min(1, v / 42));
+      GS.stick.x = k(e.clientX - touch.x); GS.stick.y = k(touch.y - e.clientY);
+    });
+    gcv.addEventListener('pointercancel', () => { touch = null; if (GS) GS.stick = null; });
     gcv.addEventListener('pointerup', (e) => {
+      if (isFly()) { touch = null; GS.stick = null; return; }
       if (!touch || !G.run) { touch = null; return; }
       const dx = e.clientX - touch.x, dy = e.clientY - touch.y; touch = null;
       if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) gMove(dx > 0 ? 1 : -1);
@@ -10847,11 +11077,20 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
       const tag = (document.activeElement && document.activeElement.tagName) || ''; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       const k = e.key;
       if (!G.run) { if ((k === ' ' || k === 'Enter') && $('#lgOver') && !$('#lgOver').hidden) { e.preventDefault(); const b = $('#lgOver .btn.solid'); if (b) b.click(); } return; }
+      if (isFly()) {
+        const kk = k.toLowerCase();
+        if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(kk)) { e.preventDefault(); fKeys.add(kk); }
+        else if (kk === 'p' || kk === 'escape') { e.preventDefault(); gPause(); }
+        else if (kk === ' ') e.preventDefault();
+        return;
+      }
       if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); gMove(-1); }
       else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); gMove(1); }
       else if (k === 'ArrowUp' || k === ' ' || k === 'w' || k === 'W') { e.preventDefault(); gJump(); }
       else if (k === 'p' || k === 'P' || k === 'Escape') { e.preventDefault(); gPause(); }
     });
+    document.addEventListener('keyup', (e) => { fKeys.delete(e.key.toLowerCase()); });
+    window.addEventListener('blur', () => fKeys.clear());
     document.addEventListener('visibilitychange', () => { if (document.hidden) gPause(); });
   }
 
@@ -10880,6 +11119,7 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
     else if (a === 'tab') { if (G.run) gPause(); tab = el.dataset.v; err = ''; render(); body.scrollTop = 0; }
     else if (!t) return;
     else if (a === 'addPart') addPart(t, el.dataset.v);
+    else if (a === 'gKind') { if (el.dataset.v === gameKind) return; if (G.run) gPause(); gameKind = el.dataset.v; try { localStorage.setItem('blobai:lernspiel', gameKind); } catch (_) {} GS = null; render(); }
     else if (a === 'hand') makeHand(t);
     else if (a === 'handShare') { try { await navigator.share({ files: await handFiles() }); } catch (err2) { if (err2.name !== 'AbortError') toast('Teilen ging nicht – tippe auf „Als Datei“', 'i-alert'); } }
     else if (a === 'handFile') { for (const f of await handFiles()) { const l = document.createElement('a'); l.href = URL.createObjectURL(f); l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 8000); } }
