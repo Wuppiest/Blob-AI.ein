@@ -813,6 +813,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .clip-speed>span:first-child{font-weight:600;color:var(--text)}
 .clip-speed input{flex:1;max-width:320px;accent-color:var(--accent)}
 .clip-sl{font-size:12px;color:var(--text-3)}
+.clip-link{margin-left:auto;font-size:13px;color:var(--accent);font-weight:600;white-space:nowrap}
 .clip-speed b{min-width:44px;font-variant-numeric:tabular-nums;color:var(--text)}
 .clip-export .clip-prog{width:min(420px,80%)}
 .clip-making{display:flex;align-items:center;gap:14px;padding:18px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border-2);font-size:15px}
@@ -1358,11 +1359,12 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       </div>
       <div class="field">
         <label for="setVoice">Stimme</label>
-        <div class="hint">Für Vorlesen und Sprachchat. Welche Stimmen es gibt, hängt von deinem Gerät ab.</div>
+        <div class="hint">Für Vorlesen, Sprachchat und Clips. Welche Stimmen es gibt, hängt von deinem Gerät ab. Alle sind kostenlos.</div>
         <div class="field-row" style="margin-top:8px">
           <select class="input" id="setVoice" style="flex:1;min-width:0"></select>
           <button class="btn" id="voiceTest" type="button">Test</button>
         </div>
+        <div class="hint" id="voiceMore" style="margin-top:8px"></div>
       </div>
       <div class="field">
         <div class="field-row">
@@ -1467,7 +1469,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.32.1',
+  version: '0.33.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -3384,7 +3386,7 @@ const Speaker = (() => {
     if (!list.length) return null;
     const chosen = list.find(v => v.name === state.settings.voice);
     if (chosen) return chosen;
-    const score = (v) => (/premium|enhanced|natural|neural|online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 3 : 0) +
+    const score = (v) => (FUN_VOICES.test(v.name.replace(/^(Microsoft|Apple)\s+/i, '')) ? -10 : 0) + (/premium|enhanced|natural|neural|online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 3 : 0) +
       (/anna|helena|petra|katja|marlene|vicki|seraphina|amala/i.test(v.name) ? 2 : 0) + (v.lang === 'de-DE' ? 1 : 0);
     return list.slice().sort((a, b) => score(b) - score(a))[0];
   }
@@ -3428,16 +3430,42 @@ const Speaker = (() => {
   return { ok, say, stop, unlock, voices, voice, busy: () => queue > 0 || (ok && synth.speaking), setEnd: (cb) => { endCb = cb; }, pending: () => queue };
 })();
 
+// Gerätestimmen verständlich benennen und nach Qualität ordnen
+const FUN_VOICES = /^(eddy|flo|grandma|grandpa|oma|opa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy)\b/i;
+function voiceInfo(v) {
+  let n = v.name.replace(/^(Microsoft|Google|Apple)\s+/i, (m) => /google/i.test(m) ? 'Google ' : '').replace(/\s*[-–]\s*(German|Deutsch)\b.*$/i, '').replace(/\s*\((?:Deutsch|German)\b.*$/i, '').replace(/\bOnline\s*\(Natural\)/i, '').trim();
+  const best = /premium|enhanced|erweitert|natural|neural|online/i.test(v.name) || /^google/i.test(v.name);
+  const fun = FUN_VOICES.test(n);
+  const reg = /AT/i.test(v.lang.slice(3)) ? 'Österreich' : /CH/i.test(v.lang.slice(3)) ? 'Schweiz' : '';
+  if (/premium/i.test(v.name)) n = n.replace(/\s*\(?premium\)?/i, '') + ' · Premium';
+  else if (/enhanced|erweitert/i.test(v.name)) n = n.replace(/\s*\(?(enhanced|erweitert)\)?/i, '') + ' · Erweitert';
+  if (reg) n += ' · ' + reg;
+  if (!v.localService) n += ' · braucht Internet';
+  return { label: n || v.name, group: fun ? 'fun' : best ? 'best' : 'std' };
+}
 function renderVoices() {
   const sel = $('#setVoice');
   const list = Speaker.voices();
-  sel.innerHTML = '<option value="">Automatisch' + (Speaker.voice() ? ' (' + esc(Speaker.voice().name) + ')' : '') + '</option>' +
-    list.map(v => '<option value="' + esc(v.name) + '">' + esc(v.name) + '</option>').join('');
+  const auto = Speaker.voice();
+  const groups = { best: [], std: [], fun: [] };
+  list.forEach(v => { const i = voiceInfo(v); groups[i.group].push({ v, label: i.label }); });
+  Object.values(groups).forEach(g => g.sort((a, b) => a.label.localeCompare(b.label, 'de')));
+  const opt = (x) => '<option value="' + esc(x.v.name) + '">' + esc(x.label) + '</option>';
+  const grp = (k, title) => groups[k].length ? '<optgroup label="' + title + '">' + groups[k].map(opt).join('') + '</optgroup>' : '';
+  sel.innerHTML = '<option value="">Automatisch' + (auto ? ' (' + esc(voiceInfo(auto).label) + ')' : '') + '</option>' +
+    grp('best', 'Beste Qualität') + grp('std', 'Normal') + grp('fun', 'Spaßstimmen');
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const more = $('#voiceMore');
+  if (more) more.textContent = !Speaker.ok ? 'Dein Browser hat keine Sprachausgabe.'
+    : (list.length ? list.length + ' deutsche Stimme' + (list.length === 1 ? '' : 'n') + ' auf diesem Gerät. ' : 'Keine deutsche Stimme gefunden. ') +
+      (ios ? 'Mehr und schönere Stimmen: iPhone-Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch, dort z. B. „Anna (Erweitert)“ laden und die App neu öffnen. Ob Safari neu geladene Stimmen nutzt, hängt von der iOS-Version ab.'
+        : /Android/i.test(navigator.userAgent) ? 'Mehr Stimmen: Android-Einstellungen → Bedienungshilfen → Text-in-Sprache-Ausgabe → Sprachdaten installieren.'
+        : 'Mehr Stimmen gibt es in den Sprach-Einstellungen deines Computers. In Edge sind die „Natural“-Stimmen besonders gut.');
   sel.value = list.some(v => v.name === state.settings.voice) ? state.settings.voice : '';
   sel.disabled = !Speaker.ok;
   $('#voiceTest').disabled = !Speaker.ok;
 }
-$('#setVoice').addEventListener('change', (e) => { state.settings.voice = e.target.value; save(); });
+$('#setVoice').addEventListener('change', (e) => { state.settings.voice = e.target.value; save(); $('#voiceTest').click(); });   // gleich probehören
 $('#voiceTest').onclick = () => { Speaker.stop(); Speaker.say('Hallo' + (state.settings.name.trim() ? ' ' + state.settings.name.trim() : '') + '! Ich bin Blob. So klinge ich.'); };
 
 // Zwei Erkennungs-Stücke zusammenfügen. Safari liefert oft den ganzen Satz nochmal statt nur das neue Stück.
@@ -9145,7 +9173,7 @@ So antwortest du:
         '<div class="clip-ctrl"><button class="icon-btn" id="clipPlay" data-a="toggle" aria-label="Abspielen/Pause">▶</button><button class="icon-btn" data-a="restart" aria-label="Von vorn"><svg class="i"><use href="#i-refresh"/></svg></button>' +
         '<div class="clip-prog clip-seek" id="clipSeek"><i id="clipBar"></i>' + sc.szenen.map(s => '<b style="left:' + (s.t0 / sc.total * 100).toFixed(2) + '%"></b>').join('') + '</div><span class="clip-time" id="clipTime"></span>' +
         '<button class="clip-tg' + (state.settings.clipSubs !== false ? ' on' : '') + '" data-a="subs">UT</button><button class="clip-tg' + (state.settings.clipSound !== false ? ' on' : '') + '" data-a="sound">Ton</button><button class="icon-btn" data-a="full" aria-label="Vollbild"><svg class="i"><use href="#i-expand"/></svg></button></div>' +
-        '<label class="clip-speed"><span>Tempo</span><span class="clip-sl">langsam</span><input type="range" id="clipSpeed" min="0.6" max="1.4" step="0.05" value="' + speed() + '" aria-label="Abspieltempo"><span class="clip-sl">schnell</span><b id="clipSpeedVal">' + speedTxt(speed()) + '</b></label>' +
+        '<label class="clip-speed"><span>Tempo</span><span class="clip-sl">langsam</span><input type="range" id="clipSpeed" min="0.6" max="1.4" step="0.05" value="' + speed() + '" aria-label="Abspieltempo"><span class="clip-sl">schnell</span><b id="clipSpeedVal">' + speedTxt(speed()) + '</b><button type="button" class="clip-link" data-a="voice">Stimme ändern</button></label>' +
         '<div class="hw-bar"><button class="btn solid" data-a="rec"><span class="clip-dot"></span> Mit Stimme aufnehmen</button><button class="btn" data-a="save"><svg class="i"><use href="#i-download"/></svg> Ohne Stimme speichern</button><button class="btn" data-a="again">Neu machen</button><span class="hw-sp"></span><button class="btn" data-a="new">Neuer Clip</button></div>' +
         '<p class="hw-p clip-note">' + (canCapture() ? '<b>Mit Stimme aufnehmen:</b> Die App nimmt den Clip mit Blobs Stimme selbst auf. Beim Teilen „Gesamter Bildschirm“ wählen und „Systemaudio teilen“ anhaken – aufgenommen wird nur das Video, nicht dein Bildschirm.' : '<b>Mit Stimme aufnehmen:</b> Blob hilft dir, die Bildschirmaufnahme deines Geräts zu starten, und spielt den Clip dann im Vollbild ab – so ist seine Stimme mit drauf.') + ' „Ohne Stimme speichern“ geht sofort: Bilder, Untertitel, Töne und Musik.</p>' +
         '<div class="hw-ask"><textarea class="hw-text" id="clipEdit" rows="2" placeholder="Etwas ändern? z. B. „kürzer“, „mehr Beispiele“, „lustiger“"></textarea><button class="btn solid" data-a="edit">Ändern</button></div>' +
@@ -9189,6 +9217,7 @@ So antwortest du:
     else if (a === 'unfull') { e.stopPropagation(); if (REC) stopRec(false); else { const st = $('#clipStage'); if (st) st.classList.remove('full'); } }
     else if (a === 'save') exportVideo();
     else if (a === 'rec') startRec();
+    else if (a === 'voice') { e.preventDefault(); pause(); $('#userBtn').click(); setTimeout(() => { const v = $('#setVoice'); if (v) { v.scrollIntoView({ block: 'center' }); v.focus({ preventScroll: true }); } }, 120); }
     else if (a === 'recGo') recGuideGo();
     else if (a === 'recStop') stopRec(false);
     else if (a === 'again') { if (cur) { const r = cur.req; make(r); } }

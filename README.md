@@ -185,6 +185,12 @@ Links auf **Clips** tippen oder im Chat z. B. „Mach mir ein Erklärvideo über
   - Nur die Bilder nutzen den Bild-Auftrag des Servers. Ist das Bild-Kontingent leer, kommt ein Emoji statt des Bildes.
 
 ## Sprache
+- **Stimmen:** Blob spricht mit den Stimmen deines Geräts. Die sind kostenlos und unbegrenzt.
+  - Unter Einstellungen → **Stimme** wählst du eine aus. Sie gilt für Vorlesen, Sprachchat und Clips. Im Clip-Player springt „Stimme ändern“ direkt dorthin.
+  - Die Liste ist sortiert in „Beste Qualität“ (Premium/Erweitert, Google, Natural), „Normal“ und „Spaßstimmen“ (z. B. Grandma oder Rocko auf dem iPhone). Österreich und Schweiz sind gekennzeichnet, ebenso Stimmen, die Internet brauchen.
+  - Beim Auswählen hörst du die Stimme gleich zur Probe.
+  - „Automatisch“ nimmt die beste deutsche Stimme, aber keine Spaßstimme.
+  - Darunter steht, wie viele deutsche Stimmen das Gerät hat und wo man weitere lädt.
 - **Diktieren:** Das Mikrofon im Eingabefeld schreibt mit, was du sagst. Du kannst den Text danach noch ändern und dann senden.
 - **Sprachchat:** Den startest du mit dem Wellen-Knopf neben dem Mikrofon oder links mit **Sprachchat**. Blob hört zu, antwortet laut und hört danach wieder zu.
   - Antippen von Blob unterbricht ihn.
