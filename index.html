@@ -1024,7 +1024,9 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .lg-missed span{color:#94a3b8}
 .lg-x{position:absolute;top:10px;right:10px;opacity:.9}
 .lg-help{font-size:13.5px}
-.lg-pick{align-self:flex-start;margin-bottom:2px}
+.lg-pick{align-self:flex-start;margin-bottom:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.lg-pick .hw-seg{white-space:nowrap}
+.lg-stage canvas{cursor:crosshair}
 @media (max-width:620px){.lg-stage{aspect-ratio:3/4}.lp-day{grid-template-columns:1fr;gap:6px}.lk-row{grid-template-columns:auto minmax(0,1fr)}.lk-row span{grid-column:2}.ls-zettel{padding:16px}}
 .hw-font{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:14px;border:1px solid var(--border-2);background:var(--surface-2)}
 .hw-font-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -1653,7 +1655,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.40.0',
+  version: '0.41.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -10607,15 +10609,17 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
 
   /* ---------- Lernspiel: Blob rennt (drei Bahnen, Hindernisse, Antwort-Tore) ---------- */
   const G = { run: false };
-  let GS = null, gcv = null, gg = null, gameKind = (() => { try { return localStorage.getItem('blobai:lernspiel') === 'fly' ? 'fly' : 'run'; } catch (_) { return 'run'; } })();
-  const GAMES = { run: ['🏃', 'Blob rennt', 'best'], fly: ['✈️', 'Blob fliegt', 'bestFly'] };
+  let GS = null, gcv = null, gg = null, gameKind = (() => { try { const k = localStorage.getItem('blobai:lernspiel'); return k === 'fly' || k === 'def' ? k : 'run'; } catch (_) { return 'run'; } })();
+  const GAMES = { run: ['🏃', 'Blob rennt', 'best'], fly: ['✈️', 'Blob fliegt', 'bestFly'], def: ['🛡️', 'Blob verteidigt', 'bestDef'] };
   const isFly = () => GS && GS.kind === 'fly';
   const ZF = 70, FOC = 9;
   function paneSpiel(pane, t) {
     const ok = t.quiz && t.quiz.length >= 3;
     pane.innerHTML = '<div class="hw-mode lg-pick">' + Object.entries(GAMES).map(([k, v]) => '<button class="hw-seg' + (gameKind === k ? ' on' : '') + '" data-l="gKind" data-v="' + k + '">' + v[0] + ' ' + v[1] + '</button>').join('') + '</div>' +
       '<div class="lg-stage" id="lgStage"><canvas id="lgCv"></canvas><div class="lg-over" id="lgOver"></div><button class="clip-x lg-x" data-l="gFull" aria-label="Vollbild">⤢</button></div>' +
-      '<p class="hw-p lg-help">' + (gameKind === 'fly'
+      '<p class="hw-p lg-help">' + (gameKind === 'def'
+        ? (isTouch ? 'Tippe auf ein Fahrzeug, dann schießt Blob darauf. Du kannst auch den Finger ziehen und das Fadenkreuz verschieben.' : 'Zielen mit der Maus (oder W A S D / Pfeiltasten), Klick oder Leertaste schießt, P pausiert.') + ' Schieß die <b>falschen Antworten</b> ab – die richtige lässt du durch!'
+        : gameKind === 'fly'
         ? (isTouch ? 'Finger aufs Bild legen und ziehen – wie ein Steuerknüppel: nach links, rechts, oben oder unten.' : 'Fliegen mit W A S D oder den Pfeiltasten, P pausiert.') + ' Flieg durch den Ring mit der <b>richtigen Antwort</b> und weich den Ballons aus!'
         : (isTouch ? 'Wische nach links oder rechts, um die Bahn zu wechseln, nach oben zum Springen. Oder tippe links/rechts.' : 'Pfeiltasten ← → wechseln die Bahn, ↑ oder Leertaste springt, P pausiert.') + ' Lauf durch das Tor mit der <b>richtigen Antwort</b>!') + '</p>';
     gcv = $('#lgCv'); gg = gcv.getContext('2d');
@@ -10628,12 +10632,14 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
   function gOver(html) { const o = $('#lgOver'); if (!o) return; o.hidden = !html; o.innerHTML = html ? '<div class="lg-box">' + html + '</div>' : ''; }
   function gStartScreen() {
     const best = cur[GAMES[gameKind][2]] || 0;
+    if (gameKind === 'def' && !(GS && !GS.over && GS.t > 0)) { gOver('<div class="lg-logo">Blob verteidigt 🛡️</div><p>Du bist das Geschütz und beschützt die Basis. Immer drei Fahrzeuge kommen angerollt oder angeflogen – Panzer, Jeeps, Laster, Jets und Hubschrauber. Schieß die zwei mit den <b>falschen</b> Antworten ab und lass das mit der <b>richtigen</b> Antwort durch.</p>' + (best ? '<p>Rekord: <b>' + best + '</b></p>' : '') + '<div class="hw-bar"><button class="btn solid" data-l="gNew">Basis verteidigen</button></div>'); return; }
     if (gameKind === 'fly' && !(GS && !GS.over && GS.t > 0)) { gOver('<div class="lg-logo">Blob fliegt ✈️</div><p>Flieg frei herum, sammle Sterne, weich den Ballons aus – und flieg durch den Ring mit der richtigen Antwort.</p>' + (best ? '<p>Rekord: <b>' + best + '</b></p>' : '') + '<div class="hw-bar"><button class="btn solid" data-l="gNew">Abheben</button></div>'); return; }
     if (GS && !GS.over && GS.t > 0) gOver('<b>Pause</b><p>' + GS.score + ' Punkte · ' + '❤'.repeat(GS.lives) + '</p><div class="hw-bar"><button class="btn solid" data-l="gGo">Weiter</button><button class="btn" data-l="gNew">Neu starten</button></div>');
     else gOver('<div class="lg-logo">Blob rennt</div><p>Weiche Hindernissen aus, sammle Sterne – und lauf durch das Tor mit der richtigen Antwort.</p>' + (best ? '<p>Rekord: <b>' + best + '</b></p>' : '') + '<div class="hw-bar"><button class="btn solid" data-l="gNew">Los geht’s</button></div>');
   }
   function gNew() {
     if (gameKind === 'fly') return fNew();
+    if (gameKind === 'def') return dNew();
     GS = { id: cur.id, t: 0, v: 12, dist: 0, lane: 0, px: 0, jump: 0, vy: 0, lives: 3, inv: 0, score: 0, bonus: 0, stars: 0, right: 0, asked: 0, streak: 0, objs: [], nextObs: 26, nextGate: 55, qs: shuffle(cur.quiz.slice()), qi: 0, q: null, msg: null, over: false, missed: [], shake: 0, deco: 0 };
     gGo();
   }
@@ -10657,7 +10663,7 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
   function gLoop(now) {
     if (!G.run || !GS || !gcv || !gcv.isConnected) { G.run = false; return; }
     const dt = Math.min(.05, (now - GS.last) / 1000); GS.last = now;
-    if (isFly()) { fStep(dt); fDraw(); } else { gStep(dt); gDraw(); }
+    if (isFly()) { fStep(dt); fDraw(); } else if (isDef()) { dStep(dt); dDraw(); } else { gStep(dt); gDraw(); }
     if (G.run) G.raf = requestAnimationFrame(gLoop);
   }
   function gMove(d) { if (!G.run) return; const n = Math.max(-1, Math.min(1, GS.lane + d)); if (n !== GS.lane) { GS.lane = n; ClipSound.play('swoosh'); } }
@@ -10726,6 +10732,7 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
   function gDrawIdle() {
     if (!gcv) return;
     if (gameKind === 'fly') { if (GS && isFly() && !GS.over) fDraw(); else fIdle(); return; }
+    if (gameKind === 'def') { if (GS && isDef() && !GS.over) dDraw(); else dIdle(); return; }
     const keep = GS;
     if (!GS) GS = { t: 0, v: 0, dist: 0, lane: 0, px: 0, jump: 0, lives: 3, inv: 0, score: 0, objs: [], q: null, msg: null, idle: true, deco: 0, shake: 0 };
     gDraw(); if (!keep) GS = null;
@@ -11050,20 +11057,230 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
       g.fillStyle = '#fff'; g.textAlign = 'center'; lines.forEach((l, i) => g.fillText(l, W / 2, by + 8 + mf * .62 + i * mf * 1.25)); g.globalAlpha = 1;
     }
   }
+  /* ---------- Lernspiel 3: Blob verteidigt (Geschütz, falsche Antworten abschießen) ---------- */
+  const DZ0 = 84, DBASE = 7;
+  const ETYPES = { jet: { v: 9.5, air: [4.5, 6.5], w: 4.2 }, heli: { v: 6.5, air: [3, 4.6], w: 3.6 }, jeep: { v: 7.5, w: 2.6 }, truck: { v: 5.8, w: 3 }, tank: { v: 4.6, w: 3.4 } };
+  const isDef = () => GS && GS.kind === 'def';
+  function dNew() {
+    GS = { kind: 'def', id: cur.id, t: 0, lives: 3, inv: 0, score: 0, bonus: 0, right: 0, asked: 0, streak: 0, objs: [], fx: [], shots: [], nextWave: 1.2, wave: null, qs: shuffle(cur.quiz.slice()), qi: 0, q: null, ans: null, msg: null, over: false, missed: [], shake: 0, cx: .5, cy: .45, cool: 0, recoil: 0, flash: 0, n: 0 };
+    gGo();
+  }
+  function dIdle() {
+    const keep = GS;
+    GS = { kind: 'def', idle: true, t: performance.now() / 1000, lives: 3, score: 0, objs: [], fx: [], shots: [], q: null, msg: null, shake: 0, cx: .55, cy: .42, recoil: 0, flash: 0 };
+    [['tank', -9, 70], ['jet', 4, 95], ['jeep', 12, 55]].forEach(([type, x, z], i) => GS.objs.push(dEnemy(type, x, z, { t: '', ok: false }, DOOR[i])));
+    dDraw(); GS = keep;
+  }
+  function dEnemy(type, x, z, ans, col) {
+    const T = ETYPES[type];
+    return { type, x0: x, x, y: T.air ? T.air[0] + Math.random() * (T.air[1] - T.air[0]) : 0, z, v: T.v * (.9 + Math.random() * .2), ans, col, alive: true, ph: Math.random() * 7 };
+  }
+  function dWave() {
+    const S = GS, q = S.qs[S.qi % S.qs.length]; S.qi++;
+    if (S.qi % S.qs.length === 0) shuffle(S.qs);
+    const ans = shuffle([{ t: q.r, ok: true }, ...q.f.slice(0, 2).map(t => ({ t, ok: false }))]);
+    const pool = S.n < 2 ? ['jeep', 'truck', 'tank'] : ['jeep', 'truck', 'tank', 'jet', 'heli', 'jet', 'tank'];
+    const xs = ans.length === 2 ? [-7, 7] : [-11, 0, 11];
+    S.objs = ans.map((a, i) => dEnemy(pool[Math.floor(Math.random() * pool.length)], xs[i] + (Math.random() - .5) * 4, DZ0 + Math.random() * 10, a, DOOR[i]));
+    const sp = 1 + Math.min(.9, S.n * .06); S.objs.forEach(o => { o.v *= sp; });
+    S.wave = { q, shotOk: false, passWrong: 0, shotWrong: 0 };
+    S.q = q; S.ans = ans.map((a, i) => ({ t: a.t, col: DOOR[i] })); S.n++;
+  }
+  function dBoom(o, big) { GS.fx.push({ x: o.x, y: o.y + (o.y > 0 ? 0 : .8), z: o.z, t: 0, d: big ? 1.1 : .55, big: !!big }); }
+  function dFire() {
+    const S = GS; if (!G.run || S.cool > 0) return;
+    S.cool = .3; S.recoil = 1; S.flash = .08; ClipSound.play('klick');
+    const [W, H] = [gcv.clientWidth, gcv.clientHeight], px = S.cx * W, py = S.cy * H;
+    // Ziel: das vorderste Fahrzeug unter dem Fadenkreuz
+    let hit = null;
+    for (const o of S.objs) { if (!o.alive || !o.sb) continue; const [x0, y0, x1, y1] = o.sb, pad = 8; if (px >= x0 - pad && px <= x1 + pad && py >= y0 - pad && py <= y1 + pad && (!hit || o.z < hit.z)) hit = o; }
+    const tip = dTip(W, H);
+    S.shots.push({ x0: tip[0], y0: tip[1], px, py, t: 0, d: .16 + (hit ? Math.min(.25, hit.z / 600) : .2), o: hit });
+  }
+  function dTip(W, H) {
+    const S = GS, bx = W / 2, by = H * 1.02, a = Math.atan2(S.cy * H - by, S.cx * W - bx), L = Math.min(W, H) * (.3 - S.recoil * .03);
+    return [bx + Math.cos(a) * L, by + Math.sin(a) * L, a];
+  }
+  function dStep(dt) {
+    const S = GS;
+    S.t += dt; S.inv = Math.max(0, S.inv - dt); S.shake = Math.max(0, S.shake - dt);
+    S.cool = Math.max(0, S.cool - dt); S.recoil = Math.max(0, S.recoil - dt * 5); S.flash = Math.max(0, S.flash - dt);
+    // Fadenkreuz mit Tasten
+    let ix = 0, iy = 0;
+    if (fKeys.has('a') || fKeys.has('arrowleft')) ix -= 1; if (fKeys.has('d') || fKeys.has('arrowright')) ix += 1;
+    if (fKeys.has('w') || fKeys.has('arrowup')) iy -= 1; if (fKeys.has('s') || fKeys.has('arrowdown')) iy += 1;
+    S.cx = Math.max(.03, Math.min(.97, S.cx + ix * dt * .75)); S.cy = Math.max(.12, Math.min(.85, S.cy + iy * dt * .75));
+    if (fKeys.has(' ')) dFire();
+    // Fahrzeuge
+    for (const o of S.objs) {
+      if (!o.alive) continue;
+      o.z -= o.v * dt;
+      const k = Math.max(0, (o.z - DBASE) / (DZ0 - DBASE));
+      o.x = o.x0 * (.3 + .7 * k) + (o.type === 'jet' ? Math.sin(S.t * 1.3 + o.ph) * 2.2 : o.type === 'heli' ? Math.sin(S.t * .8 + o.ph) * 1.2 : 0);
+      if (o.type === 'heli') o.y += Math.sin(S.t * 2 + o.ph) * dt * .6;
+      if (o.z <= DBASE) {
+        o.alive = false;
+        if (o.ans.ok) { o.passed = true; ClipSound.play('ding'); }
+        else { S.wave.passWrong++; dBoom({ x: o.x, y: 0, z: DBASE + 1 }, true); S.inv = 0; gHit('Autsch! „' + o.ans.t + '“ war falsch – das musst du abschießen!'); }
+      }
+    }
+    // Geschosse
+    for (const sh of S.shots) {
+      sh.t += dt;
+      if (sh.t >= sh.d && !sh.done) {
+        sh.done = true;
+        const o = sh.o;
+        if (o && o.alive) {
+          o.alive = false; o.shot = true; dBoom(o, true); ClipSound.play('boing');
+          if (o.ans.ok) { S.wave.shotOk = true; S.inv = 0; gHit('Halt! „' + o.ans.t + '“ war die richtige Antwort!'); }
+          else { S.wave.shotWrong++; S.bonus += 30; }
+        } else if (!o) {
+          const [W, H] = [gcv.clientWidth, gcv.clientHeight], hy = H * .36, F = Math.min(H * .95, W * 1.05);
+          if (sh.py > hy + 2) { const z = F * 3 / (sh.py - hy); GS.fx.push({ x: (sh.px - W / 2) * z / F, y: 0, z, t: 0, d: .45, dust: true }); }
+        }
+      }
+    }
+    S.shots = S.shots.filter(sh => sh.t < sh.d + .05);
+    for (const f of S.fx) f.t += dt;
+    S.fx = S.fx.filter(f => f.t < f.d);
+    // Welle fertig?
+    if (S.wave && S.objs.every(o => !o.alive)) {
+      const w = S.wave; S.asked++;
+      if (!w.shotOk && !w.passWrong) { S.right++; S.streak++; const add = 100 + (S.streak - 1) * 25; S.bonus += add; ClipSound.play('richtig'); gSay('Basis gerettet! +' + add + (S.streak > 1 ? '  (' + S.streak + '× in Folge)' : ''), '#22c55e', 1.4); }
+      else { S.streak = 0; S.missed.push(w.q); }
+      S.wave = null; S.q = null; S.ans = null; S.nextWave = S.t + 1.6;
+    }
+    if (!S.wave && S.t >= S.nextWave && S.lives > 0) dWave();
+    S.score = S.bonus + Math.floor(S.t * 2);
+    if (S.msg && S.t > S.msg.until) S.msg = null;
+  }
+  function dDraw() {
+    const [W, H] = gSize(), g = gg, S = GS;
+    const F = Math.min(H * .95, W * 1.05), hy = H * .36, camY = 3;
+    const P = (x, y, z) => [W / 2 + x * F / z, hy - (y - camY) * F / z, F / z];
+    g.save();
+    if (S.shake > 0) g.translate((Math.random() - .5) * 12 * S.shake / .35, (Math.random() - .5) * 8 * S.shake / .35);
+    // Himmel, Berge, Boden
+    let gr = g.createLinearGradient(0, 0, 0, hy); gr.addColorStop(0, '#f59e5b'); gr.addColorStop(.45, '#fcd9a6'); gr.addColorStop(1, '#fdf0d5'); g.fillStyle = gr; g.fillRect(-20, -20, W + 40, hy + 21);
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(W * .78, hy * .45, Math.min(W, H) * .06, 0, 7); g.fill();
+    g.fillStyle = '#c08457'; g.beginPath(); g.moveTo(-20, hy); for (let x = -20; x <= W + 20; x += 24) g.lineTo(x, hy - 18 - 20 * Math.abs(Math.sin(x * .013)) - 8 * Math.sin(x * .05)); g.lineTo(W + 20, hy); g.fill();
+    gr = g.createLinearGradient(0, hy, 0, H); gr.addColorStop(0, '#d9b77e'); gr.addColorStop(1, '#b98f55'); g.fillStyle = gr; g.fillRect(-20, hy, W + 40, H - hy + 20);
+    g.strokeStyle = 'rgba(120,80,40,.18)'; g.lineWidth = 1;
+    for (let k = -10; k <= 10; k++) { const a = P(k * 6, 0, 2), b = P(k * 6, 0, 160); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    for (let z = 8; z < 160; z *= 1.35) { const y = P(0, 0, z)[1]; g.beginPath(); g.moveTo(-20, y); g.lineTo(W + 20, y); g.stroke(); }
+    // Fahrzeuge und Explosionen, hinten zuerst
+    const items = [...S.objs.filter(o => o.alive).map(o => ({ z: o.z, o })), ...S.fx.map(f => ({ z: f.z, f }))].sort((a, b) => b.z - a.z);
+    for (const it of items) {
+      if (it.o) dEnemyDraw(g, it.o, P, S);
+      else { const f = it.f, [x, y, s] = P(f.x, f.y, f.z), k = f.t / f.d;
+        if (f.dust) { g.fillStyle = 'rgba(150,110,60,' + (.6 * (1 - k)).toFixed(2) + ')'; g.beginPath(); g.arc(x, y - s * .3, s * (.4 + k * 1.2), 0, 7); g.fill(); continue; }
+        const r = s * (f.big ? 2.4 : 1.2) * (.3 + k);
+        g.fillStyle = 'rgba(255,200,60,' + (1 - k).toFixed(2) + ')'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+        g.fillStyle = 'rgba(239,68,68,' + (.9 * (1 - k)).toFixed(2) + ')'; g.beginPath(); g.arc(x, y, r * .65, 0, 7); g.fill();
+        g.fillStyle = 'rgba(80,80,80,' + (.5 * k * (1 - k) * 4).toFixed(2) + ')'; g.beginPath(); g.arc(x - r * .3, y - r * .5, r * .55, 0, 7); g.arc(x + r * .35, y - r * .65, r * .45, 0, 7); g.fill();
+      }
+    }
+    // Basis: Sandsäcke vorne
+    const by = H * .93;
+    for (let row = 0; row < 2; row++) for (let x = -30 + row * 22; x < W + 40; x += 44) { g.fillStyle = row ? '#a3845a' : '#8f7148'; g.beginPath(); g.ellipse(x, by - row * 16, 24, 11, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.15)'; g.stroke(); }
+    // Geschosse
+    for (const sh of S.shots) {
+      const k = Math.min(1, sh.t / sh.d), tx = sh.o && sh.o.sc ? sh.o.sc[0] : sh.px, ty = sh.o && sh.o.sc ? sh.o.sc[1] : sh.py;
+      const x = sh.x0 + (tx - sh.x0) * k, y = sh.y0 + (ty - sh.y0) * k, x2 = sh.x0 + (tx - sh.x0) * Math.max(0, k - .25), y2 = sh.y0 + (ty - sh.y0) * Math.max(0, k - .25);
+      g.strokeStyle = 'rgba(255,220,120,.85)'; g.lineWidth = Math.max(2, 6 * (1 - k)); g.lineCap = 'round'; g.beginPath(); g.moveTo(x2, y2); g.lineTo(x, y); g.stroke();
+      g.fillStyle = '#fff7cc'; g.beginPath(); g.arc(x, y, Math.max(2, 5 * (1 - k * .7)), 0, 7); g.fill();
+    }
+    dTurret(g, W, H, S);
+    g.restore();
+    // Fadenkreuz
+    if (!S.idle) {
+      const cx = S.cx * W, cy = S.cy * H, r = Math.max(14, Math.min(W, H) * .035);
+      const tgt = S.objs.some(o => o.alive && o.sb && cx >= o.sb[0] - 8 && cx <= o.sb[2] + 8 && cy >= o.sb[1] - 8 && cy <= o.sb[3] + 8);
+      g.strokeStyle = tgt ? '#ef4444' : 'rgba(255,255,255,.95)'; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(cx, cy, r, 0, 7); g.moveTo(cx - r * 1.5, cy); g.lineTo(cx - r * .45, cy); g.moveTo(cx + r * .45, cy); g.lineTo(cx + r * 1.5, cy); g.moveTo(cx, cy - r * 1.5); g.lineTo(cx, cy - r * .45); g.moveTo(cx, cy + r * .45); g.lineTo(cx, cy + r * 1.5); g.stroke();
+    }
+    fHud(W, H);
+  }
+  function dTurret(g, W, H, S) {
+    const bx = W / 2, by = H * 1.02, R = Math.min(W, H) * .13, [tx, ty, a] = dTip(W, H);
+    g.fillStyle = '#475569'; g.beginPath(); g.ellipse(bx, by, R * 1.6, R * .9, 0, Math.PI, 0); g.fill();
+    // Rohr
+    const bw = R * .26;
+    g.save(); g.translate(bx, by); g.rotate(a);
+    const L = Math.hypot(tx - bx, ty - by);
+    const rg = g.createLinearGradient(0, -bw, 0, bw); rg.addColorStop(0, '#94a3b8'); rg.addColorStop(.5, '#334155'); rg.addColorStop(1, '#1e293b');
+    g.fillStyle = rg; g.fillRect(0, -bw / 2, L, bw); g.fillStyle = '#1e293b'; g.fillRect(L - bw * .7, -bw * .65, bw * .7, bw * 1.3);
+    g.restore();
+    if (S.flash > 0) { g.fillStyle = 'rgba(255,230,120,.95)'; g.beginPath(); g.arc(tx, ty, R * .45, 0, 7); g.fill(); g.fillStyle = 'rgba(255,140,40,.8)'; g.beginPath(); g.arc(tx, ty, R * .25, 0, 7); g.fill(); }
+    // Kuppel mit Blob
+    const hg = g.createLinearGradient(bx, by - R, bx, by); hg.addColorStop(0, '#64748b'); hg.addColorStop(1, '#334155');
+    g.fillStyle = hg; g.beginPath(); g.arc(bx, by, R, Math.PI, 0); g.fill();
+    g.fillStyle = 'rgba(147,197,253,.5)'; g.beginPath(); g.ellipse(bx, by - R * .55, R * .5, R * .32, 0, 0, 7); g.fill();
+    const u = R * .42; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(bx - u * .7, by - R * .35); g.bezierCurveTo(bx - u * .75, by - R * .35 - u * 1.1, bx + u * .75, by - R * .35 - u * 1.1, bx + u * .7, by - R * .35); g.closePath(); g.fill();
+    g.fillStyle = '#1e293b'; g.beginPath(); g.arc(bx - u * .25, by - R * .35 - u * .45, u * .09, 0, 7); g.arc(bx + u * .25, by - R * .35 - u * .45, u * .09, 0, 7); g.fill();
+  }
+  function dEnemyDraw(g, o, P, S) {
+    const [x, y, s] = P(o.x, o.y, o.z), u = s * 1.5, gy = P(o.x, 0, o.z)[1];
+    const fade = Math.min(1, (DZ0 + 12 - o.z) / 10); g.globalAlpha = Math.max(0, fade);
+    if (o.y > 0) { g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(x, gy, u * ETYPES[o.type].w * .45, u * .25, 0, 0, 7); g.fill(); }
+    let top = y;
+    if (o.type === 'tank') {
+      g.fillStyle = '#3f4a2b'; g.fillRect(x - u * 1.7, y - u * .7, u * .7, u * .7); g.fillRect(x + u, y - u * .7, u * .7, u * .7);
+      g.fillStyle = '#6b7a3f'; g.beginPath(); g.moveTo(x - u * 1.5, y - u * .55); g.lineTo(x + u * 1.5, y - u * .55); g.lineTo(x + u * 1.2, y - u * 1.25); g.lineTo(x - u * 1.2, y - u * 1.25); g.fill();
+      g.fillStyle = '#56632f'; g.beginPath(); g.ellipse(x, y - u * 1.35, u * .85, u * .5, 0, Math.PI, 0); g.fill(); g.fillRect(x - u * .85, y - u * 1.36, u * 1.7, u * .2);
+      g.fillStyle = '#1f2614'; g.beginPath(); g.arc(x, y - u * 1.3, u * .2, 0, 7); g.fill();
+      top = y - u * 1.85;
+    } else if (o.type === 'jeep' || o.type === 'truck') {
+      const big = o.type === 'truck', w = big ? 1.4 : 1.2, h = big ? 1.9 : 1.1;
+      g.fillStyle = '#1f2937'; for (const sd of [-1, 1]) { g.fillRect(x + sd * u * w * .8 - u * .22, y - u * .5, u * .44, u * .5); }
+      g.fillStyle = big ? '#7c6a46' : '#5f7a45'; rrect(g, x - u * w, y - u * (h + .35), u * w * 2, u * h, u * .15); g.fill();
+      g.fillStyle = '#bae6fd'; g.fillRect(x - u * w * .75, y - u * (h + .2), u * w * 1.5, u * h * .35);
+      g.fillStyle = '#fde68a'; g.beginPath(); g.arc(x - u * w * .65, y - u * .55, u * .14, 0, 7); g.arc(x + u * w * .65, y - u * .55, u * .14, 0, 7); g.fill();
+      top = y - u * (h + .6);
+    } else if (o.type === 'jet') {
+      g.fillStyle = '#64748b'; g.beginPath(); g.moveTo(x - u * 2.1, y + u * .15); g.lineTo(x, y - u * .25); g.lineTo(x + u * 2.1, y + u * .15); g.lineTo(x, y + u * .3); g.fill();
+      g.fillStyle = '#475569'; g.beginPath(); g.moveTo(x - u * .08, y - u * .1); g.lineTo(x, y - u * 1.1); g.lineTo(x + u * .08, y - u * .1); g.fill();
+      g.fillStyle = '#94a3b8'; g.beginPath(); g.arc(x, y, u * .45, 0, 7); g.fill();
+      g.fillStyle = '#1e293b'; g.beginPath(); g.arc(x, y, u * .22, 0, 7); g.fill();
+      g.fillStyle = 'rgba(56,189,248,.8)'; g.beginPath(); g.ellipse(x, y - u * .32, u * .22, u * .14, 0, 0, 7); g.fill();
+      top = y - u * 1.3;
+    } else if (o.type === 'heli') {
+      g.fillStyle = '#4d7c0f'; g.beginPath(); g.ellipse(x, y, u * 1, u * .7, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(186,230,253,.85)'; g.beginPath(); g.ellipse(x, y - u * .05, u * .6, u * .4, 0, 0, 7); g.fill();
+      g.strokeStyle = '#1f2937'; g.lineWidth = Math.max(1, u * .08); g.beginPath(); g.moveTo(x, y - u * .7); g.lineTo(x, y - u * .95); g.stroke();
+      const rw = u * 1.9 * Math.abs(Math.cos(S.t * 18 + o.ph)) + u * .3; g.beginPath(); g.moveTo(x - rw, y - u * .95); g.lineTo(x + rw, y - u * .95); g.stroke();
+      g.beginPath(); g.moveTo(x - u * .7, y + u * .8); g.lineTo(x + u * .7, y + u * .8); g.moveTo(x - u * .4, y + u * .55); g.lineTo(x - u * .45, y + u * .8); g.moveTo(x + u * .4, y + u * .55); g.lineTo(x + u * .45, y + u * .8); g.stroke();
+      top = y - u * 1.1;
+    }
+    // Schild mit Antwort
+    const fs = Math.max(11, Math.min(24, u * .6)); g.font = '800 ' + fs + 'px system-ui, -apple-system, Segoe UI, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const tw = o.ans.t ? Math.min(g.measureText(o.ans.t).width, Math.max(90, u * 9)) + fs * 1.1 : 0, th = fs * 1.5, ly = top - th * .5 - 4;
+    if (o.ans.t) {
+      g.strokeStyle = 'rgba(30,41,59,.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, top); g.lineTo(x, ly + th / 2); g.stroke();
+      g.fillStyle = o.col; rrect(g, x - tw / 2, ly - th / 2, tw, th, th * .35); g.fill();
+      g.fillStyle = '#fff'; g.fillText(wrapTxt(g, o.ans.t, tw - fs * .8, 1)[0], x, ly + 1);
+    }
+    o.sc = [x, (y + top) / 2];
+    const w = ETYPES[o.type].w * u * .55;
+    o.sb = [Math.min(x - w, x - tw / 2), ly - th / 2, Math.max(x + w, x + tw / 2), (o.y > 0 ? y + u * .5 : y)];
+    g.globalAlpha = 1;
+  }
   let gBound = false, touch = null;
   function gBind() {
     gcv.addEventListener('pointerdown', (e) => {
       touch = { x: e.clientX, y: e.clientY, t: performance.now() };
+      if (isDef() && G.run) { const r = gcv.getBoundingClientRect(); GS.cx = (e.clientX - r.left) / r.width; GS.cy = (e.clientY - r.top) / r.height; dFire(); try { gcv.setPointerCapture(e.pointerId); } catch (_) {} return; }
       if (isFly() && G.run) { const r = gcv.getBoundingClientRect(); GS.stick = { x: 0, y: 0, ox: e.clientX - r.left, oy: e.clientY - r.top }; try { gcv.setPointerCapture(e.pointerId); } catch (_) {} }
     });
     gcv.addEventListener('pointermove', (e) => {
+      if (isDef() && G.run && (e.pointerType === 'mouse' || touch)) { const r = gcv.getBoundingClientRect(); GS.cx = Math.max(.03, Math.min(.97, (e.clientX - r.left) / r.width)); GS.cy = Math.max(.12, Math.min(.85, (e.clientY - r.top) / r.height)); return; }
       if (!touch || !isFly() || !GS.stick) return;
       const k = (v) => Math.max(-1, Math.min(1, v / 42));
       GS.stick.x = k(e.clientX - touch.x); GS.stick.y = k(touch.y - e.clientY);
     });
     gcv.addEventListener('pointercancel', () => { touch = null; if (GS) GS.stick = null; });
     gcv.addEventListener('pointerup', (e) => {
-      if (isFly()) { touch = null; GS.stick = null; return; }
+      if (isFly() || isDef()) { touch = null; if (GS) GS.stick = null; return; }
       if (!touch || !G.run) { touch = null; return; }
       const dx = e.clientX - touch.x, dy = e.clientY - touch.y; touch = null;
       if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) gMove(dx > 0 ? 1 : -1);
@@ -11077,6 +11294,12 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
       const tag = (document.activeElement && document.activeElement.tagName) || ''; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       const k = e.key;
       if (!G.run) { if ((k === ' ' || k === 'Enter') && $('#lgOver') && !$('#lgOver').hidden) { e.preventDefault(); const b = $('#lgOver .btn.solid'); if (b) b.click(); } return; }
+      if (isDef()) {
+        const kk = k.toLowerCase();
+        if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(kk)) { e.preventDefault(); fKeys.add(kk); if (kk === ' ') dFire(); }
+        else if (kk === 'p' || kk === 'escape') { e.preventDefault(); gPause(); }
+        return;
+      }
       if (isFly()) {
         const kk = k.toLowerCase();
         if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(kk)) { e.preventDefault(); fKeys.add(kk); }

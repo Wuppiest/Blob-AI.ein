@@ -226,12 +226,17 @@ Links auf **Lernstoff** tippen oder im Chat z. B. „Mach mir Karteikarten zu Un
   - Immer wieder kommt eine Frage, und danach drei Tore mit Antworten. Lauf durch das richtige Tor! Ein falsches Tor oder ein Hindernis kostet ein Herz, und nach 3 Herzen ist Schluss.
   - Am Ende zeigt Blob, welche Fragen du falsch hattest, und merkt sich deinen Rekord.
   - **Steuerung:** Am Handy wischen (links/rechts wechselt die Bahn, hoch springt). Am Computer: Pfeiltasten oder A/D/W und Leertaste, P pausiert.
-- **Spiel „Blob fliegt“:** Oben im Spiel-Reiter wählst du zwischen „Blob rennt“ und „Blob fliegt“.
+- **Spiel „Blob fliegt“:** Oben im Spiel-Reiter wählst du zwischen „Blob rennt“, „Blob fliegt“ und „Blob verteidigt“.
   - Blob sitzt in einem kleinen Flugzeug und fliegt frei über Felder, Häuser und Bäume: nach links, rechts, oben und unten.
   - Bei jeder Frage kommen Ringe angeflogen, in jedem steht eine Antwort. Die Antworten stehen auch farbig unter der Frage, damit du sie schon von Weitem lesen kannst. Flieg durch den Ring mit der richtigen Antwort!
   - Ein falscher Ring, ein verpasster Ring oder ein Heißluftballon kostet ein Herz. Sterne geben Extrapunkte, und durch Wolken kannst du einfach durchfliegen.
   - **Steuerung:** Am Computer W A S D oder die Pfeiltasten, P pausiert. Am Handy legst du den Finger aufs Bild und ziehst ihn wie einen Steuerknüppel.
   - Jedes Spiel hat seinen eigenen Rekord.
+- **Spiel „Blob verteidigt“:** Du bist ein Geschütz und beschützt deine Basis in der Wüste.
+  - Bei jeder Frage kommen drei Gegner auf dich zu: Panzer, Jeeps, Laster, Jets und Hubschrauber. Jeder trägt ein Schild mit einer Antwort in der Farbe aus dem Fragekasten.
+  - Schieß die zwei mit den **falschen** Antworten ab und lass den mit der **richtigen** Antwort durch.
+  - Kommt eine falsche Antwort bis zur Basis oder schießt du die richtige ab, kostet das ein Herz. Wer eine Welle perfekt schafft, bekommt Punkte, und mehrere hintereinander geben einen Bonus. Mit der Zeit werden die Gegner schneller, und es kommen mehr Jets und Hubschrauber.
+  - **Steuerung:** Am Computer zielst du mit der Maus und schießt per Klick, oder du nimmst W A S D / die Pfeiltasten und die Leertaste. Am Handy tippst du einfach auf einen Gegner, dann schießt Blob darauf.
 - **Kostenlos und unbegrenzt:** Alles kommt von den normalen Textmodellen.
 
 ## Sprache
