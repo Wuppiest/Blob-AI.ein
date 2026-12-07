@@ -767,7 +767,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hw{position:absolute;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;opacity:0;transition:opacity .25s;
   --bw:clamp(86px,calc((100vw - 80px) / 5.3),160px)}
 .hw[hidden]{display:none}
-.app.hw-on .hw:not(.clip){opacity:1}
+.app.hw-on .hw:not(.clip):not(.learn){opacity:1}
+.app.learn-on .learn{opacity:1}
 .app.clip-on .clip{opacity:1}
 .clip-card{max-width:1000px}
 .clip-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
@@ -900,6 +901,119 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hw-mode{display:flex;width:max-content;max-width:100%;gap:2px;padding:3px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);margin-top:12px;overflow-x:auto}
 .hw-seg{height:32px;padding:0 13px;border-radius:8px;font-size:13.5px;color:var(--text-2);white-space:nowrap}
 .hw-seg.on{background:var(--surface-3);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.ls-opts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ls-date{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-2)}
+.ls-date input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.ls-date input[type=date],.lp-form input[type=date]{height:36px;padding:0 10px;width:auto}
+.ls-pics{display:flex;flex-wrap:wrap;gap:8px}
+.ls-pic{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;border:1px solid var(--border-2)}
+.ls-pic img{width:100%;height:100%;object-fit:cover}
+.ls-pic button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:1}
+.ls-list{display:flex;flex-direction:column;gap:8px}
+.ls-item{position:relative;display:flex;align-items:center;gap:12px;padding:12px 44px 12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border-2);cursor:pointer}
+.ls-item:hover{background:var(--surface-3)}
+.ls-item-main{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ls-item-main b{font-weight:600;font-size:15px}
+.ls-item-main span{font-size:13px;color:var(--text-3)}
+.ls-item .clip-del{top:50%;margin-top:-13px}
+.ls-card{max-width:900px}
+.ls-head{display:flex;align-items:center;gap:8px}
+.ls-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
+.ls-fach{font-size:12.5px;padding:3px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border-2);color:var(--text-2)}
+.ls-tabs{margin-top:0}
+.ls-zettel{background:#fdfdf8;color:#1f2430;border-radius:12px;padding:22px 26px;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+.ls-md{color:#1f2430;font-size:15.5px}
+.ls-md h1,.ls-md h2,.ls-md h3{color:#0f3d5e}
+.ls-md strong{color:#0b2540}
+.ls-md blockquote{border-left:4px solid #2a9d8f;background:#e9f5f2;color:#1f2430;padding:8px 12px;border-radius:0 8px 8px 0}
+.ls-md code{background:#eef0f4;color:#1f2430}
+.ls-md table th,.ls-md table td{border-color:#d0d4dc}
+.ls-md .katex{color:#1f2430}
+.ls-zettel + .hw-bar{margin-top:14px}
+.ls-hand{display:flex;flex-direction:column;gap:12px}
+.ls-hand img{width:100%;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+.lk-stats{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--text-2);align-items:center}
+.lk-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#64748b}
+.lk-dot.l{background:#f59e0b}.lk-dot.s{background:#22c55e}
+.lk-bar{display:flex;height:7px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.lk-bar i{display:block;height:100%}.lk-bar i.s{background:#22c55e}.lk-bar i.l{background:#f59e0b}
+.lk-wrap{perspective:1200px;display:flex;justify-content:center}
+.lk-card{width:100%;max-width:560px;aspect-ratio:3/2;background:none;border:0;padding:0;cursor:pointer}
+.lk-in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.lk-card.flip .lk-in{transform:rotateY(180deg)}
+.lk-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;gap:10px;box-shadow:0 8px 28px rgba(0,0,0,.35);text-align:center}
+.lk-front{background:#fdfdf8;color:#1f2430}
+.lk-back{background:#e7f6f2;color:#13322d;transform:rotateY(180deg)}
+.lk-lab{position:absolute;top:12px;left:16px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;opacity:.55}
+.lk-txt{font-size:clamp(17px,3.4vw,24px);font-weight:600;line-height:1.35;overflow:auto;max-height:100%}
+.lk-hint{position:absolute;bottom:12px;font-size:12px;opacity:.5}
+.lk-btns{display:flex;gap:10px;justify-content:center;transition:opacity .2s}
+.lk-btns.off{opacity:.35;pointer-events:none}
+.lk-btns .btn{min-width:140px;height:44px;font-size:15px}
+.lk-no{border-color:rgba(239,68,68,.5)!important;color:#fca5a5}
+.lk-yes{border-color:rgba(34,197,94,.55)!important;color:#86efac}
+.lk-left{text-align:center;font-size:13px}
+.lk-done{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:16px}
+.lk-big{font-size:46px}
+.lk-all summary,.lp-new summary,.lt-sol summary{cursor:pointer;color:var(--text-2);font-size:14px}
+.lk-rows{display:flex;flex-direction:column;margin-top:10px;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.lk-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:baseline;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--border)}
+.lk-row:last-child{border-bottom:0}
+.lk-row span{color:var(--text-2)}
+.lt-make .hw-bar{margin-top:8px}
+.lt-hist{font-size:13.5px}
+.lt-qs{display:flex;flex-direction:column;gap:16px;padding-left:22px;margin:0}
+.lt-qs li{padding-left:4px}
+.lt-q{font-size:15.5px;line-height:1.5;margin-bottom:8px}
+.lt-pts{float:right;margin-left:10px;font-size:12.5px;color:var(--text-3);white-space:nowrap}
+.lt-opts{display:flex;flex-direction:column;gap:6px}
+.lt-opt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;border:1px solid var(--border-2);cursor:pointer;font-size:14.5px}
+.lt-opt input{accent-color:var(--accent);margin-top:3px}
+.lt-opt.on{border-color:var(--accent);background:rgba(45,212,191,.08)}
+.lt-opt.ok{border-color:#22c55e;background:rgba(34,197,94,.12)}
+.lt-opt.bad{border-color:#ef4444;background:rgba(239,68,68,.12)}
+.lt-fb{margin-top:8px;font-size:14px;padding:8px 12px;border-radius:10px;border-left:4px solid}
+.lt-fb.ok{border-color:#22c55e;background:rgba(34,197,94,.1)}
+.lt-fb.half{border-color:#f59e0b;background:rgba(245,158,11,.1)}
+.lt-fb.bad{border-color:#ef4444;background:rgba(239,68,68,.1)}
+.lt-sol{margin-top:6px}.lt-sol p{margin:6px 0 0;font-size:14px;color:var(--text-2);white-space:pre-wrap}
+.lt-paper{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:12px;border:1px dashed var(--border-2);font-size:14px;color:var(--text-2)}
+.lt-result{display:flex;gap:16px;align-items:center;padding:16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border-2)}
+.lt-result p{margin:6px 0 0}
+.lt-note{flex:none;width:64px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;color:#fff;background:#64748b}
+.lt-note.n1{background:#16a34a}.lt-note.n2{background:#22c55e}.lt-note.n3{background:#ca8a04}.lt-note.n4{background:#ea580c}.lt-note.n5,.lt-note.n6{background:#dc2626}
+.lt-sep{height:1px;background:var(--border);margin:6px 0}
+.lp-form{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
+.lp-form label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text-2)}
+.lp-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.lp-head span{display:block;font-size:13px;color:var(--text-2);margin-top:2px}
+.lp-pct{font-size:22px;font-weight:700}
+.lp-days{display:flex;flex-direction:column;gap:8px}
+.lp-day{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}
+.lp-day.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.lp-day.past:not(.fin){opacity:.7}
+.lp-day.fin .lp-date::after{content:' ✓';color:#22c55e}
+.lp-date{font-weight:650;font-size:14px}
+.lp-body{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lp-task{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;cursor:pointer}
+.lp-task input{accent-color:#22c55e;width:17px;height:17px;margin:2px 0 0;flex:none}
+.lp-task.done span{text-decoration:line-through;color:var(--text-3)}
+.lp-task .clip-link{margin-left:auto;flex:none}
+.lg-stage{position:relative;width:100%;aspect-ratio:16/10;max-height:72vh;border-radius:14px;overflow:hidden;background:#5aa9ff;user-select:none;-webkit-user-select:none}
+.lg-stage canvas{display:block;width:100%;height:100%}
+.lg-stage.full{position:fixed;inset:0;z-index:90;border-radius:0;aspect-ratio:auto;max-height:none}
+.lg-over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,15,30,.45);padding:16px}
+.lg-over[hidden]{display:none}
+.lg-box{max-width:440px;width:100%;background:rgba(12,16,28,.92);color:#fff;border-radius:16px;padding:20px 22px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4);max-height:100%;overflow:auto}
+.lg-box p{margin:0;color:#cbd5e1;font-size:14.5px}
+.lg-box .hw-bar{justify-content:center;margin-top:6px}
+.lg-logo{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.lg-score{font-size:22px;color:#fff}
+.lg-missed{text-align:left;font-size:13.5px;color:#e2e8f0;display:flex;flex-direction:column;gap:4px;width:100%;margin-top:4px}
+.lg-missed span{color:#94a3b8}
+.lg-x{position:absolute;top:10px;right:10px;opacity:.9}
+.lg-help{font-size:13.5px}
+@media (max-width:620px){.lg-stage{aspect-ratio:3/4}.lp-day{grid-template-columns:1fr;gap:6px}.lk-row{grid-template-columns:auto minmax(0,1fr)}.lk-row span{grid-column:2}.ls-zettel{padding:16px}}
 .hw-card.wb-card{max-width:1180px}
 .wb{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
 .wb .hw-mode{margin-top:0}
@@ -1131,7 +1245,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <button class="tool active" data-tool="chat"><svg class="i"><use href="#i-chat"/></svg>Chat</button>
       <button class="tool" data-tool="images"><svg class="i"><use href="#i-image"/></svg>Bilder</button>
       <button class="tool" data-tool="clips"><svg class="i"><use href="#i-video"/></svg>Clips</button>
-      <button class="tool" data-tool="learn"><svg class="i"><use href="#i-book"/></svg>Lernstoff<span class="badge">Bald</span></button>
+      <button class="tool" data-tool="learn"><svg class="i"><use href="#i-book"/></svg>Lernstoff</button>
       <button class="tool" data-tool="board"><svg class="i"><use href="#i-board"/></svg>Tafel</button>
       <button class="tool" data-tool="voice"><svg class="i"><use href="#i-wave"/></svg>Sprachchat</button>
       <button class="tool" data-tool="handwriting"><svg class="i"><use href="#i-pencil"/></svg>Handschrift</button>
@@ -1265,6 +1379,15 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
         <button class="icon-btn" id="clipClose" aria-label="Clips schließen"><svg class="i"><use href="#i-x"/></svg></button>
       </div>
       <div class="hw-body" id="clipBody"></div>
+    </div>
+
+    <div class="hw learn" id="learn" hidden>
+      <div class="hw-top">
+        <span class="hw-title"><svg class="i"><use href="#i-book"/></svg><span class="hw-tt">Lernstoff</span></span>
+        <span class="hw-prog" id="learnProg"></span>
+        <button class="icon-btn" id="learnClose" aria-label="Lernstoff schließen"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="hw-body" id="learnBody"></div>
     </div>
 
     <!-- Tafel: eigener Bildschirm, schwarze unendliche Tafel – Blob schreibt und zeichnet live -->
@@ -1511,7 +1634,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.36.0',
+  version: '0.37.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -2107,8 +2230,10 @@ $('#history').addEventListener('keydown', (e) => {
 $('#searchInput').addEventListener('input', (e) => { state.query = e.target.value; renderHistory(); });
 
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
-  if (b.dataset.tool === 'handwriting') { if (Clip.isOpen) Clip.close(); HW.open(); return; }
-  if (b.dataset.tool === 'clips') { Clip.open(); return; }
+  if (b.dataset.tool === 'handwriting') { if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); HW.open(); return; }
+  if (b.dataset.tool === 'clips') { if (Learn.isOpen) Learn.close(); Clip.open(); return; }
+  if (b.dataset.tool === 'learn') { Learn.open(); return; }
+  if (Learn.isOpen && !b.querySelector('.badge')) Learn.close();
   if (HW.isOpen && !b.querySelector('.badge')) HW.close();
   if (Clip.isOpen && !b.querySelector('.badge')) Clip.close();
   if (b.dataset.tool === 'chat') { newChat(); setImageMode(false); return; }
@@ -2635,7 +2760,7 @@ function newChat() {
 }
 
 function openChat(id) {
-  try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); } catch (_) {}
+  try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); } catch (_) {}
   if (state.activeId === id) { if (isMobile()) app.classList.remove('sb-open'); return; }
   if (state.generating) stopGeneration();
   state.activeId = id;
@@ -2654,6 +2779,7 @@ function send(text) {
   // Modus automatisch wechseln: „erklär das an der Tafel“ → Tafel, „mach ein Bild von …“ → Bilder, Frage im Bilder-Modus → Chat
   if (fromInput && text && !images.length && !state.voice && !(wantsAnnotate(text) && activeChat() && annotSource(activeChat()))) {
     if (wantsClip(text)) { input.value = ''; autosize(); updateSendBtn(); Clip.open(text); return; }
+    if (wantsLearn(text)) { input.value = ''; autosize(); updateSendBtn(); Learn.open(text); return; }
     if (wantsBoard(text)) { input.value = ''; autosize(); updateSendBtn(); Tafel.open(text); return; }
     if (!state.imageMode && wantsImage(text)) { setImageMode(true); toast('Bilder-Modus an', 'i-image'); }
     else if (state.imageMode && wantsChat(text)) { setImageMode(false); toast('Zurück im Chat', 'i-chat'); }
@@ -8815,7 +8941,7 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
     app.classList.remove('hw-on');
     setTimeout(() => { if (!isOpen) { root.hidden = true; body.innerHTML = ''; pads = []; sheet = null; } }, 260);
   }
-  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask, _draw: () => drawAll().then(render), _fields: (c) => detectFields(c), _check: () => checkResult(), _sheet: (t) => renderSheet(t), _wdoc: () => wdoc };
+  return { open, close, get isOpen() { return isOpen; }, write: (cv, text, w, u) => write(cv, text, w, u), measure, _profile: () => profile, _ask: () => ask, _draw: () => drawAll().then(render), _fields: (c) => detectFields(c), _check: () => checkResult(), _sheet: (t) => renderSheet(t), _wdoc: () => wdoc, hand: async () => { await load(); return doneCount(); }, sheet: async (t) => { await load(); return renderSheet(t); } };
 })();
 
 /* ===================== Clips: kurze Erklärvideos =====================
@@ -9877,7 +10003,7 @@ So antwortest du:
 
   async function open(text = '') {
     if (state.voice) Voice.close();
-    try { if (HW.isOpen) HW.close(); if (typeof Clip !== "undefined" && Clip.isOpen) Clip.close(); } catch (_) {}
+    try { if (HW.isOpen) HW.close(); if (typeof Clip !== "undefined" && Clip.isOpen) Clip.close(); if (typeof Learn !== "undefined" && Learn.isOpen) Learn.close(); } catch (_) {}
     await load();
     isOpen = true; root.hidden = false;
     app.classList.add('clip-on');
@@ -9895,6 +10021,712 @@ So antwortest du:
   }
   return { open, close, get isOpen() { return isOpen; }, _make: make, _cur: () => cur, _frame: (g, t) => frame(g, cur.script, t), _sheet: () => sheet(cur), _norm: norm, _timeline: timeline, _set: (c) => { cur = c; }, _load: () => loadImgs(cur) };
 })();
+/* ============ Lernstoff: Lernzettel, Karteikarten, Übungstest, Lernplan und Lernspiel ============ */
+const Learn = (() => {
+  const root = $('#learn'), body = $('#learnBody'), prog = $('#learnProg');
+  let isOpen = false, view = 'start', topics = [], loaded = false, cur = null, tab = 'zettel', busy = false, ctrl = null, status = '', err = '', pics = [], pending = '';
+  const MAX_PICS = 4;
+  const str = (v, n = 300) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const dayStr = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const parseDay = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], WDL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  const fmtDay = (s) => { const d = parseDay(s); return d ? WD[d.getDay()] + ', ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' : s; };
+  const daysUntil = (s) => { const d = parseDay(s); if (!d) return null; const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((d - t) / 864e5); };
+
+  /* ---------- Speicher (IndexedDB) ---------- */
+  let dbP = null;
+  const idb = () => dbP || (dbP = new Promise((res, rej) => { const r = indexedDB.open('blob-lernstoff', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  async function load() {
+    if (loaded) return; loaded = true;
+    try { const d = await idb(); topics = await new Promise((res) => { const q = d.transaction('kv').objectStore('kv').get('list'); q.onsuccess = () => res(Array.isArray(q.result) ? q.result : []); q.onerror = () => res([]); }); } catch (_) { topics = []; }
+  }
+  let storeT = 0;
+  function store() { clearTimeout(storeT); storeT = setTimeout(async () => { try { const d = await idb(); d.transaction('kv', 'readwrite').objectStore('kv').put(topics.slice(0, 80), 'list'); } catch (e) { console.warn('Lernstoff speichern', e); } }, 300); }
+
+  /* ---------- KI ---------- */
+  const model = () => getModel(getModel(state.model).id === 'schnell' && models.list.some(m => m.id === 'ultra') ? 'ultra' : state.model);
+  async function llm(messages, signal, { think = false, onChunk } = {}) {
+    let acc = '';
+    for await (const ch of Providers.server({ model: model(), messages, signal, hyper: !think && !(state.effort === 'hoch' || state.effort === 'ultra'), long: true })) { acc += ch; if (onChunk) onChunk(acc); }
+    return stripThink(acc);
+  }
+  function parseJSON(text) {
+    const t = stripThink(text), m = t.match(/```(?:json)?\s*([\s\S]*?)```/i), raw = m ? m[1] : t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1);
+    try { return JSON.parse(raw); } catch (_) {}
+    try { return JSON.parse(raw.replace(/,\s*([}\]])/g, '$1').replace(/[“”„]/g, '"')); } catch (_) { return null; }
+  }
+  const MAKE_PROMPT = `Du bist Blob, ein freundlicher Lernhelfer für Schüler. Mach aus dem Thema des Nutzers (und aus seinen Fotos, falls dabei – z. B. Buchseiten, Heftseiten, Arbeitsblätter) Lernmaterial. Sind Fotos dabei, halte dich genau an deren Inhalt. Alles auf Deutsch (außer Vokabeln), passend zur Klassenstufe (wenn genannt, sonst schätzen). Inhaltlich muss alles stimmen.
+
+Antworte GENAU in diesem Format, die Zeilen mit === genau so:
+===TITEL===
+kurzer Titel, höchstens 40 Zeichen
+===FACH===
+ein Wort, z. B. Mathe, Deutsch, Englisch, Französisch, Latein, Bio, Physik, Chemie, Geschichte, Erdkunde, Politik, Religion, Informatik, Musik, Kunst
+===LERNZETTEL===
+Ein Lernzettel in Markdown, etwa eine A4-Seite: ## Zwischenüberschriften, kurze Stichpunkte, die wichtigsten Merksätze als Zitat (> …), **fett** für Fachbegriffe, Formeln in LaTeX ($…$ bzw. $$…$$), je ein kurzes Beispiel. Keine Einleitung und kein Schlusswort.
+===KARTEIKARTEN===
+12 bis 18 Zeilen, jede Zeile: Vorderseite | Rückseite
+Vorderseite: Frage oder Begriff. Rückseite: kurze Antwort, höchstens 2 Sätze. Kein LaTeX, Formeln normal (a² + b² = c², 3/4, √2).
+===QUIZ===
+15 bis 20 Zeilen, jede Zeile: Frage | richtige Antwort | falsche Antwort | falsche Antwort
+Das ist für ein Spiel: Frage höchstens 70 Zeichen, jede Antwort höchstens 22 Zeichen. Die falschen Antworten klingen plausibel, sind aber eindeutig falsch. Kein LaTeX.`;
+  function sections(out) {
+    const res = {}, parts = [], re = /^[ \t]*={2,}[ \t]*([A-Za-zÄÖÜäöü]+)[ \t]*={2,}[ \t]*$/gm;
+    let m; while ((m = re.exec(out))) parts.push({ k: m[1].toUpperCase(), s: m.index, e: re.lastIndex });
+    parts.forEach((p, i) => { res[p.k] = out.slice(p.e, i + 1 < parts.length ? parts[i + 1].s : out.length).trim(); });
+    return res;
+  }
+  const rows = (txt, n) => String(txt || '').split('\n')
+    .map(l => l.trim().replace(/^(?:[-*•]|\d+[.)])\s+/, '').replace(/^\|/, '').replace(/\|$/, '').trim())
+    .filter(l => l.includes('|') && !/^[-:| ]+$/.test(l))
+    .map(l => l.split(/\s*\|\s*/).map(x => x.replace(/\*\*/g, '').trim()))
+    .filter(a => a.length >= n && a.slice(0, n).every(Boolean));
+  function parseMake(out) {
+    const S = sections(out);
+    if (!S.LERNZETTEL || S.LERNZETTEL.length < 40) return null;
+    const karten = rows(S.KARTEIKARTEN, 2).filter(a => !/^vorderseite$/i.test(a[0])).map(a => ({ f: str(a[0], 200), a: str(a.slice(1).join(' | '), 400), box: 0 }));
+    const quiz = rows(S.QUIZ, 3).filter(a => !/^frage$/i.test(a[0])).map(a => ({ q: str(a[0], 110), r: str(a[1], 40), f: a.slice(2, 4).map(x => str(x, 40)).filter(Boolean) })).filter(x => x.f.length && x.f.every(f => f.toLowerCase() !== x.r.toLowerCase()));
+    return { titel: str((S.TITEL || '').split('\n')[0], 60) || 'Lernstoff', fach: str((S.FACH || '').split(/[\n,]/)[0], 24).replace(/[.*]/g, ''), zettel: S.LERNZETTEL.replace(/^```(?:markdown)?\s*|```\s*$/g, '').trim(), karten, quiz, test: null, grades: [], plan: null, best: 0 };
+  }
+
+  /* ---------- Lernstoff machen ---------- */
+  async function make(req, date) {
+    if (busy) return;
+    req = (req || '').trim();
+    if (!req && !pics.length) { const t = $('#lsReq'); if (t) t.focus(); return; }
+    if (!serverBase() || models.status !== 'ready') { await modelsReady; if (!serverBase() || models.status !== 'ready') { toast('Für Lernstoff braucht Blob die Verbindung zum Server', 'i-alert'); return; } }
+    busy = true; err = ''; ctrl = new AbortController(); view = 'make'; status = pics.length ? 'Blob liest deine Fotos …' : 'Blob überlegt, was wichtig ist …';
+    const sig = ctrl.signal, step = (t) => { status = t; const el = $('#lsStatus'); if (el) el.textContent = t; };
+    const usePics = pics.slice();
+    render();
+    try {
+      Blob.setState('thinking', true);
+      const text = (req || 'Mach Lernmaterial aus diesen Fotos.') + (date ? '\n(Die Klassenarbeit ist am ' + fmtDay(date) + '.)' : '');
+      const content = usePics.length ? [{ type: 'text', text }, ...usePics.map(p => ({ type: 'image_url', image_url: { url: p.url } }))] : text;
+      const msgs = [{ role: 'system', content: MAKE_PROMPT }, { role: 'user', content }];
+      const onChunk = (acc) => { const t = /===\s*QUIZ/i.test(acc) ? 'Blob denkt sich Quizfragen fürs Spiel aus …' : /===\s*KARTEIKARTEN/i.test(acc) ? 'Blob schreibt Karteikarten …' : /===\s*LERNZETTEL/i.test(acc) ? 'Blob schreibt den Lernzettel …' : null; if (t && t !== status) step(t); };
+      let t = null;
+      for (let tries = 0; tries < 2 && !t; tries++) {
+        const out = await llm(msgs, sig, { onChunk });
+        t = parseMake(out);
+        if (!t) msgs.push({ role: 'assistant', content: out.slice(0, 3000) }, { role: 'user', content: 'Bitte halte dich genau an das Format mit ===TITEL===, ===FACH===, ===LERNZETTEL===, ===KARTEIKARTEN=== und ===QUIZ===.' });
+      }
+      if (!t) throw new Error('Blob konnte keinen Lernstoff machen. Versuch es nochmal.');
+      Object.assign(t, { id: uid(), req: req || 'Fotos', created: Date.now(), examDate: date || '' });
+      topics.unshift(t); store();
+      cur = t; tab = 'zettel'; pics = [];
+      if (date && daysUntil(date) > 0) { step('Blob macht deinen Lernplan …'); try { await makePlan(t, date, sig); tab = 'plan'; } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Lernplan', e); } }
+      view = 'topic';
+    } catch (e) {
+      if (e.name !== 'AbortError') err = e.message || 'Da ist etwas schiefgelaufen.';
+      view = cur && topics.includes(cur) && view !== 'make' ? 'topic' : 'start';
+      if (view === 'start') pics = usePics;
+    } finally {
+      busy = false; ctrl = null; Blob.relax();
+      if (isOpen) render();
+    }
+  }
+
+  /* ---------- Lernplan ---------- */
+  async function makePlan(t, date, signal) {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const n = daysUntil(date);
+    if (!(n > 0)) throw new Error('Das Datum muss in der Zukunft liegen');
+    const heads = (t.zettel.match(/^#{1,3}\s+.+$/gm) || []).map(h => h.replace(/^#+\s+/, '')).join('; ');
+    const prompt = 'Du bist Blob, ein Lernhelfer. Erstelle einen Lernplan bis zur Klassenarbeit.\nHeute ist ' + WDL[today.getDay()] + ', ' + dayStr(today) + '. Die Arbeit ist am ' + WDL[parseDay(date).getDay()] + ', ' + date + '. Bis dahin sind es ' + n + ' Tage.\n' +
+      'Regeln: Lerntage von heute bis zum Tag vor der Arbeit, höchstens 14 Lerntage (bei mehr Zeit Pausentage lassen, z. B. jeden zweiten Tag). Pro Tag 15–30 Minuten, 2–4 kleine, konkrete Aufgaben. Die App hat Lernzettel, Karteikarten, einen Übungstest mit Note und ein Lernspiel – nutze sie, z. B. „Karteikarten üben (10 Min.)“, „Übungstest machen“, „Lernspiel spielen“. Erst verstehen, dann üben, am Ende Test und Wiederholen. Der letzte Tag ist locker. Kein LaTeX, kein Markdown.\n' +
+      'Antworte NUR mit einem ```json-Block: {"tage":[{"datum":"JJJJ-MM-TT","titel":"kurz","aufgaben":["…","…"]}]}\n\nThema: ' + t.titel + (t.fach ? ' (' + t.fach + ')' : '') + '\nInhalt: ' + heads;
+    const out = await llm([{ role: 'user', content: prompt }], signal);
+    const j = parseJSON(out);
+    const tage = (j && Array.isArray(j.tage) ? j.tage : []).map(d => ({ datum: str(d.datum, 10), titel: str(d.titel, 60), aufgaben: (Array.isArray(d.aufgaben) ? d.aufgaben : []).map(a => ({ t: str(a, 140), done: false })).filter(a => a.t).slice(0, 6) }))
+      .filter(d => parseDay(d.datum) && d.aufgaben.length && daysUntil(d.datum) >= 0 && daysUntil(d.datum) < n).sort((a, b) => a.datum < b.datum ? -1 : 1);
+    if (!tage.length) throw new Error('Blob konnte keinen Plan machen. Versuch es nochmal.');
+    t.examDate = date; t.plan = { datum: date, tage, made: Date.now() };
+    store();
+  }
+
+  /* ---------- Übungstest ---------- */
+  const TEST_PROMPT = (lvl) => `Du bist Blob, ein Lehrer. Erstelle einen Übungstest wie eine echte Klassenarbeit zum Lernstoff unten. Schwierigkeit: ${lvl}. 6 bis 9 Aufgaben, zusammen etwa 20–30 Punkte. Mische Auswahlaufgaben (genau eine Antwort richtig, 3–4 Optionen) und offene Aufgaben (erklären, rechnen, Lücken füllen, Beispiele nennen). Offene Aufgaben geben mehr Punkte. Kein LaTeX und kein Markdown: Formeln normal schreiben (x², √, ·, Brüche als 3/4).
+Antworte NUR mit einem \`\`\`json-Block:
+{"fragen":[{"typ":"auswahl","frage":"…","optionen":["…","…","…"],"richtig":0,"punkte":1},{"typ":"offen","frage":"…","loesung":"Musterlösung, bei Rechnungen mit Rechenweg","punkte":4}]}`;
+  async function makeTest(t, lvl) {
+    if (busy) return;
+    busy = true; err = ''; ctrl = new AbortController(); t._testBusy = 'Blob schreibt deinen Test …'; render();
+    try {
+      const out = await llm([{ role: 'system', content: TEST_PROMPT(lvl) }, { role: 'user', content: 'Lernstoff „' + t.titel + '“' + (t.fach ? ' (' + t.fach + ')' : '') + ':\n\n' + t.zettel }], ctrl.signal);
+      const j = parseJSON(out);
+      const fragen = (j && Array.isArray(j.fragen) ? j.fragen : []).map(q => {
+        const typ = q.typ === 'auswahl' && Array.isArray(q.optionen) && q.optionen.length >= 2 ? 'auswahl' : 'offen';
+        const o = { typ, frage: str(q.frage, 600), punkte: Math.max(.5, Math.min(12, +q.punkte || (typ === 'auswahl' ? 1 : 3))) };
+        if (typ === 'auswahl') { o.optionen = q.optionen.map(x => str(x, 200)).slice(0, 5); o.richtig = Math.max(0, Math.min(o.optionen.length - 1, +q.richtig || 0)); }
+        else o.loesung = str(q.loesung, 900);
+        return o;
+      }).filter(q => q.frage);
+      if (fragen.length < 3) throw new Error('Blob konnte keinen Test machen. Versuch es nochmal.');
+      t.test = { lvl, fragen, antworten: {}, ergebnis: null, created: Date.now() };
+      store();
+    } catch (e) { if (e.name !== 'AbortError') err = e.message || 'Da ist etwas schiefgelaufen.'; }
+    finally { busy = false; ctrl = null; t._testBusy = ''; if (isOpen) render(); }
+  }
+  const GRADE_PROMPT = `Du bist Blob, ein fairer, freundlicher Lehrer. Korrigiere die Antworten eines Schülers zu einem Übungstest. Vergib Punkte wie in einer echten Klassenarbeit (Teilpunkte möglich, halbe Punkte erlaubt, nie mehr als die Höchstpunkte). Bewerte den Inhalt; Rechtschreibung nur, wenn es in der Aufgabe um Sprache geht. Sind Fotos dabei, stehen dort die (handgeschriebenen) Antworten – lies sie genau und ordne sie den Aufgabennummern zu. Leere oder fehlende Antworten bekommen 0 Punkte.
+Antworte NUR mit einem \`\`\`json-Block:
+{"aufgaben":[{"nr":1,"punkte":2,"kommentar":"1–2 kurze Sätze: was richtig ist, was fehlt"}],"fazit":"2–3 Sätze direkt an den Schüler (du-Form): ehrliches Lob und was du noch üben solltest"}
+Kommentare und Fazit sprechen den Schüler mit „du“ an.
+Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
+  const noteOf = (p) => p >= .92 ? 1 : p >= .81 ? 2 : p >= .67 ? 3 : p >= .5 ? 4 : p >= .3 ? 5 : 6;
+  const NOTE_TXT = ['', 'sehr gut', 'gut', 'befriedigend', 'ausreichend', 'mangelhaft', 'ungenügend'];
+  async function grade(t) {
+    const T = t.test; if (!T || busy) return;
+    busy = true; err = ''; ctrl = new AbortController(); t._testBusy = 'Blob korrigiert deinen Test …'; render();
+    try {
+      const res = T.fragen.map(() => null), toAsk = [];
+      T.fragen.forEach((q, i) => {
+        const a = T.antworten[i];
+        if (q.typ === 'auswahl' && a != null && a !== '') res[i] = { punkte: +a === q.richtig ? q.punkte : 0, kommentar: +a === q.richtig ? 'Richtig.' : 'Richtig wäre: ' + q.optionen[q.richtig] };
+        else if (q.typ === 'auswahl' && !T.pics) res[i] = { punkte: 0, kommentar: 'Nicht beantwortet. Richtig wäre: ' + q.optionen[q.richtig] };
+        else toAsk.push(i);
+      });
+      let fazit = '';
+      if (toAsk.length) {
+        const list = toAsk.map(i => { const q = T.fragen[i]; return 'Aufgabe ' + (i + 1) + ' (' + q.punkte + ' P.): ' + q.frage + (q.typ === 'auswahl' ? '\nOptionen: ' + q.optionen.map((o, k) => String.fromCharCode(65 + k) + ') ' + o).join('  ') + '\nRichtig: ' + String.fromCharCode(65 + q.richtig) : '\nMusterlösung: ' + q.loesung) + '\nAntwort des Schülers: ' + (str(T.antworten[i], 2000) || (T.pics ? '(siehe Fotos)' : '(leer)')); }).join('\n\n');
+        const text = 'Fach: ' + (t.fach || '–') + ', Thema: ' + t.titel + '\n\n' + list;
+        const content = T.pics ? [{ type: 'text', text }, ...T.pics.map(p => ({ type: 'image_url', image_url: { url: p.url } }))] : text;
+        const j = parseJSON(await llm([{ role: 'system', content: GRADE_PROMPT }, { role: 'user', content }], ctrl.signal, { think: true }));
+        if (!j || !Array.isArray(j.aufgaben)) throw new Error('Blob konnte den Test nicht korrigieren. Versuch es nochmal.');
+        for (const a of j.aufgaben) { const i = (+a.nr || 0) - 1; if (toAsk.includes(i)) res[i] = { punkte: Math.max(0, Math.min(T.fragen[i].punkte, Math.round((+a.punkte || 0) * 2) / 2)), kommentar: str(a.kommentar, 400) }; }
+        fazit = str(j.fazit, 600);
+      }
+      res.forEach((r, i) => { if (!r) res[i] = { punkte: 0, kommentar: 'Keine Antwort gefunden.' }; });
+      const pts = res.reduce((s, r) => s + r.punkte, 0), max = T.fragen.reduce((s, q) => s + q.punkte, 0), p = max ? pts / max : 0, note = noteOf(p);
+      if (!fazit) fazit = note <= 2 ? 'Stark! Du kannst das Thema richtig gut.' : note <= 4 ? 'Schon ordentlich. Schau dir die Aufgaben mit Fehlern nochmal an und übe mit den Karteikarten.' : 'Da geht noch was. Lies den Lernzettel nochmal und übe mit den Karteikarten und dem Spiel.';
+      T.ergebnis = { res, pts, max, p, note, fazit, at: Date.now() }; if (T.pics) { T.hadPics = true; T.pics = null; }
+      t.grades = (t.grades || []).concat({ at: Date.now(), note, p }).slice(-20);
+      store();
+      ClipSound.play(note <= 3 ? 'tada' : 'ding');
+    } catch (e) { if (e.name !== 'AbortError') err = e.message || 'Da ist etwas schiefgelaufen.'; }
+    finally { busy = false; ctrl = null; t._testBusy = ''; if (isOpen) { render(); const r = $('.lt-result'); if (r) r.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
+  }
+  async function addPics(files, target) {
+    const room = MAX_PICS - target.length;
+    if (room <= 0) { toast('Höchstens ' + MAX_PICS + ' Fotos', 'i-alert'); return; }
+    for (const f of [...files].slice(0, room)) {
+      try {
+        const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+        target.push({ url: encode(await dataUrlToImage(url), 1500, 750000).url });
+      } catch (_) { toast('Ein Foto konnte ich nicht öffnen', 'i-alert'); }
+    }
+  }
+  function pickPics(target, then) {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+    inp.addEventListener('change', async () => { const f = [...(inp.files || [])]; if (f.length) { await addPics(f, target); then(); } });
+    inp.click();
+  }
+
+  /* ---------- Ansichten ---------- */
+  function setProg() { prog.textContent = view === 'topic' && cur ? cur.titel : ''; }
+  function render() {
+    if (!isOpen) return;
+    if (G.run) gPause();
+    setProg();
+    if (view === 'make') { renderMake(); return; }
+    if (view === 'topic' && cur) { renderTopic(); return; }
+    renderStart();
+  }
+  function renderMake() {
+    body.innerHTML = '<div class="hw-card"><h2 class="hw-h">Blob macht deinen Lernstoff</h2>' +
+      '<div class="clip-making"><div class="clip-spin"></div><div id="lsStatus">' + esc(status) + '</div></div>' +
+      '<p class="hw-p">Das dauert meist ½–1 Minute: Lernzettel, Karteikarten und Quizfragen fürs Spiel.</p>' +
+      '<div class="hw-bar"><button class="btn" data-l="cancel">Abbrechen</button></div></div>';
+  }
+  const IDEAS = ['Bruchrechnung: Kürzen, Erweitern, Addieren', 'Photosynthese – Klasse 7', 'Englisch: Simple Past und Present Perfect', 'Die Französische Revolution', 'Satz des Pythagoras mit Beispielen'];
+  function renderStart() {
+    const def = new Date(); def.setDate(def.getDate() + 7);
+    body.innerHTML = '<div class="hw-card">' +
+      '<h2 class="hw-h">Lernstoff</h2>' +
+      '<p class="hw-p">Sag Blob, was du lernen musst – oder fotografiere die Seiten aus Buch oder Heft. Blob macht daraus einen <b>Lernzettel</b>, <b>Karteikarten</b>, einen <b>Übungstest mit Note</b>, einen <b>Lernplan</b> bis zur Arbeit und ein <b>Lernspiel</b>.</p>' +
+      (err ? '<p class="hw-p hw-warn">' + esc(err) + '</p>' : '') +
+      '<textarea class="hw-text" id="lsReq" rows="3" placeholder="z. B. „Bruchrechnung, Klasse 6“ oder „Vokabeln Unit 3“"></textarea>' +
+      (pics.length ? '<div class="ls-pics">' + pics.map((p, i) => '<div class="ls-pic"><img alt="" src="' + p.url + '"><button data-l="rmPic" data-i="' + i + '" aria-label="Foto entfernen">×</button></div>').join('') + '</div>' : '') +
+      '<div class="ls-opts"><button class="btn" data-l="addPic"><svg class="i"><use href="#i-image"/></svg> Fotos' + (pics.length ? ' (' + pics.length + '/' + MAX_PICS + ')' : '') + '</button>' +
+      '<label class="ls-date"><input type="checkbox" id="lsHasDate"> Klassenarbeit am <input type="date" id="lsDate" class="input" value="' + dayStr(def) + '" min="' + dayStr(new Date(Date.now() + 864e5)) + '"></label>' +
+      '<span class="hw-sp"></span><button class="btn solid" data-l="make">Lernstoff machen</button></div>' +
+      '<div class="clip-ideas">' + IDEAS.map(t => '<button class="clip-idea" data-l="idea">' + esc(t) + '</button>').join('') + '</div>' +
+      (topics.length ? '<h3 class="clip-h3">Dein Lernstoff</h3><div class="ls-list">' + topics.map(t => {
+        const sure = t.karten.filter(k => k.box >= 3).length, last = (t.grades || []).slice(-1)[0], d = t.examDate ? daysUntil(t.examDate) : null;
+        return '<div class="ls-item" data-l="open" data-id="' + t.id + '"><div class="ls-item-main"><b>' + esc(t.titel) + '</b><span>' + [t.fach, t.karten.length ? sure + '/' + t.karten.length + ' Karten sicher' : '', last ? 'Test: Note ' + last.note : '', d != null && d >= 0 ? (d === 0 ? 'Arbeit heute!' : 'Arbeit in ' + d + (d === 1 ? ' Tag' : ' Tagen')) : ''].filter(Boolean).map(esc).join(' · ') + '</span></div>' +
+          '<button class="clip-del" data-l="del" data-id="' + t.id + '" aria-label="Löschen">×</button></div>';
+      }).join('') + '</div>' : '') + '</div>';
+    const ta = $('#lsReq'); if (pending) { ta.value = pending; pending = ''; }
+    const hd = $('#lsHasDate'), dt = $('#lsDate');
+    dt.addEventListener('input', () => { hd.checked = true; });
+  }
+  const narrow = () => matchMedia('(max-width:520px)').matches;
+  const TABS = [['zettel', 'Lernzettel'], ['karten', 'Karteikarten'], ['test', 'Test'], ['plan', 'Lernplan'], ['spiel', 'Spiel']];
+  function renderTopic() {
+    const t = cur;
+    body.innerHTML = '<div class="hw-card ls-card">' +
+      '<div class="ls-head"><button class="icon-btn" data-l="back" aria-label="Zurück"><svg class="i"><use href="#i-left"/></svg></button><div class="ls-title"><h2 class="hw-h">' + esc(t.titel) + '</h2>' + (t.fach ? '<span class="ls-fach">' + esc(t.fach) + '</span>' : '') + '</div></div>' +
+      '<div class="hw-mode ls-tabs">' + TABS.map(([k, n]) => '<button class="hw-seg' + (tab === k ? ' on' : '') + '" data-l="tab" data-v="' + k + '">' + (narrow() ? n.replace(/^Lern(?=zettel|plan)/, '').replace(/^Kartei/, '').replace(/^./, c => c.toUpperCase()) : n) + '</button>').join('') + '</div>' +
+      (err ? '<p class="hw-p hw-warn">' + esc(err) + '</p>' : '') +
+      '<div id="lsPane"></div></div>';
+    const pane = $('#lsPane');
+    if (tab === 'zettel') paneZettel(pane, t);
+    else if (tab === 'karten') paneKarten(pane, t);
+    else if (tab === 'test') paneTest(pane, t);
+    else if (tab === 'plan') panePlan(pane, t);
+    else paneSpiel(pane, t);
+  }
+
+  /* Lernzettel */
+  let hand = null;   // Bilder in eigener Handschrift
+  function paneZettel(pane, t) {
+    pane.innerHTML = '<div class="ls-zettel"><div class="md ls-md">' + renderMarkdown(t.zettel) + '</div></div>' +
+      '<div class="hw-bar"><button class="btn" data-l="hand"><svg class="i"><use href="#i-pencil"/></svg> In meiner Handschrift</button><button class="btn" data-l="print"><svg class="i"><use href="#i-download"/></svg> Drucken / PDF</button></div>' +
+      (hand && hand.id === t.id ? '<div class="ls-hand">' + (hand.busy ? '<div class="clip-making"><div class="clip-spin"></div><div>Blob schreibt den Lernzettel in deiner Handschrift …</div></div>' : hand.urls.map(u => '<img alt="Lernzettel in deiner Handschrift" src="' + u + '">').join('') +
+        '<div class="hw-bar">' + (shareMobile() ? '<button class="btn solid" data-l="handShare">' + (isIOS() ? 'In Fotos sichern' : 'In Galerie sichern') + '</button>' : '') + '<button class="btn" data-l="handFile">Als Datei</button></div>') + '</div>' : '');
+  }
+  const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const shareMobile = () => !!(navigator.canShare && navigator.share) && (isIOS() || /Android/i.test(navigator.userAgent));
+  async function makeHand(t) {
+    const n = await HW.hand();
+    if (n < 30) { toast('Bring Blob erst deine Handschrift bei (links unter „Handschrift“)', 'i-alert'); return; }
+    hand = { id: t.id, busy: true, urls: [] }; render();
+    try {
+      const txt = 'papier: ' + (/mathe|physik|chemie|informatik/i.test(t.fach) ? 'kariert' : 'liniert') + '\n# ' + t.titel + '\n' +
+        t.zettel.replace(/^\s*>\s?/gm, '').replace(/^#{3,}\s+/gm, '## ').replace(/\$\$([\s\S]*?)\$\$/g, (m, x) => '$' + x.replace(/\s*\n\s*/g, ' ').trim() + '$').replace(/^\s*[-*]\s+/gm, '- ').replace(/^\|.*\|\s*$/gm, (l) => /^[|\s:-]+$/.test(l) ? '' : l.replace(/^\||\|$/g, '').split('|').map(s => s.trim()).join(' – '));
+      hand.urls = await HW.sheet(txt);
+    } catch (e) { toast('Ging leider nicht: ' + (e.message || e), 'i-alert'); hand = null; }
+    if (hand) hand.busy = false;
+    render();
+  }
+  async function handFiles() { return Promise.all(hand.urls.map(async (u, i) => { const b = await (await fetch(u)).blob(); return new File([b], 'lernzettel' + (hand.urls.length > 1 ? '-' + (i + 1) : '') + '.jpg', { type: 'image/jpeg' }); })); }
+  function printZettel(t) {
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+    document.body.appendChild(f);
+    const css = [...document.querySelectorAll('link[rel=stylesheet]')].map(l => '<link rel="stylesheet" href="' + l.href + '">').join('');
+    f.contentDocument.open();
+    f.contentDocument.write('<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>' + esc(t.titel) + '</title>' + css + '<style>body{font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;color:#111;margin:18mm}h1{font-size:24px;margin:0 0 4px}.f{color:#555;margin-bottom:16px}h2{font-size:18px;margin:18px 0 6px}h3{font-size:16px}blockquote{margin:10px 0;padding:8px 12px;border-left:4px solid #2a9d8f;background:#eef7f5}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:4px 8px}code{background:#f2f2f2;padding:1px 4px;border-radius:4px}</style></head><body><h1>' + esc(t.titel) + '</h1><div class="f">' + esc(t.fach || '') + '</div>' + renderMarkdown(t.zettel) + '</body></html>');
+    f.contentDocument.close();
+    setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) { window.print(); } setTimeout(() => f.remove(), 60000); }, 600);
+  }
+
+  /* Karteikarten (Lernkartei: gewusste Karten wandern in höhere Fächer und kommen seltener dran) */
+  let K = null;   // { id, queue, flip, done }
+  function kStart(t, all) {
+    const idx = t.karten.map((_, i) => i).filter(i => all || t.karten[i].box < 4);
+    const pool = idx.length ? idx : t.karten.map((_, i) => i);
+    const byBox = {}; pool.forEach(i => { (byBox[t.karten[i].box] = byBox[t.karten[i].box] || []).push(i); });
+    K = { id: t.id, queue: Object.keys(byBox).sort((a, b) => a - b).flatMap(b => shuffle(byBox[b])), flip: false, done: 0, right: 0 };
+  }
+  function paneKarten(pane, t) {
+    if (!t.karten.length) { pane.innerHTML = '<p class="hw-p">Zu diesem Thema gibt es keine Karteikarten.</p>'; return; }
+    if (!K || K.id !== t.id) kStart(t);
+    const neu = t.karten.filter(k => !k.box).length, lern = t.karten.filter(k => k.box > 0 && k.box < 3).length, sicher = t.karten.filter(k => k.box >= 3).length;
+    const stats = '<div class="lk-stats"><span><i class="lk-dot n"></i>' + neu + ' neu</span><span><i class="lk-dot l"></i>' + lern + ' am Lernen</span><span><i class="lk-dot s"></i>' + sicher + ' sicher</span><span class="hw-sp"></span><span>' + t.karten.length + ' Karten</span></div>' +
+      '<div class="lk-bar"><i class="s" style="width:' + (sicher / t.karten.length * 100) + '%"></i><i class="l" style="width:' + (lern / t.karten.length * 100) + '%"></i></div>';
+    if (!K.queue.length) {
+      pane.innerHTML = stats + '<div class="lk-done"><div class="lk-big">🎉</div><b>Runde geschafft!</b><p class="hw-p">' + K.right + ' von ' + K.done + ' gewusst.' + (sicher === t.karten.length ? ' Alle Karten sitzen – stark!' : ' Die Karten, die noch nicht sitzen, kommen beim nächsten Mal zuerst.') + '</p>' +
+        '<div class="hw-bar"><button class="btn solid" data-l="kAgain">Nächste Runde</button><button class="btn" data-l="kAll">Alle Karten nochmal</button></div></div>' + kList(t);
+      return;
+    }
+    const c = t.karten[K.queue[0]];
+    pane.innerHTML = stats +
+      '<div class="lk-wrap"><button class="lk-card' + (K.flip ? ' flip' : '') + '" data-l="kFlip" aria-label="Karte umdrehen"><div class="lk-in"><div class="lk-face lk-front"><span class="lk-lab">Frage</span><div class="lk-txt">' + esc(c.f) + '</div><span class="lk-hint">Antippen zum Umdrehen</span></div>' +
+      '<div class="lk-face lk-back"><span class="lk-lab">Antwort</span><div class="lk-txt">' + esc(c.a) + '</div></div></div></button></div>' +
+      '<div class="lk-btns' + (K.flip ? '' : ' off') + '"><button class="btn lk-no" data-l="kNo">✗ Nochmal</button><button class="btn lk-yes" data-l="kYes">✓ Gewusst</button></div>' +
+      '<p class="hw-p lk-left">Noch ' + K.queue.length + ' Karte' + (K.queue.length === 1 ? '' : 'n') + ' in dieser Runde' + (isTouch ? '' : ' · Leertaste = umdrehen, ← nochmal, → gewusst') + '</p>' + kList(t);
+  }
+  const kList = (t) => '<details class="lk-all"><summary>Alle Karten ansehen</summary><div class="lk-rows">' + t.karten.map(k => '<div class="lk-row"><i class="lk-dot ' + (k.box >= 3 ? 's' : k.box ? 'l' : 'n') + '"></i><b>' + esc(k.f) + '</b><span>' + esc(k.a) + '</span></div>').join('') + '</div></details>';
+  function kAnswer(t, ok) {
+    if (!K || !K.queue.length || !K.flip) return;
+    const i = K.queue.shift(), c = t.karten[i];
+    K.done++;
+    if (ok) { K.right++; c.box = Math.min(5, (c.box || 0) + 1); ClipSound.play('pop'); }
+    else { c.box = 1; K.queue.splice(Math.min(3, K.queue.length), 0, i); ClipSound.play('klick'); }
+    c.seen = Date.now(); K.flip = false; store(); render();
+  }
+
+  /* Übungstest */
+  let testLvl = 'normal';
+  function paneTest(pane, t) {
+    const T = t.test;
+    if (t._testBusy) { pane.innerHTML = '<div class="clip-making"><div class="clip-spin"></div><div>' + esc(t._testBusy) + '</div></div>' + (T && T.pics ? '' : '') + '<div class="hw-bar"><button class="btn" data-l="cancel">Abbrechen</button></div>'; return; }
+    const grades = (t.grades || []).slice(-6);
+    const make = '<div class="lt-make"><p class="hw-p">Blob macht dir einen Test wie eine echte Klassenarbeit – mit Auswahl- und offenen Aufgaben. Du antwortest hier oder auf Papier (Foto), Blob korrigiert und gibt dir eine Note.</p>' +
+      '<div class="hw-bar"><div class="hw-mode">' + [['leicht', 'Leicht'], ['normal', 'Normal'], ['schwer', 'Schwer']].map(([v, n]) => '<button class="hw-seg' + (testLvl === v ? ' on' : '') + '" data-l="lvl" data-v="' + v + '">' + n + '</button>').join('') + '</div><button class="btn solid" data-l="mkTest">' + (T ? 'Neuen Test machen' : 'Test machen') + '</button></div>' +
+      (grades.length ? '<p class="hw-p lt-hist">Bisherige Noten: ' + grades.map(g => '<b>' + g.note + '</b>').join(' · ') + '</p>' : '') + '</div>';
+    if (!T) { pane.innerHTML = make; return; }
+    const E = T.ergebnis;
+    let h = '';
+    if (E) h += '<div class="lt-result"><div class="lt-note n' + E.note + '">' + E.note + '</div><div><b>' + NOTE_TXT[E.note] + '</b> · ' + (Math.round(E.pts * 2) / 2).toString().replace('.', ',') + ' von ' + String(E.max).replace('.', ',') + ' Punkten (' + Math.round(E.p * 100) + ' %)<p class="hw-p">' + esc(E.fazit) + '</p></div></div>';
+    h += '<ol class="lt-qs">' + T.fragen.map((q, i) => {
+      const a = T.antworten[i], r = E && E.res[i];
+      let inner = '<div class="lt-q"><span class="lt-pts">' + (r ? String(r.punkte).replace('.', ',') + '/' : '') + String(q.punkte).replace('.', ',') + ' P.</span>' + esc(q.frage) + '</div>';
+      if (q.typ === 'auswahl') inner += '<div class="lt-opts">' + q.optionen.map((o, k) => { const cls = E ? (k === q.richtig ? ' ok' : +a === k ? ' bad' : '') : ''; return '<label class="lt-opt' + cls + (a != null && +a === k ? ' on' : '') + '"><input type="radio" name="q' + i + '" data-q="' + i + '" value="' + k + '"' + (a != null && +a === k ? ' checked' : '') + (E ? ' disabled' : '') + '><span>' + String.fromCharCode(65 + k) + ') ' + esc(o) + '</span></label>'; }).join('') + '</div>';
+      else inner += '<textarea class="hw-text lt-ans" rows="3" data-q="' + i + '" placeholder="Deine Antwort' + (T.pics ? ' (oder auf dem Foto)' : '') + '"' + (E ? ' readonly' : '') + '>' + esc(a || '') + '</textarea>';
+      if (r) inner += '<div class="lt-fb ' + (r.punkte >= q.punkte ? 'ok' : r.punkte > 0 ? 'half' : 'bad') + '">' + esc(r.kommentar) + '</div>' + (q.loesung ? '<details class="lt-sol"><summary>Musterlösung</summary><p>' + esc(q.loesung) + '</p></details>' : '');
+      return '<li>' + inner + '</li>';
+    }).join('') + '</ol>';
+    if (!E) {
+      h += '<div class="lt-paper"><b>Auf Papier geantwortet?</b> Fotografiere deine Antworten – Blob liest sie mit.' + (T.pics && T.pics.length ? '<div class="ls-pics">' + T.pics.map((p, i) => '<div class="ls-pic"><img alt="" src="' + p.url + '"><button data-l="rmTPic" data-i="' + i + '" aria-label="Foto entfernen">×</button></div>').join('') + '</div>' : '') +
+        '<div class="hw-bar"><button class="btn" data-l="addTPic"><svg class="i"><use href="#i-image"/></svg> Foto hinzufügen</button></div></div>' +
+        '<div class="hw-bar"><button class="btn solid" data-l="grade">Abgeben und korrigieren lassen</button></div>';
+    } else h += '<div class="hw-bar"><button class="btn" data-l="retry">Nochmal versuchen</button></div>';
+    pane.innerHTML = h + '<div class="lt-sep"></div>' + make;
+  }
+
+  /* Lernplan */
+  function panePlan(pane, t) {
+    const P = t.plan, def = new Date(); def.setDate(def.getDate() + 7);
+    const form = (lab) => '<div class="lp-form"><label>Klassenarbeit am <input type="date" id="lpDate" class="input" value="' + (t.examDate && daysUntil(t.examDate) > 0 ? t.examDate : dayStr(def)) + '" min="' + dayStr(new Date(Date.now() + 864e5)) + '"></label><button class="btn solid" data-l="mkPlan">' + lab + '</button></div>';
+    if (t._planBusy) { pane.innerHTML = '<div class="clip-making"><div class="clip-spin"></div><div>Blob macht deinen Lernplan …</div></div>'; return; }
+    if (!P) { pane.innerHTML = '<p class="hw-p">Sag Blob, wann die Arbeit ist. Er verteilt den Stoff auf die Tage davor – jeden Tag nur 15–30 Minuten – und du hakst ab, was du geschafft hast.</p>' + form('Lernplan machen'); return; }
+    const all = P.tage.flatMap(d => d.aufgaben), done = all.filter(a => a.done).length, left = daysUntil(P.datum), today = dayStr(new Date());
+    const link = (txt) => /karteikart/i.test(txt) ? 'karten' : /test|probe/i.test(txt) ? 'test' : /spiel/i.test(txt) ? 'spiel' : /lernzettel|zettel|lesen/i.test(txt) ? 'zettel' : '';
+    pane.innerHTML = '<div class="lp-head"><div><b>Klassenarbeit: ' + fmtDay(P.datum) + '</b><span>' + (left > 1 ? 'noch ' + left + ' Tage' : left === 1 ? 'morgen!' : left === 0 ? 'heute – viel Erfolg!' : 'vorbei') + '</span></div><div class="lp-pct">' + Math.round(done / Math.max(1, all.length) * 100) + ' %</div></div>' +
+      '<div class="lk-bar"><i class="s" style="width:' + (done / Math.max(1, all.length) * 100) + '%"></i></div>' +
+      '<div class="lp-days">' + P.tage.map((d, di) => {
+        const st = d.datum === today ? ' today' : d.datum < today ? ' past' : '', fin = d.aufgaben.every(a => a.done);
+        return '<div class="lp-day' + st + (fin ? ' fin' : '') + '"><div class="lp-date">' + (d.datum === today ? 'Heute' : fmtDay(d.datum)) + '</div><div class="lp-body"><b>' + esc(d.titel) + '</b>' +
+          d.aufgaben.map((a, ai) => { const l = link(a.t); return '<label class="lp-task' + (a.done ? ' done' : '') + '"><input type="checkbox" data-pd="' + di + '" data-pa="' + ai + '"' + (a.done ? ' checked' : '') + '><span>' + esc(a.t) + '</span>' + (l ? '<button class="clip-link" data-l="tab" data-v="' + l + '">öffnen</button>' : '') + '</label>'; }).join('') + '</div></div>';
+      }).join('') + '</div>' +
+      '<details class="lp-new"><summary>Anderes Datum / neuer Plan</summary>' + form('Neuen Plan machen') + '</details>';
+  }
+
+  /* ---------- Lernspiel: Blob rennt (drei Bahnen, Hindernisse, Antwort-Tore) ---------- */
+  const G = { run: false };
+  let GS = null, gcv = null, gg = null;
+  const ZF = 70, FOC = 9;
+  function paneSpiel(pane, t) {
+    const ok = t.quiz && t.quiz.length >= 3;
+    pane.innerHTML = '<div class="lg-stage" id="lgStage"><canvas id="lgCv"></canvas><div class="lg-over" id="lgOver"></div><button class="clip-x lg-x" data-l="gFull" aria-label="Vollbild">⤢</button></div>' +
+      '<p class="hw-p lg-help">' + (isTouch ? 'Wische nach links oder rechts, um die Bahn zu wechseln, nach oben zum Springen. Oder tippe links/rechts.' : 'Pfeiltasten ← → wechseln die Bahn, ↑ oder Leertaste springt, P pausiert.') + ' Lauf durch das Tor mit der <b>richtigen Antwort</b>!</p>';
+    gcv = $('#lgCv'); gg = gcv.getContext('2d');
+    gBind();
+    if (!ok) { gOver('<b>Für das Spiel fehlen Quizfragen</b><p>Mach den Lernstoff nochmal neu, dann klappt es.</p>'); return; }
+    if (!GS || GS.id !== t.id) GS = null;
+    gStartScreen();
+    gDrawIdle();
+  }
+  function gOver(html) { const o = $('#lgOver'); if (!o) return; o.hidden = !html; o.innerHTML = html ? '<div class="lg-box">' + html + '</div>' : ''; }
+  function gStartScreen() {
+    const best = cur.best || 0;
+    if (GS && !GS.over && GS.t > 0) gOver('<b>Pause</b><p>' + GS.score + ' Punkte · ' + '❤'.repeat(GS.lives) + '</p><div class="hw-bar"><button class="btn solid" data-l="gGo">Weiter</button><button class="btn" data-l="gNew">Neu starten</button></div>');
+    else gOver('<div class="lg-logo">Blob rennt</div><p>Weiche Hindernissen aus, sammle Sterne – und lauf durch das Tor mit der richtigen Antwort.</p>' + (best ? '<p>Rekord: <b>' + best + '</b></p>' : '') + '<div class="hw-bar"><button class="btn solid" data-l="gNew">Los geht’s</button></div>');
+  }
+  function gNew() {
+    GS = { id: cur.id, t: 0, v: 12, dist: 0, lane: 0, px: 0, jump: 0, vy: 0, lives: 3, inv: 0, score: 0, bonus: 0, stars: 0, right: 0, asked: 0, streak: 0, objs: [], nextObs: 26, nextGate: 55, qs: shuffle(cur.quiz.slice()), qi: 0, q: null, msg: null, over: false, missed: [], shake: 0, deco: 0 };
+    gGo();
+  }
+  function gGo() {
+    if (!GS || GS.over) return gNew();
+    gOver(''); G.run = true; GS.last = performance.now();
+    ClipSound.ctx(); if (state.settings.clipSound !== false) { try { ClipSound.music('verspielt'); } catch (_) {} }
+    cancelAnimationFrame(G.raf); G.raf = requestAnimationFrame(gLoop);
+  }
+  function gPause() { if (!G.run) return; G.run = false; cancelAnimationFrame(G.raf); try { ClipSound.stopMusic(); } catch (_) {} if ($('#lgOver')) gStartScreen(); }
+  function gEnd() {
+    G.run = false; GS.over = true; cancelAnimationFrame(G.raf);
+    try { ClipSound.stopMusic(); } catch (_) {}
+    const rec = GS.score > (cur.best || 0); if (rec) { cur.best = GS.score; store(); }
+    ClipSound.play(rec ? 'tada' : 'falsch');
+    gOver('<b>' + (rec ? 'Neuer Rekord! 🏆' : 'Vorbei!') + '</b><p><b class="lg-score">' + GS.score + '</b> Punkte · ' + GS.right + ' von ' + GS.asked + ' Fragen richtig · ' + GS.stars + ' Sterne</p>' +
+      (GS.missed.length ? '<div class="lg-missed"><span>Das solltest du dir merken:</span>' + GS.missed.slice(-5).map(q => '<div>' + esc(q.q) + ' → <b>' + esc(q.r) + '</b></div>').join('') + '</div>' : '') +
+      '<div class="hw-bar"><button class="btn solid" data-l="gNew">Nochmal</button></div>');
+  }
+  function gLoop(now) {
+    if (!G.run || !GS || !gcv || !gcv.isConnected) { G.run = false; return; }
+    const dt = Math.min(.05, (now - GS.last) / 1000); GS.last = now;
+    gStep(dt); gDraw();
+    if (G.run) G.raf = requestAnimationFrame(gLoop);
+  }
+  function gMove(d) { if (!G.run) return; const n = Math.max(-1, Math.min(1, GS.lane + d)); if (n !== GS.lane) { GS.lane = n; ClipSound.play('swoosh'); } }
+  function gJump() { if (!G.run || GS.jump > .05) return; GS.vy = 10.5; GS.jump = .01; ClipSound.play('boing'); }
+  function gSay(t, col, dur = 1.6) { GS.msg = { t, col, until: GS.t + dur }; }
+  function gHit(why) {
+    if (GS.inv > 0) return;
+    GS.lives--; GS.inv = 1.5; GS.streak = 0; GS.shake = .35;
+    ClipSound.play('ugh');
+    if (why) gSay(why, '#ef4444', 2.4);
+    if (GS.lives <= 0) setTimeout(() => { if (GS && !GS.over) gEnd(); }, 350);
+  }
+  function gStep(dt) {
+    const S = GS;
+    S.t += dt; S.v = Math.min(27, 12 + S.t * .13);
+    const dz = S.v * dt; S.dist += dz;
+    S.px += (S.lane - S.px) * Math.min(1, dt * 13);
+    if (S.jump > 0) { S.vy -= 28 * dt; S.jump += S.vy * dt; if (S.jump <= 0) { S.jump = 0; S.vy = 0; } }
+    S.inv = Math.max(0, S.inv - dt); S.shake = Math.max(0, S.shake - dt);
+    const me = Math.round(S.px);
+    for (const o of S.objs) {
+      const z0 = o.z; o.z -= dz;
+      if (o.done || !(z0 > .4 && o.z <= .4)) continue;
+      o.done = true;
+      if (o.k === 'star') { if (o.lane === me && S.jump < 1.8) { o.gone = true; S.stars++; S.bonus += 10; ClipSound.play('pop'); } }
+      else if (o.k === 'low') { if (o.lane === me && S.jump < .75) gHit(); }
+      else if (o.k === 'high') { if (o.lane === me) gHit(); }
+      else if (o.k === 'gate') {
+        const d = o.doors[me + 1];
+        S.asked++;
+        if (d && d.ok) { S.right++; S.streak++; const add = 100 + (S.streak - 1) * 25; S.bonus += add; ClipSound.play('richtig'); gSay('Richtig! +' + add + (S.streak > 1 ? '  (' + S.streak + '× in Folge)' : ''), '#22c55e'); }
+        else { S.missed.push(o.q); S.inv = 0; gHit('Richtig war: ' + o.q.r); }
+        S.q = null;
+      }
+    }
+    S.objs = S.objs.filter(o => o.z > -4 && !o.gone);
+    S.score = Math.floor(S.dist) + S.bonus;
+    // Tor mit Frage: Frage erscheint gleich, das Tor kommt aus der Ferne
+    if (S.dist >= S.nextGate && !S.q) {
+      const q = S.qs[S.qi % S.qs.length]; S.qi++;
+      if (S.qi % S.qs.length === 0) shuffle(S.qs);
+      const ans = shuffle([{ t: q.r, ok: true }, ...q.f.slice(0, 2).map(t => ({ t, ok: false }))]);
+      while (ans.length < 3) ans.splice(Math.floor(Math.random() * (ans.length + 1)), 0, { wall: true });
+      S.q = q;
+      S.objs.push({ k: 'gate', z: ZF + S.v * 2.2, lane: 0, doors: ans, q });
+      S.nextGate = S.dist + 150 + Math.random() * 60;
+    }
+    // Hindernisse und Sterne (nicht direkt vor oder hinter einem Tor)
+    if (S.dist >= S.nextObs) {
+      S.nextObs = S.dist + Math.max(11, 22 - S.t * .05) + Math.random() * 9;
+      const nearGate = S.objs.some(o => o.k === 'gate' && Math.abs(o.z - ZF) < 16);
+      if (!nearGate) {
+        const lanes = shuffle([-1, 0, 1]), n = S.t > 20 && Math.random() < .4 ? 2 : 1;
+        for (let i = 0; i < n; i++) S.objs.push({ k: Math.random() < .45 ? 'low' : 'high', lane: lanes[i], z: ZF });
+        if (Math.random() < .65) { const l = lanes[2]; for (let i = 0; i < 5; i++) S.objs.push({ k: 'star', lane: l, z: ZF + 3 + i * 2.6 }); }
+      }
+    }
+    if (S.msg && S.t > S.msg.until) S.msg = null;
+  }
+  function gSize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = gcv.clientWidth, h = gcv.clientHeight;
+    if (gcv.width !== Math.round(w * dpr) || gcv.height !== Math.round(h * dpr)) { gcv.width = Math.round(w * dpr); gcv.height = Math.round(h * dpr); }
+    gg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return [w, h];
+  }
+  function gDrawIdle() {
+    if (!gcv) return;
+    const keep = GS;
+    if (!GS) GS = { t: 0, v: 0, dist: 0, lane: 0, px: 0, jump: 0, lives: 3, inv: 0, score: 0, objs: [], q: null, msg: null, idle: true, deco: 0, shake: 0 };
+    gDraw(); if (!keep) GS = null;
+  }
+  function wrapTxt(g, text, maxW, maxLines) {
+    const words = String(text).split(/\s+/), lines = []; let l = '';
+    for (const w of words) { const t = l ? l + ' ' + w : w; if (l && g.measureText(t).width > maxW) { lines.push(l); l = w; } else l = t; }
+    if (l) lines.push(l);
+    if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] += '…'; }
+    return lines;
+  }
+  function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function gDraw() {
+    const [W, H] = gSize(), g = gg, S = GS;
+    const hy = H * .3, py = H * .84, LW = Math.min(W * .27, H * .3);
+    const sOf = (z) => FOC / (FOC + z), yOf = (z) => hy + (py - hy) * sOf(z), xOf = (lane, z) => W / 2 + lane * LW * sOf(z);
+    g.save();
+    if (S.shake > 0) g.translate((Math.random() - .5) * 10 * S.shake / .35, 0);
+    // Himmel und Wiese
+    let gr = g.createLinearGradient(0, 0, 0, hy); gr.addColorStop(0, '#5aa9ff'); gr.addColorStop(1, '#cfe9ff'); g.fillStyle = gr; g.fillRect(-20, 0, W + 40, hy + 1);
+    g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 4; i++) { const cx = ((i * 0.31 + .1) * W - S.dist * .02 * (i + 1)) % (W + 160); const x = cx < -80 ? cx + W + 160 : cx; g.beginPath(); g.ellipse(x, hy * (.3 + i * .13), 46, 14, 0, 0, 7); g.ellipse(x + 26, hy * (.3 + i * .13) - 8, 30, 12, 0, 0, 7); g.fill(); }
+    g.fillStyle = '#9fd3a0'; g.beginPath(); g.moveTo(-20, hy); for (let x = -20; x <= W + 20; x += 40) g.lineTo(x, hy - 10 - 8 * Math.sin(x * .02 + 1)); g.lineTo(W + 20, hy + 2); g.lineTo(-20, hy + 2); g.fill();
+    gr = g.createLinearGradient(0, hy, 0, H); gr.addColorStop(0, '#6fbf73'); gr.addColorStop(1, '#3f9a4b'); g.fillStyle = gr; g.fillRect(-20, hy, W + 40, H - hy);
+    // Straße
+    const sF = sOf(ZF), sB = (H - hy) / (py - hy);
+    g.fillStyle = '#566173'; g.beginPath(); g.moveTo(W / 2 - 1.55 * LW * sF, hy + (py - hy) * sF); g.lineTo(W / 2 + 1.55 * LW * sF, hy + (py - hy) * sF); g.lineTo(W / 2 + 1.55 * LW * sB, H); g.lineTo(W / 2 - 1.55 * LW * sB, H); g.fill();
+    const ph = S.dist % 6, zB = FOC / sB - FOC;
+    for (let z = -ph + 6 * Math.floor(zB / 6); z < ZF; z += 6) {
+      const z1 = Math.max(zB, z), z2 = Math.min(ZF, z + 3); if (z2 <= z1) continue;
+      for (const side of [-1, 1]) {   // Randstreifen rot/weiß
+        g.fillStyle = (Math.round((z + S.dist) / 6) % 2) ? '#e5484d' : '#f4f4f5';
+        const a1 = W / 2 + side * 1.55 * LW * sOf(z1), a2 = W / 2 + side * 1.55 * LW * sOf(z2), b1 = W / 2 + side * 1.68 * LW * sOf(z1), b2 = W / 2 + side * 1.68 * LW * sOf(z2);
+        g.beginPath(); g.moveTo(a1, yOf(z1)); g.lineTo(b1, yOf(z1)); g.lineTo(b2, yOf(z2)); g.lineTo(a2, yOf(z2)); g.fill();
+      }
+      g.fillStyle = 'rgba(255,255,255,.8)';   // Bahnlinien
+      for (const off of [-.5, .5]) { const w1 = .04 * LW * sOf(z1), w2 = .04 * LW * sOf(z2), x1 = W / 2 + off * LW * sOf(z1), x2 = W / 2 + off * LW * sOf(z2); g.beginPath(); g.moveTo(x1 - w1, yOf(z1)); g.lineTo(x1 + w1, yOf(z1)); g.lineTo(x2 + w2, yOf(z2)); g.lineTo(x2 - w2, yOf(z2)); g.fill(); }
+    }
+    // Bäume am Rand
+    const tph = S.dist % 14;
+    for (let z = ZF - tph; z > zB; z -= 14) for (const side of [-1, 1]) {
+      const s = sOf(z), x = W / 2 + side * 2.3 * LW * s, y = yOf(z), u = LW * s;
+      g.fillStyle = '#7a5230'; g.fillRect(x - u * .06, y - u * .5, u * .12, u * .5);
+      g.fillStyle = side < 0 ? '#2f8f46' : '#35a050'; g.beginPath(); g.arc(x, y - u * .72, u * .32, 0, 7); g.fill();
+    }
+    // Dinge auf der Straße (hinten zuerst)
+    const objs = S.objs.filter(o => o.z < ZF + .01 && o.z > zB - 1).sort((a, b) => b.z - a.z);
+    let playerDrawn = false;
+    for (const o of objs) {
+      if (o.z < 0 && !playerDrawn) { gPlayer(g, W, H, py, LW); playerDrawn = true; }
+      const s = sOf(o.z), u = LW * s, x = xOf(o.lane, o.z), y = yOf(o.z);
+      if (o.k === 'star') { const b = Math.sin(S.t * 6 + o.z) * u * .05; star(g, x, y - u * .45 + b, u * .2); }
+      else if (o.k === 'low') {
+        g.fillStyle = '#e2e8f0'; g.fillRect(x - u * .36, y - u * .32, u * .05, u * .32); g.fillRect(x + u * .31, y - u * .32, u * .05, u * .32);
+        for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#f8fafc' : '#ef4444'; g.fillRect(x - u * .4 + i * u * .16, y - u * .4, u * .16, u * .14); }
+      } else if (o.k === 'high') {
+        g.fillStyle = '#b7792f'; g.fillRect(x - u * .38, y - u * .95, u * .76, u * .95);
+        g.fillStyle = '#d4a259'; g.fillRect(x - u * .38, y - u * 1.05, u * .76, u * .12);
+        g.strokeStyle = '#8a5a22'; g.lineWidth = Math.max(1, u * .035); g.strokeRect(x - u * .32, y - u * .88, u * .64, u * .82); g.beginPath(); g.moveTo(x - u * .32, y - u * .88); g.lineTo(x + u * .32, y - u * .06); g.moveTo(x + u * .32, y - u * .88); g.lineTo(x - u * .32, y - u * .06); g.stroke();
+      } else if (o.k === 'gate') gGate(g, o, W, s, u, y);
+    }
+    if (!playerDrawn) gPlayer(g, W, H, py, LW);
+    g.restore();
+    // Anzeige oben
+    const pad = 12, fs = Math.max(13, Math.min(20, W * .035));
+    g.font = '700 ' + fs + 'px system-ui, -apple-system, Segoe UI, sans-serif'; g.textBaseline = 'middle';
+    if (!S.idle) {
+      g.textAlign = 'left'; g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 4;
+      g.fillText('❤'.repeat(Math.max(0, S.lives)) + '♡'.repeat(Math.max(0, 3 - S.lives)), pad, pad + fs / 2 + 2);
+      g.textAlign = 'right'; g.fillText(String(S.score), W - pad, pad + fs / 2 + 2);
+      g.shadowBlur = 0;
+    }
+    if (S.q) {
+      const qf = Math.max(14, Math.min(24, W * .042)); g.font = '700 ' + qf + 'px system-ui, -apple-system, Segoe UI, sans-serif';
+      const lines = wrapTxt(g, S.q.q, W * .82, 3), bh = lines.length * qf * 1.25 + 18, bw = Math.min(W - 24, Math.max(...lines.map(l => g.measureText(l).width)) + 34), by = pad + fs + 10;
+      g.fillStyle = 'rgba(15,23,42,.82)'; rrect(g, (W - bw) / 2, by, bw, bh, 12); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; lines.forEach((l, i) => g.fillText(l, W / 2, by + 9 + qf * .62 + i * qf * 1.25));
+    }
+    if (S.msg) {
+      const mf = Math.max(15, Math.min(26, W * .045)); g.font = '800 ' + mf + 'px system-ui, -apple-system, Segoe UI, sans-serif';
+      const lines = wrapTxt(g, S.msg.t, W * .8, 2), bw = Math.min(W - 24, Math.max(...lines.map(l => g.measureText(l).width)) + 30), bh = lines.length * mf * 1.25 + 16, by = H * .44;
+      g.globalAlpha = Math.min(1, (S.msg.until - S.t) * 3); g.fillStyle = S.msg.col; rrect(g, (W - bw) / 2, by, bw, bh, 12); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; lines.forEach((l, i) => g.fillText(l, W / 2, by + 8 + mf * .62 + i * mf * 1.25)); g.globalAlpha = 1;
+    }
+  }
+  function star(g, x, y, r) {
+    g.fillStyle = '#facc15'; g.strokeStyle = '#ca8a04'; g.lineWidth = Math.max(1, r * .15); g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    g.closePath(); g.fill(); g.stroke();
+  }
+  const DOOR = ['#3b82f6', '#a855f7', '#14b8a6'];
+  function gGate(g, o, W, s, u, y) {
+    const top = y - u * 1.75, LW = u;
+    for (let k = 0; k < 3; k++) {
+      const d = o.doors[k], x0 = W / 2 + (k - 1.5) * LW + u * .06, w = LW - u * .12;
+      if (d.wall) { g.fillStyle = '#64748b'; g.fillRect(x0, top, w, y - top); g.strokeStyle = '#475569'; g.lineWidth = Math.max(1, u * .02); for (let r = 0; r < 6; r++) { const yy = top + (y - top) * r / 6; g.beginPath(); g.moveTo(x0, yy); g.lineTo(x0 + w, yy); g.stroke(); } continue; }
+      g.fillStyle = DOOR[k]; g.globalAlpha = .82; rrect(g, x0, top, w, y - top, u * .08); g.fill(); g.globalAlpha = 1;
+      const fs = Math.max(7, u * .17); g.font = '800 ' + fs + 'px system-ui, -apple-system, Segoe UI, sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const lines = wrapTxt(g, d.t, w * .88, 3); lines.forEach((l, i) => g.fillText(l, x0 + w / 2, top + (y - top) * .42 + (i - (lines.length - 1) / 2) * fs * 1.15));
+    }
+    g.fillStyle = '#f59e0b'; rrect(g, W / 2 - 1.55 * LW, top - u * .2, 3.1 * LW, u * .22, u * .06); g.fill();
+    g.fillStyle = '#334155'; for (const k of [-1.5, -.5, .5, 1.5]) g.fillRect(W / 2 + k * LW - u * .05, top - u * .2, u * .1, y - top + u * .2);
+  }
+  function gPlayer(g, W, H, py, LW) {
+    const S = GS, x = W / 2 + S.px * LW, u = LW, jh = S.jump * u * .55;
+    if (S.inv > 0 && Math.floor(S.inv * 10) % 2) return;
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, py, u * .26 * (1 - Math.min(.5, S.jump * .2)), u * .07, 0, 0, 7); g.fill();
+    const bob = S.idle ? Math.sin(performance.now() / 300) * .02 : (S.jump > 0 ? 0 : Math.abs(Math.sin(S.t * 14)) * .05), sq = S.jump > 0 ? -.06 : bob;
+    const bw = u * .27 * (1 + sq), bh = u * .34 * (1 - sq), cy = py - jh - bh;
+    const grd = g.createLinearGradient(x - bw, cy - bh, x + bw, cy + bh); grd.addColorStop(0, '#ffffff'); grd.addColorStop(1, '#d9dee8');
+    g.fillStyle = grd; g.beginPath(); g.moveTo(x - bw, py - jh); g.bezierCurveTo(x - bw * 1.1, cy - bh * .4, x - bw * .7, cy - bh, x, cy - bh); g.bezierCurveTo(x + bw * .7, cy - bh, x + bw * 1.1, cy - bh * .4, x + bw, py - jh); g.closePath(); g.fill();
+    g.fillStyle = '#1e293b'; const ey = cy - bh * .25, ex = bw * .32, er = Math.max(1.5, u * .028);
+    g.beginPath(); g.ellipse(x - ex, ey, er, er * 1.35, 0, 0, 7); g.ellipse(x + ex, ey, er, er * 1.35, 0, 0, 7); g.fill();
+    g.strokeStyle = '#1e293b'; g.lineWidth = Math.max(1.2, u * .018); g.lineCap = 'round'; g.beginPath(); g.arc(x, ey + er * 2.3, er * 1.5, .15 * Math.PI, .85 * Math.PI); g.stroke();
+  }
+  let gBound = false, touch = null;
+  function gBind() {
+    gcv.addEventListener('pointerdown', (e) => { touch = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    gcv.addEventListener('pointerup', (e) => {
+      if (!touch || !G.run) { touch = null; return; }
+      const dx = e.clientX - touch.x, dy = e.clientY - touch.y; touch = null;
+      if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) gMove(dx > 0 ? 1 : -1);
+      else if (dy < -28) gJump();
+      else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) { const r = gcv.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width; if (fx < .36) gMove(-1); else if (fx > .64) gMove(1); else gJump(); }
+    });
+    gcv.style.touchAction = 'none';
+    if (gBound) return; gBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (!isOpen || view !== 'topic' || tab !== 'spiel' || !GS) return;
+      const tag = (document.activeElement && document.activeElement.tagName) || ''; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const k = e.key;
+      if (!G.run) { if ((k === ' ' || k === 'Enter') && $('#lgOver') && !$('#lgOver').hidden) { e.preventDefault(); const b = $('#lgOver .btn.solid'); if (b) b.click(); } return; }
+      if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); gMove(-1); }
+      else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); gMove(1); }
+      else if (k === 'ArrowUp' || k === ' ' || k === 'w' || k === 'W') { e.preventDefault(); gJump(); }
+      else if (k === 'p' || k === 'P' || k === 'Escape') { e.preventDefault(); gPause(); }
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) gPause(); });
+  }
+
+  /* ---------- Bedienung ---------- */
+  body.addEventListener('click', async (e) => {
+    const el = e.target.closest('[data-l]'); if (!el || el.disabled) return;
+    const a = el.dataset.l, t = cur;
+    if (a === 'make') { const hd = $('#lsHasDate'); make(($('#lsReq').value || ''), hd && hd.checked ? $('#lsDate').value : ''); }
+    else if (a === 'idea') { $('#lsReq').value = el.textContent; }
+    else if (a === 'addPic') { pending = ($('#lsReq') || {}).value || ''; pickPics(pics, render); }
+    else if (a === 'rmPic') { pending = ($('#lsReq') || {}).value || ''; pics.splice(+el.dataset.i, 1); render(); }
+    else if (a === 'cancel') { if (ctrl) ctrl.abort(); }
+    else if (a === 'open') { const x = topics.find(y => y.id === el.dataset.id); if (x) { cur = x; tab = 'zettel'; err = ''; K = null; view = 'topic'; render(); } }
+    else if (a === 'del') { e.stopPropagation(); const x = topics.find(y => y.id === el.dataset.id); if (x && confirm('„' + x.titel + '“ löschen?')) { topics = topics.filter(y => y !== x); store(); render(); } }
+    else if (a === 'back') { if (G.run) gPause(); view = 'start'; err = ''; render(); }
+    else if (a === 'tab') { if (G.run) gPause(); tab = el.dataset.v; err = ''; render(); body.scrollTop = 0; }
+    else if (!t) return;
+    else if (a === 'hand') makeHand(t);
+    else if (a === 'handShare') { try { await navigator.share({ files: await handFiles() }); } catch (err2) { if (err2.name !== 'AbortError') toast('Teilen ging nicht – tippe auf „Als Datei“', 'i-alert'); } }
+    else if (a === 'handFile') { for (const f of await handFiles()) { const l = document.createElement('a'); l.href = URL.createObjectURL(f); l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 8000); } }
+    else if (a === 'print') printZettel(t);
+    else if (a === 'kFlip') { if (K) { K.flip = !K.flip; el.classList.toggle('flip', K.flip); const b = $('.lk-btns'); if (b) b.classList.toggle('off', !K.flip); } }
+    else if (a === 'kYes') kAnswer(t, true);
+    else if (a === 'kNo') kAnswer(t, false);
+    else if (a === 'kAgain') { kStart(t); render(); }
+    else if (a === 'kAll') { kStart(t, true); render(); }
+    else if (a === 'lvl') { testLvl = el.dataset.v; el.parentElement.querySelectorAll('.hw-seg').forEach(x => x.classList.toggle('on', x === el)); }
+    else if (a === 'mkTest') makeTest(t, testLvl);
+    else if (a === 'grade') { if (!t.test) return; const T = t.test; if (!T.pics && !T.fragen.some((q, i) => T.antworten[i] != null && T.antworten[i] !== '')) { toast('Beantworte erst ein paar Aufgaben', 'i-alert'); return; } grade(t); }
+    else if (a === 'retry') { if (t.test) { t.test.antworten = {}; t.test.ergebnis = null; t.test.pics = null; store(); render(); } }
+    else if (a === 'addTPic') { if (t.test) { t.test.pics = t.test.pics || []; pickPics(t.test.pics, render); } }
+    else if (a === 'rmTPic') { if (t.test && t.test.pics) { t.test.pics.splice(+el.dataset.i, 1); if (!t.test.pics.length) t.test.pics = null; render(); } }
+    else if (a === 'mkPlan') {
+      const d = ($('#lpDate') || {}).value; if (!(daysUntil(d) > 0)) { toast('Wähle ein Datum in der Zukunft', 'i-alert'); return; }
+      t._planBusy = true; err = ''; render();
+      try { await makePlan(t, d); } catch (e2) { err = e2.message || 'Da ist etwas schiefgelaufen.'; }
+      t._planBusy = false; render();
+    }
+    else if (a === 'gNew') gNew();
+    else if (a === 'gGo') gGo();
+    else if (a === 'gFull') { const st = $('#lgStage'); if (st) { st.classList.toggle('full'); el.textContent = st.classList.contains('full') ? '✕' : '⤢'; } }
+  });
+  body.addEventListener('change', (e) => {
+    const t = cur; if (!t) return;
+    const el = e.target;
+    if (el.dataset.pd != null && t.plan) { const a = t.plan.tage[+el.dataset.pd].aufgaben[+el.dataset.pa]; a.done = el.checked; if (el.checked) ClipSound.play('ding'); store(); const sc = body.scrollTop; render(); body.scrollTop = sc; }
+    else if (el.dataset.q != null && el.type === 'radio' && t.test && !t.test.ergebnis) { t.test.antworten[+el.dataset.q] = +el.value; el.closest('.lt-opts').querySelectorAll('.lt-opt').forEach(x => x.classList.toggle('on', x.contains(el))); store(); }
+  });
+  body.addEventListener('input', (e) => { const el = e.target; if (el.dataset.q != null && el.tagName === 'TEXTAREA' && cur && cur.test && !cur.test.ergebnis) { cur.test.antworten[+el.dataset.q] = el.value; store(); } });
+  body.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !isTouch && e.target.id === 'lsReq') { e.preventDefault(); body.querySelector('[data-l="make"]').click(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!isOpen || view !== 'topic' || tab !== 'karten' || !K || !cur) return;
+    const tag = (document.activeElement && document.activeElement.tagName) || ''; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key === ' ') { e.preventDefault(); const c = $('.lk-card'); if (c) c.click(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); kAnswer(cur, true); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); kAnswer(cur, false); }
+  });
+  window.addEventListener('katex-ready', () => { if (isOpen && view === 'topic' && tab === 'zettel') render(); });
+  $('#learnClose').addEventListener('click', () => close());
+
+  async function open(text = '') {
+    if (state.voice) Voice.close();
+    try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); } catch (_) {}
+    await load();
+    isOpen = true; root.hidden = false;
+    app.classList.add('learn-on');
+    if (isMobile()) app.classList.remove('sb-open');
+    if (!busy && (text || view !== 'topic')) { view = 'start'; err = ''; }
+    pending = text || '';
+    render();
+    if (text && !busy) make(text);
+  }
+  function close() {
+    if (!isOpen) return;
+    gPause(); isOpen = false;
+    app.classList.remove('learn-on');
+    const st = $('#lgStage'); if (st) st.classList.remove('full');
+    setTimeout(() => { if (!isOpen) { root.hidden = true; if (!busy) body.innerHTML = ''; } }, 260);
+  }
+  return { open, close, get isOpen() { return isOpen; }, _topics: () => topics, _cur: () => cur, _set: (t) => { cur = t; view = 'topic'; render(); }, _tab: (k) => { tab = k; render(); }, _gs: () => GS, _parse: parseMake };
+})();
+// „Mach mir einen Lernzettel / Karteikarten / Übungstest zu …“ → Lernstoff
+const wantsLearn = (t) => /(lernzettel|karteikarte|übungstest|probetest|probearbeit|lernplan|lernspiel)/i.test(t) && /\b(mach|mache|erstell|erstelle|schreib|schreibe|bau|gib|brauch)\w*\b/i.test(t);
 // „Mach ein Video / einen Clip über …“ → Clips
 const wantsClip = (t) => /\b(clip|erklärvideo|erklärfilm|lernvideo|video)\b/i.test(t) && /\b(mach|mache|erstell|erstelle|dreh|drehe|erklär|erkläre|zeig|zeige|produzier|bau)\w*\b/i.test(t) && !/\b(youtube|link|schneid|bearbeit)\w*/i.test(t);
 

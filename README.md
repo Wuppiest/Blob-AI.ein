@@ -195,6 +195,28 @@ Links auf **Clips** tippen oder im Chat z. B. „Mach mir ein Erklärvideo über
   - Töne und Musik erzeugt die App selbst.
   - Nur die Bilder nutzen den Bild-Auftrag des Servers. Ist das Bild-Kontingent leer, kommt ein Emoji statt des Bildes.
 
+## Lernstoff
+Links auf **Lernstoff** tippen, oder im Chat z. B. „Mach mir Karteikarten zu Unit 3“ oder „Erstell einen Übungstest zu Brüchen“ schreiben.
+
+- **Neues Thema:** Schreib, was du lernen musst, z. B. „Bruchrechnung, Klasse 6“. Du kannst auch bis zu 4 Fotos von Buch, Heft oder Arbeitsblatt anhängen, dann hält sich Blob genau an deren Inhalt. Wenn du „Klassenarbeit am …“ ankreuzt, macht Blob gleich einen Lernplan dazu. Das Erstellen dauert etwa 1–2 Minuten.
+- **Liste:** Alle Themen stehen untereinander auf der Startseite. Antippen öffnet ein Thema, ✕ löscht es. Alles bleibt auf dem Gerät.
+- **Lernzettel:** Etwa eine A4-Seite mit Überschriften, Stichpunkten, Merksätzen, Formeln und Beispielen.
+  - **In meiner Handschrift:** Schreibt den Lernzettel in deiner Handschrift, wenn du sie unter **Handschrift** angelernt hast (mindestens 30 Zeichen). Das Blatt kannst du in Fotos oder als Datei speichern.
+  - **Drucken / PDF:** Öffnet den Drucken-Dialog. Dort kannst du auch als PDF sichern.
+- **Karteikarten:** 12–18 Karten. Antippen dreht die Karte um, dann „Gewusst“ oder „Nochmal“.
+  - Blob merkt sich, wie gut du jede Karte kannst (neu, am Lernen, sicher), und fragt die schwierigen öfter.
+  - Am Computer: Leertaste dreht um, ← heißt nochmal, → heißt gewusst.
+- **Übungstest mit Note:** Leicht, Normal oder Schwer. Es gibt Ankreuzaufgaben und offene Aufgaben mit Punkten wie in einer echten Klassenarbeit.
+  - Offene Antworten tippst du ein, oder du schreibst sie auf Papier und fotografierst sie.
+  - Nach „Abgeben“ korrigiert Blob jede Aufgabe, gibt Punkte, eine Note von 1 bis 6 und einen Tipp, was du noch üben solltest. Die Musterlösung kannst du bei jeder Aufgabe aufklappen. Deine bisherigen Noten stehen darüber.
+- **Lernplan:** Ein Plan von heute bis zur Klassenarbeit, mit 15–30 Minuten pro Tag. Erledigtes hakst du ab. Heute ist hervorgehoben, und „öffnen“ springt direkt zu Karteikarten, Test oder Spiel.
+- **Spiel „Blob rennt“:** Blob läuft auf einer Straße mit drei Bahnen.
+  - Über Hürden springst du, Kisten weichst du aus, und Sterne sammelst du ein.
+  - Immer wieder kommt eine Frage, und danach drei Tore mit Antworten. Lauf durch das richtige Tor! Ein falsches Tor oder ein Hindernis kostet ein Herz, und nach 3 Herzen ist Schluss.
+  - Am Ende zeigt Blob, welche Fragen du falsch hattest, und merkt sich deinen Rekord.
+  - **Steuerung:** Am Handy wischen (links/rechts wechselt die Bahn, hoch springt). Am Computer: Pfeiltasten oder A/D/W und Leertaste, P pausiert.
+- **Kostenlos und unbegrenzt:** Alles kommt von den normalen Textmodellen.
+
 ## Sprache
 - **Stimmen:** Blob hat eigene Stimmen. Sie klingen auf jedem Gerät gleich (iPhone, Android, Computer), sind kostenlos und unbegrenzt. Die Stimmen des Geräts (z. B. die iPhone-Stimmen) stehen nicht mehr in der Liste.
   - Unter Einstellungen → **Stimme** wählst du eine aus. Sie gilt für Vorlesen, Sprachchat und Clips. Im Clip-Player springt „Stimme ändern“ direkt dorthin.
