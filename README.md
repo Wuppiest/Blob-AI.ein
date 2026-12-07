@@ -172,25 +172,29 @@ Links auf **Clips** tippen oder im Chat z. B. „Mach mir ein Erklärvideo über
   - Während einer Aufnahme bricht das ✕ die Aufnahme ab.
 - **Ändern:** Unter dem Video, z. B. „kürzer“, „mehr Beispiele“, „lustiger“. Bilder, die bleiben, werden nicht neu gemalt.
 - **Speichern:**
-  - Die letzten 12 Clips bleiben auf dem Gerät.
-  - **Mit Stimme aufnehmen:** Die Stimme kommt von der Sprachausgabe des Geräts. Deshalb nimmt der Knopf sie über den Ton des Geräts mit auf:
+  - Die letzten 12 Clips bleiben auf dem Gerät, zusammen mit der eingesprochenen Stimme.
+  - **Als Video speichern:** Macht eine MP4- bzw. WebM-Datei mit Blobs Stimme, Bild, Untertiteln, Tönen und Musik. Der Clip läuft dafür einmal in Echtzeit durch. Blob spricht den Text vorher ein (bei einer Minute Clip etwa 10 Sekunden), dadurch passen Bild und Stimme genau zusammen.
+  - Nur wenn Blobs eigene Stimme nicht geht (z. B. sehr alter Browser), gibt es stattdessen die Knöpfe „Mit Stimme aufnehmen“ und „Ohne Stimme speichern“:
+  - **Mit Stimme aufnehmen:** Die Stimme kommt dann von der Sprachausgabe des Geräts. Deshalb nimmt der Knopf sie über den Ton des Geräts mit auf:
     - **Am Computer (Chrome, Edge):** Die App fragt, ob sie den Bildschirm teilen darf. Wähle „Gesamter Bildschirm“ und hake „Systemaudio teilen“ an. Aufgenommen wird nur das Video selbst (1280×720), nicht dein Bildschirm, aber mit dem Ton: Stimme, Töne und Musik. Am Ende speichert die App die Datei.
     - **Am iPhone und Android:** Webseiten dürfen keine Bildschirmaufnahme starten. Blob erklärt im Vollbild, wie du die Bildschirmaufnahme des Geräts startest. Nach „Los“ und einem Countdown läuft der Clip im Vollbild ohne Bedienknöpfe. Am Ende sagt Blob, dass du die Aufnahme stoppen kannst. Das Video liegt dann in deinen Fotos.
     - Während der Aufnahme bleibt der Bildschirm an, und der Ton ist immer eingeschaltet.
-  - **Ohne Stimme speichern:** Das geht sofort und macht eine MP4- bzw. WebM-Datei mit Bild, Untertiteln, Tönen und Musik.
+  - **Ohne Stimme speichern:** Macht eine MP4- bzw. WebM-Datei mit Bild, Untertiteln, Tönen und Musik.
 - **Kostenlos und unbegrenzt:**
   - Das Drehbuch schreiben die normalen Modelle.
-  - Die Stimme kommt vom Gerät.
+  - Die Stimme ist Blobs eigene (siehe **Sprache**) und läuft auf dem Gerät.
   - Töne und Musik erzeugt die App selbst.
   - Nur die Bilder nutzen den Bild-Auftrag des Servers. Ist das Bild-Kontingent leer, kommt ein Emoji statt des Bildes.
 
 ## Sprache
-- **Stimmen:** Blob spricht mit den Stimmen deines Geräts. Die sind kostenlos und unbegrenzt.
+- **Stimmen:** Blob hat eigene Stimmen. Sie klingen auf jedem Gerät gleich (iPhone, Android, Computer), sind kostenlos und unbegrenzt. Die Stimmen des Geräts (z. B. die iPhone-Stimmen) stehen nicht mehr in der Liste.
   - Unter Einstellungen → **Stimme** wählst du eine aus. Sie gilt für Vorlesen, Sprachchat und Clips. Im Clip-Player springt „Stimme ändern“ direkt dorthin.
-  - Die Liste ist sortiert in „Beste Qualität“ (Premium/Erweitert, Google, Natural), „Normal“ und „Spaßstimmen“ (z. B. Grandma oder Rocko auf dem iPhone). Österreich und Schweiz sind gekennzeichnet, ebenso Stimmen, die Internet brauchen.
+  - **Blobs Stimmen:** Kerstin (Standard), Thorsten (beste Qualität), Eva, Ramona, Karlsson, Pavoque.
+  - **Mit Gefühl:** Thorsten fröhlich, überrascht, flüsternd, müde und grimmig.
   - Beim Auswählen hörst du die Stimme gleich zur Probe.
-  - „Automatisch“ nimmt die beste deutsche Stimme, aber keine Spaßstimme.
-  - Darunter steht, wie viele deutsche Stimmen das Gerät hat und wo man weitere lädt.
+  - Jede Stimme wird beim ersten Mal einmal geladen (Eva etwa 21 MB, die meisten 63 MB, „Mit Gefühl“ 77 MB) und bleibt dann auf dem Gerät. Darunter zeigt ein Balken, wie weit es ist.
+  - **Technik:** Die Stimmen sind [Piper](https://github.com/rhasspy/piper)-Stimmen. Sie laufen mit onnxruntime-web direkt im Browser, nicht auf dem Server. Der Server reicht unter `/tts/...` nur die Dateien durch (von jsDelivr und Hugging Face, mit Cache) und kürzt dabei die Aussprache-Daten auf Deutsch (888 KB statt 18 MB). Dafür braucht es nichts Neues einzurichten.
+  - Lädt eine Stimme gar nicht (z. B. offline beim ersten Mal), spricht Blob ausnahmsweise mit der Gerätestimme und sagt das kurz.
 - **Diktieren:** Das Mikrofon im Eingabefeld schreibt mit, was du sagst. Du kannst den Text danach noch ändern und dann senden.
 - **Sprachchat:** Den startest du mit dem Wellen-Knopf neben dem Mikrofon oder links mit **Sprachchat**. Blob hört zu, antwortet laut und hört danach wieder zu.
   - Antippen von Blob unterbricht ihn.
@@ -200,4 +204,4 @@ Links auf **Clips** tippen oder im Chat z. B. „Mach mir ein Erklärvideo über
   - **Zuhören:** Die App nimmt selbst übers Mikrofon auf und erkennt an der Lautstärke, wann du eine Pause machst. Dann schickt sie die Aufnahme an den Server (`/transcribe`). Der schreibt sie mit **Whisper** über Cloudflare Workers AI mit, das ist im Gratis-Kontingent drin. Das klappt auch auf dem iPhone zuverlässig, wo die eingebaute Safari-Erkennung nach der ersten Antwort oft nichts mehr hört.
   - **Einrichtung:** In `wrangler.jsonc` steht dafür `"ai": { "binding": "AI" }`. Du musst nichts weiter einrichten.
   - **Ohne Server:** Fehlt die Server-Erkennung, nimmt die App die Spracherkennung des Browsers.
-  - **Vorlesen** läuft über die Stimmen des Geräts. Die Stimme stellst du in den **Einstellungen** ein.
+  - **Vorlesen** läuft über Blobs eigene Stimmen. Die Stimme stellst du in den **Einstellungen** ein.

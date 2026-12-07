@@ -790,6 +790,9 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .clip-note{font-size:13px}
 .clip-export{position:absolute;inset:0;background:rgba(8,10,16,.82);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;z-index:3}
 .clip-export[hidden]{display:none}
+.voice-load{position:fixed;left:50%;bottom:calc(18px + var(--safe-b, 0px));transform:translateX(-50%);z-index:200;display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;background:rgba(14,16,22,.94);color:#fff;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.35);white-space:nowrap}
+.vl-bar{display:inline-block;width:90px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;vertical-align:middle}
+.vl-bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
 .clip-rec{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:none}
 .clip-rec[hidden]{display:none}
 .clip-rec>*{pointer-events:auto}
@@ -1359,7 +1362,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       </div>
       <div class="field">
         <label for="setVoice">Stimme</label>
-        <div class="hint">Für Vorlesen, Sprachchat und Clips. Welche Stimmen es gibt, hängt von deinem Gerät ab. Alle sind kostenlos.</div>
+        <div class="hint">Für Vorlesen, Sprachchat und Clips.</div>
         <div class="field-row" style="margin-top:8px">
           <select class="input" id="setVoice" style="flex:1;min-width:0"></select>
           <button class="btn" id="voiceTest" type="button">Test</button>
@@ -1469,7 +1472,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '0.33.0',
+  version: '0.34.0',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -3366,9 +3369,160 @@ function toSpeech(md) {
 function audioMode(type) {
   try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (_) {}
 }
+// Blobs eigene Stimmen: neuronale Piper-Stimmen, laufen direkt im Browser (kostenlos, unbegrenzt, überall gleich).
+// Einmal geladen, liegen sie auf dem Gerät. Der Server reicht die Dateien nur durch (/tts/…).
+const BlobVoice = (() => {
+  const VOICES = [
+    { id: 'kerstin', name: 'Kerstin', desc: 'weiblich, freundlich', mb: 63 },
+    { id: 'thorsten', name: 'Thorsten', desc: 'männlich, klar – beste Qualität', mb: 63 },
+    { id: 'eva_k', name: 'Eva', desc: 'weiblich, lädt am schnellsten', mb: 21 },
+    { id: 'ramona', name: 'Ramona', desc: 'weiblich, ruhig', mb: 63 },
+    { id: 'karlsson', name: 'Karlsson', desc: 'männlich, tief', mb: 63 },
+    { id: 'pavoque', name: 'Pavoque', desc: 'männlich, lebendig', mb: 63 },
+    { id: 'thorsten_emotional:amused', name: 'Thorsten fröhlich', desc: 'männlich, gut gelaunt', mb: 77 },
+    { id: 'thorsten_emotional:surprised', name: 'Thorsten überrascht', desc: 'männlich, staunend', mb: 77 },
+    { id: 'thorsten_emotional:whisper', name: 'Thorsten flüstert', desc: 'männlich, leise', mb: 77 },
+    { id: 'thorsten_emotional:sleepy', name: 'Thorsten müde', desc: 'männlich, verschlafen', mb: 77 },
+    { id: 'thorsten_emotional:angry', name: 'Thorsten grimmig', desc: 'männlich, brummig', mb: 77 },
+  ];
+  const DEFAULT = 'kerstin';
+  const CACHE = 'blob-voices-v1';
+  const base = () => serverBase() + '/tts/';
+  const info = (id) => VOICES.find(v => v.id === id) || VOICES.find(v => v.id === DEFAULT);
+  const current = () => info((state.settings.voice || '').replace(/^blob:/, '')).id;
+  const fileOf = (id) => id.split(':')[0];
+  let ortP = null, phonP = null, files = {};   // files: Blob-URLs der Bausteine
+  const sessions = {}, configs = {}, loading = {};
+  const progress = new Set();   // Zuhörer für Ladefortschritt
+  const emit = (st) => progress.forEach(f => { try { f(st); } catch (_) {} });
+
+  // Datei laden (mit Fortschritt), danach im Gerät speichern
+  async function get(name, onProg) {
+    const url = base() + name;
+    let c = null;
+    try { c = await caches.open(CACHE); const hit = await c.match(url); if (hit) return hit.blob(); } catch (_) {}
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('Stimme konnte nicht geladen werden (' + r.status + ')');
+    const total = +r.headers.get('Content-Length') || 0, rd = r.body && r.body.getReader();
+    let blob;
+    if (rd) {
+      const parts = []; let got = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onProg && onProg(got, total); }
+      blob = new window.Blob(parts, { type: r.headers.get('Content-Type') || '' });
+    } else blob = await r.blob();
+    try { if (c) await c.put(url, new Response(blob, { headers: { 'Content-Type': blob.type, 'Content-Length': String(blob.size) } })); } catch (_) {}
+    return blob;
+  }
+  async function has(name) { try { const c = await caches.open(CACHE); return !!(await c.match(base() + name)); } catch (_) { return false; } }
+  const script = (url) => new Promise((res, rej) => { const el = document.createElement('script'); el.src = url; el.onload = res; el.onerror = () => rej(new Error('Skript')); document.head.appendChild(el); });
+  async function blobUrl(name, onProg) { if (!files[name]) files[name] = URL.createObjectURL(await get(name, onProg)); return files[name]; }
+  function libs(onProg) {
+    if (!ortP) ortP = (async () => {
+      const done = {}, all = { 'ort.js': .15, 'ort-wasm-simd.wasm': 10.6, 'phonemize.js': .11, 'phonemize.wasm': .64, 'phonemize.data': .89 };
+      const tick = (n) => (g, t) => { done[n] = t ? g / t : 0; onProg && onProg(Object.entries(all).reduce((a, [k, w]) => a + (done[k] || 0) * w, 0), Object.values(all).reduce((a, b) => a + b, 0)); };
+      await Promise.all([blobUrl('ort.js', tick('ort.js')), blobUrl('ort-wasm-simd.wasm', tick('ort-wasm-simd.wasm')), blobUrl('phonemize.js', tick('phonemize.js')), blobUrl('phonemize.wasm', tick('phonemize.wasm')), blobUrl('phonemize.data', tick('phonemize.data'))]);
+      if (!window.ort) await script(files['ort.js']);
+      if (!window.createPiperPhonemize) await script(files['phonemize.js']);
+      ort.env.wasm.numThreads = 1;
+      ort.env.wasm.wasmPaths = { 'ort-wasm-simd.wasm': files['ort-wasm-simd.wasm'], 'ort-wasm.wasm': files['ort-wasm-simd.wasm'] };
+      return window.ort;
+    })().catch(e => { ortP = null; throw e; });
+    return ortP;
+  }
+  // Stimme bereit machen (lädt beim ersten Mal ~20–80 MB)
+  function ready(id = current()) {
+    const f = fileOf(id);
+    if (sessions[f]) return Promise.resolve(sessions[f]);
+    if (!loading[f]) loading[f] = (async () => {
+      const v = info(id); let a = 0, b = 0;
+      const report = () => emit({ id: f, name: v.name, frac: (a * .15 + b * .85) });
+      await libs((g, t) => { a = t ? g / t : 0; report(); });
+      configs[f] = JSON.parse(await (await get('voice/' + f + '.onnx.json')).text());
+      const model = await (await get('voice/' + f + '.onnx', (g, t) => { b = t ? g / t : 0; report(); })).arrayBuffer();
+      sessions[f] = await ort.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+      emit({ id: f, name: v.name, frac: 1, done: true });
+      return sessions[f];
+    })().catch(e => { delete loading[f]; emit({ id: f, error: e.message }); throw e; });
+    return loading[f];
+  }
+  async function isLoaded(id = current()) { const f = fileOf(id); return !!sessions[f] || (await has('voice/' + f + '.onnx')); }
+  // Text → Lautschrift-IDs (espeak-ng, Deutsch)
+  async function phonemes(text) {
+    await libs();
+    return new Promise((res, rej) => {
+      let out = null;
+      createPiperPhonemize({
+        print: (l) => { try { const j = JSON.parse(l); out = (out || []).concat(j.phonemes || []); } catch (_) {} },
+        printErr: () => {},
+        locateFile: (f) => f.endsWith('.wasm') ? files['phonemize.wasm'] : f.endsWith('.data') ? files['phonemize.data'] : f,
+      }).then(m => { try { m.callMain(['-l', 'de', '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']); } catch (e) { if (!out) return rej(e); } res(out || []); }, rej);
+    });
+  }
+  // Text in kurze Stücke (Sätze), damit Blob schnell anfängt zu sprechen
+  function split(text) {
+    const t = String(text).replace(/\s+/g, ' ').trim(); if (!t) return [];
+    const sents = t.match(/[^.!?…]+[.!?…]+["“”»«')]*\s*|[^.!?…]+$/g) || [t], out = [];
+    for (let x of sents) {
+      x = x.trim(); if (!x) continue;
+      while (x.length > 220) { let k = x.lastIndexOf(', ', 200); if (k < 60) k = x.lastIndexOf(' ', 200); if (k < 40) k = 200; out.push(x.slice(0, k + 1).trim()); x = x.slice(k + 1).trim(); }
+      if (x) { if (out.length && out[out.length - 1].length < 25 && !/[.!?…]$/.test(out[out.length - 1])) out[out.length - 1] += ' ' + x; else out.push(x); }
+    }
+    return out;
+  }
+  // Ein Stück sprechen lassen → { data: Float32Array, rate }
+  async function synth(text, { rate = 1, pitch = 1, voice = current() } = {}) {
+    const f = fileOf(voice), mood = voice.split(':')[1];
+    const sess = await ready(voice), cfg = configs[f];
+    // Lautzeichen → IDs der Stimme (wie Piper: Anfang, nach jedem Laut eine Pause-ID, Ende)
+    const map = cfg.phoneme_id_map || {}, pad = (map._ || [0])[0], ids = [...(map['^'] || [1]), pad];
+    for (const ph of await phonemes(text)) { const m = map[ph]; if (m) { ids.push(...m, pad); } }
+    ids.push(...(map.$ || [2]));
+    if (ids.length < 5) return null;
+    const inf = cfg.inference || {}, ls = (inf.length_scale || 1) / Math.max(.4, rate) * pitch;
+    const feeds = {
+      input: new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]),
+      input_lengths: new ort.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]),
+      scales: new ort.Tensor('float32', Float32Array.from([inf.noise_scale ?? .667, ls, inf.noise_w ?? .8]), [3]),
+    };
+    if (cfg.num_speakers > 1) feeds.sid = new ort.Tensor('int64', BigInt64Array.from([BigInt((cfg.speaker_id_map || {})[mood || 'neutral'] ?? 0)]), [1]);
+    const { output } = await sess.run(feeds);
+    return { data: output.data, rate: cfg.audio.sample_rate, pitch };
+  }
+  // Abspielen über Web Audio (geht auch in Videos mit hinein)
+  function play(a, { out, onSource } = {}) {
+    return new Promise((res) => {
+      const ac = ClipSound.ctx(); if (!ac || !a) return res();
+      const buf = ac.createBuffer(1, a.data.length, a.rate); buf.copyToChannel(a.data, 0);
+      const src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = a.pitch || 1;
+      src.connect(out || ClipSound.voiceOut());
+      src.onended = () => res();
+      onSource && onSource(src);
+      src.start();
+    });
+  }
+  const seconds = (a) => a ? a.data.length / a.rate / (a.pitch || 1) : 0;
+  // Fertiges Audio als WAV (für gespeicherte Clips)
+  function wav(a) {
+    const n = a.data.length, dv = new DataView(new ArrayBuffer(44 + n * 2));
+    const w = (o, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(o + i, str.charCodeAt(i)); };
+    w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, a.rate, true); dv.setUint32(28, a.rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, a.data[i])) * 32767, true);
+    return new window.Blob([dv.buffer], { type: 'audio/wav' });
+  }
+  async function fromWav(blob, pitch = 1) {
+    const dv = new DataView(await blob.arrayBuffer()), rate = dv.getUint32(24, true), n = (dv.byteLength - 44) >> 1, data = new Float32Array(n);
+    for (let i = 0; i < n; i++) data[i] = dv.getInt16(44 + i * 2, true) / 32768;
+    return { data, rate, pitch };
+  }
+  async function remove(id) { try { const c = await caches.open(CACHE); await c.delete(base() + 'voice/' + fileOf(id) + '.onnx'); } catch (_) {} delete sessions[fileOf(id)]; delete loading[fileOf(id)]; }
+  return { VOICES, DEFAULT, current, info, ready, isLoaded, synth, split, play, seconds, wav, fromWav, remove, onProgress: (f) => { progress.add(f); return () => progress.delete(f); }, available: () => !!(window.WebAssembly && (window.AudioContext || window.webkitAudioContext) && serverBase()) };
+})();
+
 const Speaker = (() => {
   const synth = window.speechSynthesis;
-  const ok = !!(synth && window.SpeechSynthesisUtterance);
+  const deviceOk = !!(synth && window.SpeechSynthesisUtterance);
+  const ok = deviceOk || BlobVoice.available();
   let queue = 0, current = null, endCb = null, watch = 0, idleTicks = 0;
   const live = new Set(); // hält Äußerungen fest, sonst meldet iOS manchmal nie "fertig"
   // Wächter: spricht das Gerät nicht mehr, obwohl wir noch warten → als fertig behandeln
@@ -3390,9 +3544,45 @@ const Speaker = (() => {
       (/anna|helena|petra|katja|marlene|vicki|seraphina|amala/i.test(v.name) ? 2 : 0) + (v.lang === 'de-DE' ? 1 : 0);
     return list.slice().sort((a, b) => score(b) - score(a))[0];
   }
+  // Blobs eigene Stimme: Sätze werden nacheinander erzeugt (der nächste schon, während der aktuelle läuft) und abgespielt
+  let bGen = 0, bSynth = Promise.resolve(), bPlay = Promise.resolve(), bSrc = null, bFail = false;
+  const useBlob = () => BlobVoice.available() && !bFail;
+  const blobPitch = (p) => p ? Math.max(.82, Math.min(1.25, 1 + (p - 1) * .5)) : 1;
+  function sayBlob(text, { onStart, onEnd, rate, pitch } = {}) {
+    const gen = bGen, parts = BlobVoice.split(text);
+    if (!parts.length) { if (onEnd && !queue) onEnd(); return; }
+    audioMode('playback');
+    queue++;
+    if (onEnd) endCb = onEnd;
+    const opt = { rate: rate || 1, pitch: blobPitch(pitch) };
+    const audio = parts.map(pt => (bSynth = bSynth.then(() => gen === bGen ? BlobVoice.synth(pt, opt) : null).catch(e => ({ err: e }))));
+    bPlay = bPlay.then(async () => {
+      let started = false;
+      for (let i = 0; i < audio.length; i++) {
+        if (gen !== bGen) return;
+        const a = await audio[i];
+        if (gen !== bGen) return;
+        if (a && a.err) {   // Stimme lädt nicht (z. B. offline) → ausnahmsweise die Gerätestimme
+          console.warn('Blobs Stimme', a.err);
+          if (!bFail) { bFail = true; toast('Blobs Stimme konnte nicht geladen werden – ich nehme kurz die Gerätestimme', 'i-alert'); setTimeout(() => { bFail = false; }, 60000); }
+          if (deviceOk) { if (!started && onStart) onStart(text); await new Promise(res => { const u = new SpeechSynthesisUtterance(parts.slice(i).join(' ')); u.lang = 'de-DE'; u.onend = u.onerror = res; live.add(u); synth.speak(u); }); }
+          return;
+        }
+        if (!a) continue;
+        if (!started) { started = true; current = text; if (onStart) onStart(text); }
+        await BlobVoice.play(a, { onSource: (src) => { bSrc = src; } });
+        bSrc = null;
+      }
+    }).catch(e => console.warn('Sprechen', e)).then(() => {
+      if (gen !== bGen) return;
+      queue = Math.max(0, queue - 1); current = null;
+      if (!queue && endCb) { const cb = endCb; endCb = null; cb(); }
+    });
+  }
   // Ein Satz in die Warteschlange
   function say(text, { onStart, onEnd, rate, pitch } = {}) {
-    if (!ok || !text || !text.trim()) { if (onEnd && !queue) onEnd(); return; }
+    if (text && text.trim() && useBlob()) return sayBlob(text, { onStart, onEnd, rate, pitch });
+    if (!deviceOk || !text || !text.trim()) { if (onEnd && !queue) onEnd(); return; }
     const u = new SpeechSynthesisUtterance(text);
     const v = voice();
     if (v) u.voice = v;
@@ -3421,13 +3611,19 @@ const Speaker = (() => {
   function stop() {
     if (!ok) return;
     const cb = endCb; endCb = null; queue = 0; current = null; live.clear(); clearInterval(watch);
-    synth.cancel();
+    bGen++; bSynth = Promise.resolve(); bPlay = Promise.resolve();
+    if (bSrc) { try { bSrc.stop(); } catch (_) {} bSrc = null; }
+    if (deviceOk) synth.cancel();
     if (cb) cb();
   }
   // iOS: Sprachausgabe muss einmal durch eine Berührung "freigeschaltet" werden
-  function unlock() { if (ok) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } }
-  if (ok) synth.addEventListener?.('voiceschanged', () => { if (settingsModal.classList.contains('open')) renderVoices(); });
-  return { ok, say, stop, unlock, voices, voice, busy: () => queue > 0 || (ok && synth.speaking), setEnd: (cb) => { endCb = cb; }, pending: () => queue };
+  function unlock() {
+    try { const ac = ClipSound.ctx(); if (ac) { const b = ac.createBuffer(1, 1, 22050), s0 = ac.createBufferSource(); s0.buffer = b; s0.connect(ac.destination); s0.start(); } } catch (_) {}
+    if (deviceOk && !useBlob()) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }
+  }
+  // Wird Blobs Stimme gebraucht, gleich im Hintergrund laden
+  if (BlobVoice.available()) setTimeout(() => { BlobVoice.isLoaded().then(y => { if (y) BlobVoice.ready().catch(() => {}); }); }, 2500);
+  return { ok, say, stop, unlock, voices, voice, blob: useBlob, busy: () => queue > 0 || (deviceOk && synth.speaking), setEnd: (cb) => { endCb = cb; }, pending: () => queue };
 })();
 
 // Gerätestimmen verständlich benennen und nach Qualität ordnen
@@ -3444,29 +3640,48 @@ function voiceInfo(v) {
   return { label: n || v.name, group: fun ? 'fun' : best ? 'best' : 'std' };
 }
 function renderVoices() {
-  const sel = $('#setVoice');
-  const list = Speaker.voices();
-  const auto = Speaker.voice();
-  const groups = { best: [], std: [], fun: [] };
-  list.forEach(v => { const i = voiceInfo(v); groups[i.group].push({ v, label: i.label }); });
-  Object.values(groups).forEach(g => g.sort((a, b) => a.label.localeCompare(b.label, 'de')));
-  const opt = (x) => '<option value="' + esc(x.v.name) + '">' + esc(x.label) + '</option>';
-  const grp = (k, title) => groups[k].length ? '<optgroup label="' + title + '">' + groups[k].map(opt).join('') + '</optgroup>' : '';
-  sel.innerHTML = '<option value="">Automatisch' + (auto ? ' (' + esc(voiceInfo(auto).label) + ')' : '') + '</option>' +
-    grp('best', 'Beste Qualität') + grp('std', 'Normal') + grp('fun', 'Spaßstimmen');
-  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const more = $('#voiceMore');
-  if (more) more.textContent = !Speaker.ok ? 'Dein Browser hat keine Sprachausgabe.'
-    : (list.length ? list.length + ' deutsche Stimme' + (list.length === 1 ? '' : 'n') + ' auf diesem Gerät. ' : 'Keine deutsche Stimme gefunden. ') +
-      (ios ? 'Mehr und schönere Stimmen: iPhone-Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch, dort z. B. „Anna (Erweitert)“ laden und die App neu öffnen. Ob Safari neu geladene Stimmen nutzt, hängt von der iOS-Version ab.'
-        : /Android/i.test(navigator.userAgent) ? 'Mehr Stimmen: Android-Einstellungen → Bedienungshilfen → Text-in-Sprache-Ausgabe → Sprachdaten installieren.'
-        : 'Mehr Stimmen gibt es in den Sprach-Einstellungen deines Computers. In Edge sind die „Natural“-Stimmen besonders gut.');
-  sel.value = list.some(v => v.name === state.settings.voice) ? state.settings.voice : '';
-  sel.disabled = !Speaker.ok;
-  $('#voiceTest').disabled = !Speaker.ok;
+  const sel = $('#setVoice'), more = $('#voiceMore');
+  if (!BlobVoice.available()) {
+    sel.innerHTML = '<option>Gerätestimme</option>'; sel.disabled = true;
+    if (more) more.textContent = 'Blobs eigene Stimmen brauchen die Verbindung zum Server.';
+    return;
+  }
+  const cur = BlobVoice.current(), plain = BlobVoice.VOICES.filter(v => !v.id.includes(':')), moods = BlobVoice.VOICES.filter(v => v.id.includes(':'));
+  const opt = (v) => '<option value="blob:' + v.id + '">' + esc(v.name + ' – ' + v.desc) + '</option>';
+  sel.innerHTML = '<optgroup label="Blobs Stimmen">' + plain.map(opt).join('') + '</optgroup><optgroup label="Mit Gefühl">' + moods.map(opt).join('') + '</optgroup>';
+  sel.value = 'blob:' + cur; sel.disabled = false;
+  $('#voiceTest').disabled = false;
+  voiceStatus();
 }
+async function voiceStatus(st) {
+  const more = $('#voiceMore'); if (!more) return;
+  const v = BlobVoice.info(BlobVoice.current());
+  if (st && !st.done && !st.error) { more.innerHTML = '<span class="vl-bar"><i style="width:' + Math.round(st.frac * 100) + '%"></i></span> „' + esc(v.name) + '“ wird geladen … ' + Math.round(st.frac * 100) + ' %'; return; }
+  if (st && st.error) { more.textContent = 'Laden hat nicht geklappt: ' + st.error + ' Versuch es nochmal mit „Test“.'; return; }
+  const ok = await BlobVoice.isLoaded();
+  more.textContent = 'Blobs Stimmen laufen direkt auf deinem Gerät – kostenlos, unbegrenzt und überall gleich. ' +
+    (ok ? '„' + v.name + '“ ist geladen ✓' : 'Jede Stimme wird beim ersten Mal einmal geladen (' + v.mb + ' MB, am besten im WLAN) und bleibt dann gespeichert.');
+}
+BlobVoice.onProgress((st) => { if (settingsModal.classList.contains('open')) voiceStatus(st); });
 $('#setVoice').addEventListener('change', (e) => { state.settings.voice = e.target.value; save(); $('#voiceTest').click(); });   // gleich probehören
-$('#voiceTest').onclick = () => { Speaker.stop(); Speaker.say('Hallo' + (state.settings.name.trim() ? ' ' + state.settings.name.trim() : '') + '! Ich bin Blob. So klinge ich.'); };
+$('#voiceTest').onclick = async () => {
+  Speaker.stop(); Speaker.unlock();
+  const n = state.settings.name.trim(), v = BlobVoice.info(BlobVoice.current());
+  const btn = $('#voiceTest'); btn.disabled = true;
+  try { if (BlobVoice.available()) await BlobVoice.ready(); } catch (_) {}
+  btn.disabled = false; voiceStatus();
+  Speaker.say('Hallo' + (n ? ' ' + n : '') + '! Ich bin Blob. So klinge ich als ' + v.name + '.');
+};
+// Ladeanzeige, wenn Blobs Stimme zum ersten Mal geladen wird
+(() => {
+  let el = null;
+  BlobVoice.onProgress((st) => {
+    if (st.done || st.error) { if (el) { el.remove(); el = null; } return; }
+    if (settingsModal.classList.contains('open')) return;
+    if (!el) { el = document.createElement('div'); el.className = 'voice-load'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.innerHTML = '<span class="vl-bar"><i style="width:' + Math.round(st.frac * 100) + '%"></i></span>Blobs Stimme wird geladen (nur einmal) … ' + Math.round(st.frac * 100) + ' %';
+  });
+})();
 
 // Zwei Erkennungs-Stücke zusammenfügen. Safari liefert oft den ganzen Satz nochmal statt nur das neue Stück.
 function mergeSpeech(a, t) {
@@ -8367,7 +8582,9 @@ const ClipSound = (() => {
   }
   function stopMusic() { if (mus) { clearInterval(mus.timer); try { mus.lp.disconnect(); } catch (_) {} mus = null; } if (ac) { musicGain.gain.cancelScheduledValues(ac.currentTime); musicGain.gain.setTargetAtTime(0, ac.currentTime, .1); } }
   function duck(on) { if (ac && mus) musicGain.gain.setTargetAtTime(on ? .45 : 1, ac.currentTime, .25); }
-  return { ctx, play, music, stopMusic, duck, stream, styles: Object.keys(STYLES) };
+  let vo = null;
+  function voiceOut() { if (!ctx()) return null; if (!vo) { vo = ac.createGain(); vo.gain.value = 1.05; vo.connect(master); } return vo; }
+  return { ctx, play, music, stopMusic, duck, stream, voiceOut, styles: Object.keys(STYLES) };
 })();
 
 const Clip = (() => {
@@ -8501,10 +8718,10 @@ So antwortest du:
   /* ---------- Zeitplan ---------- */
   const easeOut = (p) => 1 - Math.pow(1 - p, 3), back = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
   const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-  function timeline(sc, rate) {
+  function timeline(sc, rate, secs) {
     let t = 0;
-    for (const s of sc.szenen) {
-      const speak = Math.max(1.6, words(s.sprich) / (WPS * rate) + .3);
+    for (const [k, s] of sc.szenen.entries()) {
+      const speak = Math.max(1.6, secs && secs[k] ? secs[k] + .3 : words(s.sprich) / (WPS * rate) + .3);
       const n = s.zeige.length, items = [];
       s.zeige.forEach((e, i) => {
         const at = n <= 1 ? .25 : .25 + (speak * .78) * (i / (n - 1 || 1));
@@ -8935,6 +9152,9 @@ So antwortest du:
       await loadImgs(c);
       { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const s0 = c.script.szenen[0]; frame(cv.getContext('2d'), c.script, Math.min(s0.dur - .3, 2.5), { subs: false, talking: false }); c.thumb = encode(cv, 480, 60000, .8).url; }
       c.script = clean(c.script); timeline(c.script, c.script.stimme.tempo);
+      if (blobOn() && state.settings.clipSound !== false) {
+        try { await voiceUp(c, step, sig); retime(c); } catch (e) { if (e.name === 'AbortError') throw e; console.warn('Clip-Stimme', e); }
+      }
       cur = c;
       clips = [c, ...clips.filter(x => x.id !== c.id)];
       await store();
@@ -8951,16 +9171,62 @@ So antwortest du:
 
   /* ---------- Abspielen ---------- */
   let P = null;   // { t, playing, last, raf, scene, speechDone, subs, sound, export }
-  function stopPlay() { if (REC) stopRec(false); if (P) { P.playing = false; cancelAnimationFrame(P.raf); } if (Speaker.ok) Speaker.stop(); ClipSound.stopMusic(); }
+  function stopSrc() { if (P && P.src) { try { P.src.stop(); } catch (_) {} P.src = null; } }
+  function stopPlay() { if (REC) stopRec(false); if (P) { P.playing = false; cancelAnimationFrame(P.raf); P.vgen = (P.vgen || 0) + 1; stopSrc(); } if (Speaker.ok) Speaker.stop(); ClipSound.stopMusic(); }
   function fmt(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   // Abspieltempo (Regler): Stimme und Bild zusammen langsamer oder schneller
   const speed = () => { const v = +state.settings.clipSpeed; return v >= .5 && v <= 1.5 ? v : 1; };
   const speedTxt = (v) => v.toFixed(2).replace(/0$/, '').replace('.', ',') + '×';
+  // Blobs eigene Stimme: der Text wird vorher eingesprochen → Bild und Stimme passen genau, und die Stimme kommt mit ins Video
+  const blobOn = () => !!(Speaker.blob && Speaker.blob());
+  const vKey = (sc) => BlobVoice.current() + '|' + (sc.stimme.tempo * speed()).toFixed(2) + '|' + (sc.stimme.hoehe || 1);
+  const vPitch = (h) => h ? Math.max(.82, Math.min(1.25, 1 + (h - 1) * .5)) : 1;
+  const vMem = new WeakMap();   // Clip → { Schlüssel → { list, secs } } (nur im Speicher)
+  function voiceFor(c) { if (!c || !blobOn()) return null; const m = vMem.get(c); return m && m[vKey(c.script)] || null; }
+  function joinAudio(parts, pitch) {
+    parts = parts.filter(Boolean); if (!parts.length) return null;
+    const rate = parts[0].rate, gap = Math.round(rate * .18), n = parts.reduce((a, p) => a + p.data.length, 0) + gap * (parts.length - 1);
+    const data = new Float32Array(n); let o = 0;
+    parts.forEach((p, i) => { data.set(p.data, o); o += p.data.length + (i < parts.length - 1 ? gap : 0); });
+    return { data, rate, pitch };
+  }
+  const pack = (a) => { if (!a) return null; const pcm = new Int16Array(a.data.length); for (let i = 0; i < pcm.length; i++) pcm[i] = Math.max(-1, Math.min(1, a.data[i])) * 32767; return { rate: a.rate, pcm }; };
+  const unpack = (w, pitch) => { if (!w) return null; const data = new Float32Array(w.pcm.length); for (let i = 0; i < data.length; i++) data[i] = w.pcm[i] / 32768; return { data, rate: w.rate, pitch }; };
+  async function voiceUp(c, onStep, sig) {
+    const sc = c.script, key = vKey(sc), pitch = vPitch(sc.stimme.hoehe);
+    const mem = vMem.get(c) || {}; vMem.set(c, mem);
+    if (mem[key]) return mem[key];
+    let list = null;
+    const vw = c.voiceWav;
+    if (vw && vw.key === key && Array.isArray(vw.wavs) && vw.wavs.length === sc.szenen.length) { try { list = vw.wavs.map(w => unpack(w, pitch)); } catch (_) { list = null; } }
+    if (!list) {
+      if (!(await BlobVoice.isLoaded())) onStep && onStep('Blobs Stimme wird geladen (nur einmal) …');
+      await BlobVoice.ready();
+      const rate = Math.max(.5, Math.min(2, sc.stimme.tempo * speed()));
+      list = [];
+      for (let i = 0; i < sc.szenen.length; i++) {
+        if (sig && sig.aborted) throw new DOMException('Abgebrochen', 'AbortError');
+        onStep && onStep('Blob spricht seinen Text ein … (' + (i + 1) + '/' + sc.szenen.length + ')');
+        const parts = [];
+        for (const pt of BlobVoice.split(toSpeech(sc.szenen[i].sprich || ''))) parts.push(await BlobVoice.synth(pt, { rate, pitch }));
+        list.push(joinAudio(parts, pitch));
+      }
+      c.voiceWav = { key, wavs: list.map(pack) };
+      if (clips.includes(c)) store();
+    }
+    return (mem[key] = { list, secs: list.map(a => a ? BlobVoice.seconds(a) * speed() : 0) });
+  }
+  // Zeitplan: mit eingesprochener Stimme genau nach deren Länge
+  function retime(c) { const v = voiceFor(c); timeline(c.script, c.script.stimme.tempo, v ? v.secs : null); }
+  function prepBox(t) {
+    const b = $('#clipPrep'); if (!b) return;
+    b.hidden = !t; if (t) b.querySelector('div').textContent = t;
+  }
   function setupPlayer() {
     const cv = $('#clipCanvas'); if (!cv || !cur) return;
     const g = cv.getContext('2d');
-    timeline(cur.script, cur.script.stimme.tempo);
-    P = { t: 0, playing: false, last: 0, raf: 0, scene: -1, speechDone: true, hold: 0, subs: state.settings.clipSubs !== false, sound: state.settings.clipSound !== false, g, cv };
+    retime(cur);
+    P = { t: 0, vgen: 0, src: null, playing: false, last: 0, raf: 0, scene: -1, speechDone: true, hold: 0, subs: state.settings.clipSubs !== false, sound: state.settings.clipSound !== false, g, cv };
     draw();
   }
   function draw() {
@@ -8977,7 +9243,14 @@ So antwortest du:
     const sc = cur.script, s = sc.szenen[i];
     P.scene = i; P.hold = 0;
     if (P.sound) ClipSound.play(s.sound || (i ? 'whoosh' : 'glitzer'));
-    if (P.sound && Speaker.ok && s.sprich) {
+    const v = P.sound && s.sprich ? voiceFor(cur) : null;
+    if (v) {
+      stopSrc();
+      if (!v.list[i]) { P.speechDone = true; return; }
+      P.speechDone = false; ClipSound.duck(true);
+      const my = i, gen = ++P.vgen, me = P;
+      BlobVoice.play(v.list[i], { out: ClipSound.voiceOut(), onSource: (src) => { me.src = src; } }).then(() => { if (P === me && me.vgen === gen) { me.src = null; if (me.scene === my) { me.speechDone = true; ClipSound.duck(false); } } });
+    } else if (P.sound && Speaker.ok && s.sprich) {
       P.speechDone = false; ClipSound.duck(true);
       const my = i;
       Speaker.say(toSpeech(s.sprich), { rate: Math.max(.5, Math.min(2, sc.stimme.tempo * speed())), pitch: sc.stimme.hoehe, onEnd: () => { if (P && P.scene === my) { P.speechDone = true; ClipSound.duck(false); } } });
@@ -9008,9 +9281,17 @@ So antwortest du:
     draw();
     P.raf = requestAnimationFrame(tick);
   }
-  function play() {
-    if (!P || !cur) return;
+  async function play() {
+    if (!P || !cur || P.prep) return;
     ClipSound.ctx(); if (Speaker.ok) Speaker.unlock();
+    if (P.sound && blobOn() && !voiceFor(cur)) {
+      const me = P, c = cur, frac = P.t / c.script.total;
+      me.prep = true; syncBtn(); prepBox('Blob spricht seinen Text ein …');
+      try { await voiceUp(c, prepBox); } catch (e) { console.warn('Clip-Stimme', e); }
+      me.prep = false; prepBox('');
+      if (P !== me || cur !== c) return;
+      retime(c); P.t = frac * c.script.total;
+    }
     if (P.t >= cur.script.total - .05) P.t = 0;
     // mitten in einer Szene: von deren Anfang (die Stimme kann nicht mittendrin einsetzen)
     const sc = cur.script, i = sc.szenen.findIndex(s => P.t < s.t0 + s.dur);
@@ -9019,7 +9300,7 @@ So antwortest du:
     if (P.sound && sc.musik !== 'keine') ClipSound.music(sc.musik);
     P.raf = requestAnimationFrame(tick); syncBtn();
   }
-  function pause() { if (!P) return; P.playing = false; cancelAnimationFrame(P.raf); if (Speaker.ok) Speaker.stop(); ClipSound.stopMusic(); P.speechDone = true; draw(); syncBtn(); }
+  function pause() { if (!P) return; P.playing = false; cancelAnimationFrame(P.raf); P.vgen++; stopSrc(); if (Speaker.ok) Speaker.stop(); ClipSound.stopMusic(); P.speechDone = true; draw(); syncBtn(); }
   function seek(frac) {
     if (!P || !cur) return;
     const sc = cur.script, t = frac * sc.total, i = Math.max(0, sc.szenen.findIndex(s => t < s.t0 + s.dur));
@@ -9031,7 +9312,16 @@ So antwortest du:
   async function exportVideo() {
     if (!cur || !window.MediaRecorder) { toast('Dein Browser kann leider keine Videos aufnehmen', 'i-alert'); return; }
     stopPlay();
-    const sc = cur.script, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cur;
+    let v = null;
+    if (blobOn()) {
+      if (P) P.prep = true; prepBox('Blob spricht seinen Text ein …');
+      try { await voiceUp(c, prepBox); v = voiceFor(c); } catch (e) { console.warn('Clip-Stimme', e); toast('Blobs Stimme ging gerade nicht – das Video wird ohne Stimme gespeichert', 'i-alert'); }
+      if (P) P.prep = false; prepBox('');
+      if (cur !== c) return;
+      retime(c); if (P) { P.t = 0; P.scene = -1; draw(); }
+    }
+    const sc = c.script, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d');
     const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
     const mime = types.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; } }) || '';
@@ -9039,7 +9329,7 @@ So antwortest du:
     if (as) as.getAudioTracks().forEach(tr => vs.addTrack(tr));
     const rec = new MediaRecorder(vs, mime ? { mimeType: mime, videoBitsPerSecond: 5000000 } : undefined), chunks = [];
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-    const box = $('#clipExport'); let stop = false;
+    const box = $('#clipExport'); let stop = false, src = null;
     if (box) { box.hidden = false; box.querySelector('button').onclick = () => { stop = true; }; }
     const done = new Promise(res => { rec.onstop = res; });
     ClipSound.ctx(); if (sc.musik !== 'keine') ClipSound.music(sc.musik);
@@ -9050,7 +9340,10 @@ So antwortest du:
         const t = (performance.now() - t0) / 1000 * speed();
         if (stop || t >= sc.total + .3) { res(); return; }
         const i = Math.max(0, sc.szenen.findIndex(s => t < s.t0 + s.dur)), s = sc.szenen[i];
-        if (i !== scene) { scene = i; ClipSound.play(s.sound || (i ? 'whoosh' : 'glitzer')); }
+        if (i !== scene) {
+          scene = i; ClipSound.play(s.sound || (i ? 'whoosh' : 'glitzer'));
+          if (v && v.list[i]) { if (src) { try { src.stop(); } catch (_) {} } ClipSound.duck(true); BlobVoice.play(v.list[i], { out: ClipSound.voiceOut(), onSource: (x) => { src = x; } }).then(() => ClipSound.duck(false)); }
+        }
         if (P) { const was = P.sound; P.sound = true; sounds(s, lastT - s.t0, t - s.t0); P.sound = was; }
         lastT = t;
         frame(g, sc, Math.min(t, sc.total - .01), { subs: true });
@@ -9059,6 +9352,7 @@ So antwortest du:
       };
       step();
     });
+    if (src) { try { src.stop(); } catch (_) {} }
     ClipSound.stopMusic(); rec.stop(); await done;
     if (box) box.hidden = true;
     if (stop) return;
@@ -9169,13 +9463,15 @@ So antwortest du:
         '<div class="clip-head"><h2 class="hw-h">' + esc(sc.titel) + '</h2><span class="clip-meta">' + fmt(sc.total) + ' · ' + sc.szenen.length + ' Szenen' + (cur.checked ? ' · ✓ nachgeprüft' : '') + '</span></div>' +
         (err ? '<p class="hw-p hw-warn">' + esc(err) + '</p>' : '') +
         '<div class="clip-stage" id="clipStage"><canvas id="clipCanvas" width="' + W + '" height="' + H + '"></canvas><button class="clip-big" id="clipBig" data-a="play" aria-label="Abspielen">▶</button><button class="clip-x" data-a="unfull" aria-label="Vollbild schließen">✕</button>' +
-        '<div class="clip-rec" id="clipRec" hidden></div><div class="clip-export" id="clipExport" hidden><div>Video wird aufgenommen … (läuft einmal in Echtzeit durch)</div><div class="clip-prog"><i id="clipExportBar"></i></div><button class="btn">Abbrechen</button></div></div>' +
+        '<div class="clip-rec" id="clipRec" hidden></div><div class="clip-export" id="clipPrep" hidden><div class="clip-spin"></div><div></div></div><div class="clip-export" id="clipExport" hidden><div>Video wird aufgenommen … (läuft einmal in Echtzeit durch)</div><div class="clip-prog"><i id="clipExportBar"></i></div><button class="btn">Abbrechen</button></div></div>' +
         '<div class="clip-ctrl"><button class="icon-btn" id="clipPlay" data-a="toggle" aria-label="Abspielen/Pause">▶</button><button class="icon-btn" data-a="restart" aria-label="Von vorn"><svg class="i"><use href="#i-refresh"/></svg></button>' +
         '<div class="clip-prog clip-seek" id="clipSeek"><i id="clipBar"></i>' + sc.szenen.map(s => '<b style="left:' + (s.t0 / sc.total * 100).toFixed(2) + '%"></b>').join('') + '</div><span class="clip-time" id="clipTime"></span>' +
         '<button class="clip-tg' + (state.settings.clipSubs !== false ? ' on' : '') + '" data-a="subs">UT</button><button class="clip-tg' + (state.settings.clipSound !== false ? ' on' : '') + '" data-a="sound">Ton</button><button class="icon-btn" data-a="full" aria-label="Vollbild"><svg class="i"><use href="#i-expand"/></svg></button></div>' +
         '<label class="clip-speed"><span>Tempo</span><span class="clip-sl">langsam</span><input type="range" id="clipSpeed" min="0.6" max="1.4" step="0.05" value="' + speed() + '" aria-label="Abspieltempo"><span class="clip-sl">schnell</span><b id="clipSpeedVal">' + speedTxt(speed()) + '</b><button type="button" class="clip-link" data-a="voice">Stimme ändern</button></label>' +
+        (blobOn() ? '<div class="hw-bar"><button class="btn solid" data-a="save"><svg class="i"><use href="#i-download"/></svg> Als Video speichern</button><button class="btn" data-a="again">Neu machen</button><span class="hw-sp"></span><button class="btn" data-a="new">Neuer Clip</button></div>' +
+        '<p class="hw-p clip-note">Im Video sind Blobs Stimme, Bilder, Untertitel, Töne und Musik. Es läuft dafür einmal in Echtzeit durch.</p>' :
         '<div class="hw-bar"><button class="btn solid" data-a="rec"><span class="clip-dot"></span> Mit Stimme aufnehmen</button><button class="btn" data-a="save"><svg class="i"><use href="#i-download"/></svg> Ohne Stimme speichern</button><button class="btn" data-a="again">Neu machen</button><span class="hw-sp"></span><button class="btn" data-a="new">Neuer Clip</button></div>' +
-        '<p class="hw-p clip-note">' + (canCapture() ? '<b>Mit Stimme aufnehmen:</b> Die App nimmt den Clip mit Blobs Stimme selbst auf. Beim Teilen „Gesamter Bildschirm“ wählen und „Systemaudio teilen“ anhaken – aufgenommen wird nur das Video, nicht dein Bildschirm.' : '<b>Mit Stimme aufnehmen:</b> Blob hilft dir, die Bildschirmaufnahme deines Geräts zu starten, und spielt den Clip dann im Vollbild ab – so ist seine Stimme mit drauf.') + ' „Ohne Stimme speichern“ geht sofort: Bilder, Untertitel, Töne und Musik.</p>' +
+        '<p class="hw-p clip-note">' + (canCapture() ? '<b>Mit Stimme aufnehmen:</b> Die App nimmt den Clip mit Blobs Stimme selbst auf. Beim Teilen „Gesamter Bildschirm“ wählen und „Systemaudio teilen“ anhaken – aufgenommen wird nur das Video, nicht dein Bildschirm.' : '<b>Mit Stimme aufnehmen:</b> Blob hilft dir, die Bildschirmaufnahme deines Geräts zu starten, und spielt den Clip dann im Vollbild ab – so ist seine Stimme mit drauf.') + ' „Ohne Stimme speichern“ geht sofort: Bilder, Untertitel, Töne und Musik.</p>') +
         '<div class="hw-ask"><textarea class="hw-text" id="clipEdit" rows="2" placeholder="Etwas ändern? z. B. „kürzer“, „mehr Beispiele“, „lustiger“"></textarea><button class="btn solid" data-a="edit">Ändern</button></div>' +
         '</div>';
       setupPlayer(); syncBtn();
@@ -9183,7 +9479,7 @@ So antwortest du:
       seekEl.addEventListener('click', (e) => { const r = seekEl.getBoundingClientRect(); seek(cl((e.clientX - r.left) / r.width)); });
       $('#clipCanvas').addEventListener('click', () => { pokeUI(); if (P && P.playing) pause(); else play(); });
       const sp = $('#clipSpeed');
-      sp.addEventListener('input', () => { state.settings.clipSpeed = +sp.value; $('#clipSpeedVal').textContent = speedTxt(+sp.value); });
+      sp.addEventListener('input', () => { if (P && P.playing && voiceFor(cur)) pause(); state.settings.clipSpeed = +sp.value; $('#clipSpeedVal').textContent = speedTxt(+sp.value); });
       sp.addEventListener('change', () => save());
       $('#clipStage').addEventListener('pointermove', pokeUI);
       return;
