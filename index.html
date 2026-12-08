@@ -985,6 +985,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .pd-line.on{color:var(--text);background:var(--surface-2)}
 .pd-loop{margin-left:4px;font-size:13px;padding:6px 11px;white-space:nowrap}
 .pd-loop.on{color:var(--accent,#3ccfb0);border-color:var(--accent,#3ccfb0)}
+.pd-opt.pd-reps .hw-plab{width:auto}
+.pd-repinfo{font-size:13px;color:var(--text-3);white-space:nowrap}
 .pd-savest{font-size:13px;color:var(--text-2)}
 @media (max-width:640px){
   .pd-opt{flex-direction:column;align-items:flex-start;gap:6px}
@@ -11637,6 +11639,8 @@ const Podcast = (() => {
   const LENS = [['auto', 'Automatisch'], ['5', '5 Min.'], ['10', '10 Min.'], ['20', '20 Min.'], ['30', '30 Min.'], ['45', '45 Min.'], ['60', '60 Min.']];
   const GUESTS = [['auto', 'Automatisch'], ['0', 'Nur Blob'], ['1', '1 Gast'], ['2', '2 Gäste'], ['3', '3 Gäste']];
   const SPEEDS = [.75, 1, 1.25, 1.5, 1.75, 2];
+  const REPS = [1, 2, 3, 5, 10, 20];        // Durchgänge beim Speichern
+  const VID_MAX = 5 * 3600;                 // längere Videos werden zu groß fürs Handy
   const COLORS = ['#3ccfb0', '#f59e0b', '#a78bfa', '#f472b6', '#60a5fa'];
   const IDEAS = ['Photosynthese – mit einer Pflanze als Gast', 'Der Zweite Weltkrieg, 30 Minuten, ruhig erklärt', 'Bruchrechnung mit zwei Gästen, lustig', 'Das Sonnensystem mit einem Außerirdischen', 'Englische Zeiten (Tenses) für Klasse 7', 'Wie funktioniert ein Vulkan? 10 Minuten'];
   let isOpen = false, loaded = false, list = [], view = 'start', cur = null, job = null, err = '', pending = '';
@@ -11925,7 +11929,7 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
     const dur = jb.blocks.reduce((a, b) => a + b.dur, 0);
     const meta = { id: jb.id, titel: jb.plan.titel, beschreibung: jb.plan.beschreibung || '', req: jb.req, created: Date.now(), dur,
       speakers: jb.speakers.map(s => ({ name: s.name, rolle: s.rolle, emoji: s.emoji, voice: s.voice, pitch: s.pitch })),
-      lines: jb.tl.map(i => ({ s: jb.lines[i].s, t: jb.lines[i].t, at: jb.lines[i].at })), parts: jb.parts.map(p => ({ titel: p.titel, at: p.at || 0 })), chunks: jb.chunks, mp3: !!mp3 };
+      lines: jb.tl.map(i => ({ s: jb.lines[i].s, t: jb.lines[i].t, at: jb.lines[i].at })), parts: jb.parts.map(p => ({ titel: p.titel, at: p.at || 0 })), chunks: jb.chunks, mp3: !!mp3, size: mp3 ? mp3.size : 0 };
     jb.meta = meta; jb.mp3 = mp3; jb.done = true; jb.status = '';
     if (mp3) {
       try { await dbPut('mp3:' + jb.id, mp3); list = [meta].concat(list.filter(x => x.id !== jb.id)); await prune(); await storeList(); }
@@ -12181,10 +12185,19 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
   }
   async function mp3Of(c) { if (c.jb && c.jb.mp3) return c.jb.mp3; if (c.meta) return await dbGet('mp3:' + c.meta.id); return null; }
+  const reps = () => { const v = +state.settings.podReps; return REPS.includes(v) ? v : 1; };
+  const repName = (t, n) => safeName(t) + (n > 1 ? '-' + n + 'x' : '');
+  // MP3-Frames lassen sich einfach hintereinanderhängen – die Datei läuft dann n-mal durch
   async function saveMp3() {
     const m = cur && cur.meta; if (!m) return;
     const b = await mp3Of(cur); if (!b) { toast('Die Audiodatei fehlt', 'i-alert'); return; }
-    await shareFile(new File([b], safeName(m.titel) + '.mp3', { type: 'audio/mpeg' }));
+    const n = reps();
+    await shareFile(new File(Array(n).fill(b), repName(m.titel, n) + '.mp3', { type: 'audio/mpeg' }));
+  }
+  function repInfo() {
+    const m = cur && cur.meta; if (!m) return '';
+    const n = reps(), mb = (m.size || (m.chunks && m.chunks.length ? m.chunks[m.chunks.length - 1].b : 0)) * n / 1048576;
+    return n > 1 ? '= ' + fmt(m.dur * n) + (mb ? ' · ca. ' + (mb < 10 ? mb.toFixed(1).replace('.', ',') : Math.round(mb)) + ' MB' : '') : '';
   }
   let vidOk = null;
   async function canVideo() {
@@ -12198,7 +12211,7 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
     } catch (_) {}
     return vidOk;
   }
-  function cover(m) {
+  function cover(m, n = 1) {
     const cv = document.createElement('canvas'); cv.width = 720; cv.height = 720; const g = cv.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 720, 720); gr.addColorStop(0, '#0c0c0e'); gr.addColorStop(1, '#14322d'); g.fillStyle = gr; g.fillRect(0, 0, 720, 720);
     g.fillStyle = '#3ccfb0'; g.font = '700 30px system-ui,-apple-system,sans-serif'; g.fillText('BLOB ERKLÄRT’S · PODCAST', 56, 92);
@@ -12209,12 +12222,14 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
     g.font = '64px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
     m.speakers.forEach((s, i) => g.fillText(i === 0 ? '🫧' : s.emoji || '🎙️', 56 + i * 96, 560));
     g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '500 26px system-ui,-apple-system,sans-serif';
-    g.fillText(m.speakers.map(s => s.name).join(' · ') + ' · ' + fmt(m.dur), 56, 640);
+    g.fillText(m.speakers.map(s => s.name).join(' · ') + ' · ' + fmt(m.dur) + (n > 1 ? ' · ' + n + '× hintereinander' : ''), 56, 640);
     return cv;
   }
   async function saveVideo() {
     const m = cur && cur.meta; if (!m) return;
     if (!(await canVideo())) { toast('Dein Browser kann leider keine Videos erstellen – speichere die MP3', 'i-alert'); return; }
+    const n = reps();
+    if (m.dur * n > VID_MAX) { toast('So lang wird das Video zu groß – nimm weniger Durchgänge oder speichere die MP3', 'i-alert'); return; }
     const mp3 = await mp3Of(cur); if (!mp3) return;
     const st = $('#podSaveSt'); const say = (t) => { if (st) st.textContent = t; };
     let muxed = null;
@@ -12230,8 +12245,8 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
       ve.configure({ codec: 'avc1.42001f', width: 720, height: 720, bitrate: 250000, framerate: 1 });
       const ae = new AudioEncoder({ output: (c, md) => mux.addAudioChunk(c, md), error: e => aErr = e });
       ae.configure({ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 1, bitrate: 64000 });
-      const cv = cover(m), dur = m.dur;
-      for (let s = 0, k = 0; s <= dur; s += 5, k++) { const fr = new VideoFrame(cv, { timestamp: Math.round(s * 1e6), duration: 5e6 }); ve.encode(fr, { keyFrame: k % 6 === 0 }); fr.close(); }
+      const cv = cover(m, n), dur = m.dur, kEvery = n > 1 ? 24 : 6;
+      for (let s = 0, k = 0; s <= dur * n; s += 5, k++) { const fr = new VideoFrame(cv, { timestamp: Math.round(s * 1e6), duration: 5e6 }); ve.encode(fr, { keyFrame: k % kEvery === 0 }); fr.close(); if (k % 200 === 199) await new Promise(r => setTimeout(r, 0)); }
       await ve.flush();
       // MP3 stückweise dekodieren (spart Speicher) und als AAC kodieren
       const ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, SR);
@@ -12240,7 +12255,7 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
       // Stücke von ~3 Minuten bilden
       const groups = []; let g0 = 0, gt = 0;
       ch.forEach((c, i) => { if (c.t - gt >= 180 || i === ch.length - 1) { groups.push([g0, c.b]); g0 = c.b; gt = c.t; } });
-      for (let gi = 0; gi < groups.length; gi++) {
+      for (let r = 0; r < n; r++) for (let gi = 0; gi < groups.length; gi++) {
         const [a, b] = groups[gi];
         const buf = await ac.decodeAudioData(await mp3.slice(a, b).arrayBuffer());
         const d = buf.getChannelData(0);
@@ -12249,13 +12264,13 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
           const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: part.length, numberOfChannels: 1, timestamp: Math.round(ts / SR * 1e6), data: part });
           ae.encode(ad); ad.close(); ts += part.length;
         }
-        say('Video wird erstellt … ' + Math.round((gi + 1) / groups.length * 100) + ' %');
+        say('Video wird erstellt … ' + Math.round((r * groups.length + gi + 1) / (n * groups.length) * 100) + ' %');
         await new Promise(r => setTimeout(r, 0));
       }
       await ae.flush();
       if (vErr || aErr) throw (vErr || aErr);
       mux.finalize();
-      muxed = new File([target.buffer], safeName(m.titel) + '.mp4', { type: 'video/mp4' });
+      muxed = new File([target.buffer], repName(m.titel, n) + '.mp4', { type: 'video/mp4' });
       say('');
     } catch (e) { console.warn('Video', e); say(''); toast('Das Video hat nicht geklappt – speichere die MP3', 'i-alert'); return; }
     await shareFile(muxed);
@@ -12333,7 +12348,8 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
       '<div class="pd-seek" id="podSeek"><i class="pd-buf" id="podBuf"></i><i class="pd-bar" id="podBar"></i></div><span class="clip-time" id="podTime">0:00</span></div>' +
       '<div class="pd-opt"><span class="hw-plab">Tempo</span>' + seg('speed', SPEEDS.map(v => [String(v), String(v).replace('.', ',') + '×']), String(speed())) + '<button class="clip-tg pd-loop' + (loopOn() ? ' on' : '') + '" data-a="loop" aria-pressed="' + loopOn() + '" title="Immer wieder von vorn abspielen – z. B. zum Einschlafen und Wiederholen">∞ Endlos</button></div>' +
       '<div class="pd-lines" id="podLines">' + linesOf(cur).map((l, i) => lineHtml(l, i, sps)).join('') + '</div>' +
-      (m ? '<div class="hw-bar"><button class="btn solid" data-a="mp3"><svg class="i"><use href="#i-download"/></svg> Als MP3 speichern</button><button class="btn" data-a="video" id="podVid" hidden><svg class="i"><use href="#i-video"/></svg> Als Video (für Fotos)</button><span class="pd-savest" id="podSaveSt"></span><span class="hw-sp"></span><button class="btn" data-a="again">Neu machen</button></div>' +
+      (m ? '<div class="pd-opt pd-reps"><span class="hw-plab">Durchgänge</span>' + seg('reps', REPS.map(v => [String(v), v + '×']), String(reps())) + '<span class="pd-repinfo" id="podRepInfo">' + repInfo() + '</span></div>' +
+        '<div class="hw-bar"><button class="btn solid" data-a="mp3"><svg class="i"><use href="#i-download"/></svg> Als MP3 speichern</button><button class="btn" data-a="video" id="podVid" hidden><svg class="i"><use href="#i-video"/></svg> Als Video (für Fotos)</button><span class="pd-savest" id="podSaveSt"></span><span class="hw-sp"></span><button class="btn" data-a="again">Neu machen</button></div>' +
         '<p class="hw-p clip-note">MP3: in „Dateien“ sichern oder an andere Apps schicken. ' + (isIOS() ? 'Fürs Fotos-Album nimm „Als Video“ und dann „Video sichern“.' : '') + '</p>'
         : '<div class="hw-bar"><span class="hw-sp"></span><button class="btn" data-a="cancel">Abbrechen</button></div><p class="hw-p clip-note">Du kannst schon anhören, während Blob den Rest fertig macht. Speichern geht, sobald alles fertig ist.</p>') +
       '</div>';
@@ -12351,6 +12367,7 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
     else if (a === 'idea') { $('#podReq').value = el.textContent; $('#podReq').focus(); }
     else if (a === 'len' || a === 'guests') { want[a] = el.dataset.v; saveWant(); el.parentElement.querySelectorAll('.hw-seg').forEach(b => { b.classList.toggle('on', b === el); b.setAttribute('aria-checked', b === el); }); }
     else if (a === 'speed') { state.settings.podSpeed = +el.dataset.v; try { window.save(); } catch (_) {} if (P) { P.au.playbackRate = speed(); P.au.defaultPlaybackRate = speed(); } el.parentElement.querySelectorAll('.hw-seg').forEach(b => b.classList.toggle('on', b === el)); }
+    else if (a === 'reps') { state.settings.podReps = +el.dataset.v; try { window.save(); } catch (_) {} el.parentElement.querySelectorAll('.hw-seg').forEach(b => { b.classList.toggle('on', b === el); b.setAttribute('aria-checked', b === el); }); const ri = $('#podRepInfo'); if (ri) ri.textContent = repInfo(); }
     else if (a === 'loop') { state.settings.podLoop = !loopOn(); try { window.save(); } catch (_) {} syncLoop(); el.classList.toggle('on', loopOn()); el.setAttribute('aria-pressed', loopOn()); }
     else if (a === 'toggle') { if (P && P.playing) pause(); else play(); }
     else if (a === 'back15') seek(now() - 15);

@@ -258,6 +258,7 @@ Unter **Podcast** in der Seitenleiste macht Blob eine Podcast-Folge „Blob erkl
 - **∞ Endlos:** Mit diesem Knopf neben dem Tempo fängt der Podcast am Ende sofort wieder von vorn an, so oft du willst. Das ist zum Beispiel zum Einschlafen oder zum Wiederholen gedacht. Ist der Podcast fertig, läuft die Schleife ohne Lücke weiter, auch bei gesperrtem Bildschirm. Die App merkt sich die Einstellung.
 - **Steuerung am Sperrbildschirm:** Am Handy kannst du den Podcast auch am Sperrbildschirm steuern.
 - **Speichern:** „Als MP3 speichern“ öffnet das Teilen-Menü, z. B. für „In Dateien sichern“ oder WhatsApp. „Als Video“ macht ein Video mit Titelbild, das du in Fotos sichern kannst. Den Knopf gibt es nur, wenn der Browser Videos erstellen kann.
+- **Durchgänge:** Vor dem Speichern wählst du, wie oft die Folge hintereinander in der Datei sein soll: 1×, 2×, 3×, 5×, 10× oder 20×. Daneben stehen die Gesamtlänge und die ungefähre Größe. So läuft die Schleife auch in anderen Apps. Ein Video darf höchstens 5 Stunden lang werden, sonst wird es fürs Handy zu groß. Bei der MP3 gibt es keine Grenze.
 - **Deine Folgen:** Die letzten 25 Folgen bleiben auf dem Gerät gespeichert.
 
 ## Anstehendes
