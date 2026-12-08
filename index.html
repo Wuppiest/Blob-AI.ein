@@ -1137,6 +1137,11 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hw-answer:empty{display:none}
 .hw-answer.busy{color:var(--text-2)}
 .hw-answer.err{color:var(--danger);border-color:rgba(242,102,92,.35)}
+.hw-paper{display:flex;align-items:center;gap:10px;margin-top:8px;max-width:100%}
+.hw-paper .hw-mode{margin-top:0}
+.hw-plab{font-size:13px;font-weight:600;color:var(--text-2);flex:none}
+@media (max-width:640px){.hw-paper{flex-direction:column;align-items:flex-start;gap:6px}.hw-paper .hw-mode{flex-wrap:wrap;width:auto;overflow:visible}}
+.hw-plain{white-space:pre-wrap;font-size:15.5px;line-height:1.6;padding:16px 18px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border-2);user-select:text;-webkit-user-select:text}
 .hw-result img{display:block;width:100%;margin-bottom:10px;height:auto;border-radius:12px;background:#fff;border:1px solid var(--border-2)}
 
 /* ============ Tafel-Bildschirm: schwarze, unendliche Tafel – Blob schreibt und zeichnet live ============ */
@@ -8150,7 +8155,25 @@ Regeln:
 - Sagt der Nutzer, etwas sei falsch, prüf es nach. Ist es doch richtig, sag das freundlich und lass es stehen (dann brauchst du keinen Block).
 - Will der Nutzer danach etwas ändern, schreib im neuen Block NUR die Änderungen: Ein Eintrag an derselben Stelle (gleiches x und y wie vorher) ersetzt den alten, „weg x y“ löscht den Eintrag an dieser Stelle. Alles andere bleibt automatisch stehen.
 - Mehrere Bilder: Sie sind nummeriert (Bild 1, Bild 2 …), jedes kommt einmal so und einmal mit Raster. Im Block wechselst du mit einer Zeile „bild: 2“ zu Bild 2; die Zahlen danach gelten für dieses Bild (am Anfang gilt Bild 1). Bilder, auf denen nichts einzutragen ist – z. B. eine Buchseite oder ein Text zum Nachlesen –, lässt du im Block weg, nutzt sie aber als Quelle für die Antworten. Vergiss kein Blatt: Jedes Blatt, das ausgefüllt werden soll, bekommt seinen eigenen Abschnitt mit „bild: N“.`;
-  const ask = { pics: [], msgs: [], cmds: '', answer: '', results: [], busy: false, ctrl: null, err: '', sheet: false, sheetRun: false, sheetText: '' };
+  const ask = { pics: [], msgs: [], cmds: '', answer: '', results: [], busy: false, ctrl: null, err: '', sheet: false, sheetRun: false, sheetText: '', plain: '' };
+  // Papier fürs extra Blatt: auto (Blob entscheidet), liniert, kariert, blanko, schrift (nur die Handschrift, durchsichtig), text (nur Text zum Kopieren)
+  const PAPERS = [['auto', 'Automatisch'], ['liniert', 'Liniert'], ['kariert', 'Kariert'], ['blanko', 'Blanko'], ['schrift', 'Nur Schrift'], ['text', 'Nur Text']];
+  const paperPick = () => { const v = state.settings && state.settings.hwPaper; return PAPERS.some(p => p[0] === v) ? v : 'auto'; };
+  // Lösung als normaler Text (ohne Blatt)
+  function plainOf(text) {
+    const out = [];
+    for (let l of String(text).replace(/\r/g, '').split('\n')) {
+      l = l.replace(/\s+$/, '');
+      if (/^\s*papier\s*:/i.test(l)) continue;
+      l = l.replace(/^(\s*)rot\s*:\s*/i, '$1');
+      if (/^##+\s+/.test(l)) { if (out.length && out[out.length - 1] !== '') out.push(''); out.push(l.replace(/^##+\s+/, '')); continue; }
+      if (/^#\s+/.test(l)) { out.push(l.replace(/^#\s+/, '')); out.push(''); continue; }
+      if (!l.trim() && out.length && out[out.length - 1] === '') continue;
+      out.push(l);
+    }
+    while (out.length && !out[0]) out.shift();
+    return out.join('\n').trim();
+  }
   // „Auf extra Blatt lösen“: Blob schreibt die Lösungen nicht aufs Bild, sondern auf ein eigenes Blatt (gut bei Texten)
   const SHEET_PROMPT = `Du bist Blob, ein freundlicher Lernhelfer für Schüler. Der Nutzer schickt dir ein Bild (meist ein Arbeitsblatt) und sagt, was du tun sollst. Er will die Lösungen auf einem EXTRA BLATT – nicht auf dem Arbeitsblatt. Die App schreibt deinen Text in SEINER eigenen Handschrift auf ein liniertes oder kariertes Blatt, wie in ein Heft.
 
@@ -8190,7 +8213,7 @@ Regeln:
   const SHEET_BLOCK = /\[\[\s*(?:extra-blatt|extrablatt|blatt|heft|lösungsblatt|loesungsblatt|lösung|loesung)\s*:\s*([\s\S]*?)(?:\]\]|$)/gi;
   const wantsSheet = (t) => /\b(extra|eigene[mns]?|separate[mns]?|gesondert\w*|neue[mns]?|leere[mns]?|zweite[mns]?)\s+(blatt|papier|seite)|\bins\s+heft\b|\bin\s+mein\s+heft\b|nicht\s+(aufs|auf\s+das)\s+(blatt|bild|arbeitsblatt)/i.test(t);
   // Lösungsblatt zeichnen: liniert oder kariert, in der eigenen Handschrift, bei Bedarf mehrere Seiten
-  async function renderSheet(text) {
+  async function renderSheet(text, force = 'auto') {
     const PW = 1240, PH = 1754, LH = 60, TOP = 170, BOT = PH - 110, LEFT = 165, RIGHT = PW - 90;
     const lines = String(text).replace(/\r/g, '').split('\n');
     let paper = 'liniert';
@@ -8216,6 +8239,7 @@ Regeln:
     }
     while (rows.length && rows[rows.length - 1].blank) rows.pop();
     if (!rows.length) throw new Error('Blob hat nichts für das Blatt geschrieben');
+    if (force && force !== 'auto') paper = force;
     // in Zeilen umbrechen
     const out = [];   // { t, x, col, z, under }
     const wrapW = (str, z, maxW) => {
@@ -8267,8 +8291,9 @@ Regeln:
       if (pages.length > 1) svg += svgLabel((pi + 1) + '/' + pages.length, RIGHT - labelWidth((pi + 1) + '/' + pages.length, sz * .7), PH - 50, sz * .7, '#64748b');
       const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
       const g = cv.getContext('2d');
-      g.fillStyle = '#fdfdf8'; g.fillRect(0, 0, PW, PH);
-      if (paper === 'kariert') {
+      if (paper !== 'schrift') { g.fillStyle = paper === 'blanko' ? '#ffffff' : '#fdfdf8'; g.fillRect(0, 0, PW, PH); }
+      if (paper === 'blanko' || paper === 'schrift') { /* kein Muster */ }
+      else if (paper === 'kariert') {
         g.strokeStyle = 'rgba(120,150,190,.35)'; g.lineWidth = 1.2;
         for (let x = LEFT - 4 * (LH / 2); x < PW - 40; x += LH / 2) { g.beginPath(); g.moveTo(x, 70); g.lineTo(x, PH - 70); g.stroke(); }
         for (let y = TOP - 3 * (LH / 2); y < PH - 60; y += LH / 2) { g.beginPath(); g.moveTo(40, y); g.lineTo(PW - 40, y); g.stroke(); }
@@ -8278,11 +8303,13 @@ Regeln:
         g.strokeStyle = 'rgba(220,80,80,.55)'; g.lineWidth = 2;
         g.beginPath(); g.moveTo(LEFT - 22, 40); g.lineTo(LEFT - 22, PH - 40); g.stroke();
       }
-      g.fillStyle = '#e9e9e2';   // Lochung
-      for (const y of [PH * .3, PH * .7]) { g.beginPath(); g.arc(52, y, 15, 0, Math.PI * 2); g.fill(); }
+      if (paper === 'liniert' || paper === 'kariert') {
+        g.fillStyle = '#e9e9e2';   // Lochung
+        for (const y of [PH * .3, PH * .7]) { g.beginPath(); g.arc(52, y, 15, 0, Math.PI * 2); g.fill(); }
+      }
       const ink = await dataUrlToImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + PW + '" height="' + PH + '" viewBox="0 0 ' + PW + ' ' + PH + '">' + svg + '</svg>'));
       g.drawImage(ink, 0, 0, PW, PH);
-      urls.push(cv.toDataURL('image/jpeg', .9));
+      urls.push(paper === 'schrift' ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', .9));
     }
     return urls;
   }
@@ -8365,7 +8392,8 @@ So antwortest du:
     const d = doneCount();
     const note = !d ? '<p class="hw-p hw-warn">Du hast deine Schrift noch nicht angelernt – bis dahin schreibt Blob in seiner eigenen Handschrift.</p>'
       : d < CHARS.length ? '<p class="hw-p">Zeichen, die du noch nicht angelernt hast, schreibt Blob in seiner eigenen Handschrift.</p>' : '';
-    const many = ask.sheetRun ? ask.results.length > 1 : ask.pics.length > 1, has = ask.results.some(Boolean), lab = ask.sheetRun ? 'Seite ' : 'Bild ';
+    const many = ask.sheetRun ? ask.results.length > 1 : ask.pics.length > 1, has = ask.results.some(Boolean) || !!(ask.sheetRun && ask.plain), lab = ask.sheetRun ? 'Seite ' : 'Bild ';
+    const pp = paperPick();
     body.innerHTML = '<div class="hw-card">' +
       '<h2 class="hw-h">Blob fragen</h2>' +
       '<p class="hw-p">Lade ein Bild hoch, z. B. ein Arbeitsblatt. Blob löst es und schreibt die Antworten in <b>deiner</b> Handschrift hinein. Bis zu ' + MAX_PICS + ' Bilder auf einmal – z. B. mehrere Seiten oder dazu die Buchseite, auf die sich das Blatt bezieht.</p>' + note +
@@ -8375,10 +8403,13 @@ So antwortest du:
           (ask.pics.length < MAX_PICS ? '<button class="hw-add" data-a="pick"' + (ask.busy ? ' disabled' : '') + ' aria-label="Bild hinzufügen"><span>+</span>Bild</button>' : '') + '</div>'
         : '<div class="hw-drop" id="hwDrop"><div>Fotos oder Dateien von deinem Arbeitsblatt</div><button class="btn solid" data-a="pick"><svg class="i"><use href="#i-image"/></svg> Bilder auswählen</button></div>') +
       '<div class="hw-mode" role="radiogroup" aria-label="Wohin schreibt Blob?"><button role="radio" class="hw-seg' + (!ask.sheet ? ' on' : '') + '" aria-checked="' + !ask.sheet + '" data-a="mode" data-v="bild"' + (ask.busy ? ' disabled' : '') + '>Aufs Blatt schreiben</button><button role="radio" class="hw-seg' + (ask.sheet ? ' on' : '') + '" aria-checked="' + ask.sheet + '" data-a="mode" data-v="blatt"' + (ask.busy ? ' disabled' : '') + '>Auf extra Blatt lösen</button></div>' +
+      (ask.sheet ? '<div class="hw-paper"><span class="hw-plab">Papier</span><div class="hw-mode" role="radiogroup" aria-label="Was für ein Blatt?">' + PAPERS.map(([k, n]) => '<button role="radio" class="hw-seg' + (pp === k ? ' on' : '') + '" aria-checked="' + (pp === k) + '" data-a="paper" data-v="' + k + '"' + (ask.busy ? ' disabled' : '') + '>' + n + '</button>').join('') + '</div></div>' : '') +
       '<div class="hw-ask"><textarea class="hw-text" id="hwAskText" rows="2" placeholder="' + (ask.msgs.length ? 'Noch etwas ändern? z. B. „Aufgabe 3 ist falsch“' : ask.sheet ? 'Was soll Blob tun? z. B. „Beantworte die Fragen zum Text“' : 'Was soll Blob tun? z. B. „Füll das Arbeitsblatt aus“') + '"></textarea>' +
       '<button class="btn solid" data-a="' + (ask.busy ? 'stop' : 'ask') + '"' + (ask.pics.length ? '' : ' disabled') + '>' + (ask.busy ? 'Stopp' : ask.msgs.length ? 'Ändern' : 'Los') + '</button></div>' +
       '<div class="hw-answer' + (ask.busy ? ' busy' : '') + (ask.err ? ' err' : '') + '" id="hwAnswer">' + esc(ask.err || ask.answer || (ask.busy ? 'Blob liest dein Blatt …' : '')) + '</div>' +
-      '<div class="hw-result" id="hwResult">' + (has ? ask.results.map((r, i) => r ? (many ? '<div class="hw-rlabel">' + lab + (i + 1) + '</div>' : '') + '<img alt="' + (ask.sheetRun ? 'Lösungsblatt, Seite ' : 'Ausgefülltes Blatt ') + (i + 1) + '" src="' + r + '">' : '').join('') +
+      '<div class="hw-result" id="hwResult">' + (has && ask.sheetRun && ask.plain ? '<div class="hw-plain" id="hwPlain">' + esc(ask.plain) + '</div>' +
+        '<div class="hw-bar" style="margin-top:10px"><button class="btn" data-a="plainCopy"><svg class="i"><use href="#i-copy"/></svg> Kopieren</button><button class="btn" data-a="plainSave"><svg class="i"><use href="#i-download"/></svg> Als Datei</button><span class="hw-sp"></span><button class="btn" data-a="askNew">Neu anfangen</button></div>'
+        : has ? ask.results.map((r, i) => r ? (many ? '<div class="hw-rlabel">' + lab + (i + 1) + '</div>' : '') + '<img alt="' + (ask.sheetRun ? 'Lösungsblatt, Seite ' : 'Ausgefülltes Blatt ') + (i + 1) + '" src="' + r + '">' : '').join('') +
         '<div class="hw-bar" style="margin-top:10px"><button class="btn" data-a="askPng"><svg class="i"><use href="#i-download"/></svg> Speichern</button><button class="btn" data-a="askMix">Neu schreiben</button><span class="hw-sp"></span><button class="btn" data-a="askNew">Neu anfangen</button></div>' : '') + '</div>' +
       '</div>';
     const drop = $('#hwDrop');
@@ -8400,7 +8431,7 @@ So antwortest du:
   // Neue oder weniger Bilder: Blob fängt mit diesen Bildern von vorn an
   function resetTalk() {
     if (ask.ctrl) { try { ask.ctrl.abort(); } catch (_) {} }
-    Object.assign(ask, { msgs: [], cmds: '', answer: '', results: [], busy: false, ctrl: null, err: '', sheetRun: false, sheetText: '' });
+    Object.assign(ask, { msgs: [], cmds: '', answer: '', results: [], busy: false, ctrl: null, err: '', sheetRun: false, sheetText: '', plain: '' });
   }
   async function addFiles(files) {
     const room = MAX_PICS - ask.pics.length;
@@ -8717,7 +8748,11 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     return out.slice(0, 90);
   }
   async function drawAll() {
-    if (ask.sheetRun) { ask.results = await renderSheet(ask.sheetText); return; }
+    if (ask.sheetRun) {
+      const pp = paperPick();
+      if (pp === 'text') { ask.plain = plainOf(ask.sheetText); ask.results = []; if (!ask.plain) throw new Error('Blob hat nichts für das Blatt geschrieben'); return; }
+      ask.plain = ''; ask.results = await renderSheet(ask.sheetText, pp); return;
+    }
     const res = [];
     for (let i = 0; i < ask.pics.length; i++) { const c = cmdsFor(i + 1); ask.pics[i].view = null; res.push(c ? await drawPic(ask.pics[i], c) : null); }
     if (!res.some(Boolean)) throw new Error('Blob hat nichts zum Eintragen gefunden');
@@ -8970,7 +9005,7 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
     }
     ask.answer = answerText(out);
     ask.msgs.push({ role: 'assistant', content: out || '…' });
-    if (!blocks.length && !first && ask.answer && ask.results.some(Boolean)) return;   // nur eine Antwort, Blatt bleibt
+    if (!blocks.length && !first && ask.answer && (ask.results.some(Boolean) || ask.plain)) return;   // nur eine Antwort, Blatt bleibt
     if (!blocks.length) throw new Error(ask.answer ? 'Blob hat die Lösungen nicht fürs Blatt aufgeschrieben. Versuch es nochmal.' : 'Keine Antwort bekommen. Versuch es nochmal.');
     ask.sheetText = blocks[blocks.length - 1];
     await drawAll();
@@ -9134,8 +9169,16 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
     else if (a === 'ask') askBlob();
     else if (a === 'stop') { if (ask.ctrl) ask.ctrl.abort(); }
     else if (a === 'rm') removePic(+t.dataset.i);
-    else if (a === 'askPng') { const base = ask.sheetRun ? 'loesung' : 'arbeitsblatt', n = ask.results.filter(Boolean).length; const r = ask.results.map((u, i) => u && { u, name: base + (n > 1 ? '-' + (i + 1) : '') + '.jpg' }).filter(Boolean); if (r.length) saveDataUrls(r); }
+    else if (a === 'askPng') { const base = ask.sheetRun ? 'loesung' : 'arbeitsblatt', n = ask.results.filter(Boolean).length; const r = ask.results.map((u, i) => u && { u, name: base + (n > 1 ? '-' + (i + 1) : '') + (/^data:image\/png/.test(u) ? '.png' : '.jpg') }).filter(Boolean); if (r.length) saveDataUrls(r); }
     else if (a === 'mode') { if (ask.busy) return; const v = t.dataset.v === 'blatt'; if (v === ask.sheet) return; ask.sheet = v; try { state.settings.hwSheet = v; window.save(); } catch (_) {} if (ask.msgs.length) resetTalk(); render(); }
+    else if (a === 'paper') {
+      if (ask.busy) return; const v = t.dataset.v; if (v === paperPick()) return;
+      try { state.settings.hwPaper = v; window.save(); } catch (_) {}
+      if (ask.sheetRun && ask.sheetText) { try { await drawAll(); } catch (err) { toast(err.message, 'i-alert'); } }
+      render();
+    }
+    else if (a === 'plainCopy') { copyText(ask.plain); toast('Text kopiert', 'i-check'); }
+    else if (a === 'plainSave') { const f = new File([ask.plain + '\n'], 'loesung.txt', { type: 'text/plain' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') downloadFile(f); } } else downloadFile(f); }
     else if (a === 'askMix') { try { await drawAll(); render(); } catch (err) { toast(err.message, 'i-alert'); } }
     else if (a === 'askNew') { resetTalk(); ask.pics = []; render(); pickFile(); }
     else if (a === 'wipe') { if (confirm('Deine ganze Handschrift löschen?')) { profile = fresh(); await save(); view = 'intro'; render(); } }

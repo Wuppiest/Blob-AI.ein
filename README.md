@@ -155,7 +155,12 @@ Die Tafel ist ein eigener Bildschirm: Tippe im Eingabefeld auf **Tafel** oder li
   - „Speichern“ teilt oder lädt alle fertigen Blätter, „Neu schreiben“ schreibt dieselben Antworten nochmal, „Neu anfangen“ fängt mit neuen Bildern von vorn an.
   - **Auf extra Blatt lösen:** Über dem Eingabefeld wählst du „Aufs Blatt schreiben“ oder „Auf extra Blatt lösen“. Die App merkt sich die Wahl.
     - Beim extra Blatt schreibt Blob die Lösungen nicht ins Bild, sondern wie ins Heft auf ein eigenes Blatt in deiner Handschrift.
-    - Das Blatt hat Überschrift, „Aufgabe 1“, a), b) … und ganze Sätze. Für Mathe ist es kariert, sonst liniert.
+    - Das Blatt hat Überschrift, „Aufgabe 1“, a), b) … und ganze Sätze.
+    - **Papier:** Unter „Auf extra Blatt lösen“ wählst du die Art des Blatts. Die Wahl kannst du auch nach dem Lösen ändern, das Blatt wird dann sofort neu geschrieben.
+      - **Automatisch:** Blob entscheidet, kariert für Mathe und liniert für den Rest.
+      - **Liniert, Kariert, Blanko:** Blanko ist ein weißes Blatt ohne Linien.
+      - **Nur Schrift:** nur deine Handschrift auf durchsichtigem Hintergrund (PNG), z. B. zum Einfügen in GoodNotes oder ein anderes Dokument.
+      - **Nur Text:** die Lösung als normaler Text zum Kopieren oder als Textdatei.
     - Lange Texte bricht die App passend um und verteilt sie auf mehrere Seiten. Das ist gut für Aufsätze, Fragen zum Text oder Zusammenfassungen.
     - Es klappt auch mit dem Satz „Löse es auf einem extra Blatt“. Sagst du das nach dem Ausfüllen, löst Blob dieselben Bilder nochmal aufs extra Blatt.
     - Nachfragen wie „Aufgabe 2 als ganzer Satz“ ändern das Blatt.
