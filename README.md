@@ -244,6 +244,21 @@ Links auf **Lernstoff** tippen oder im Chat z. B. „Mach mir Karteikarten zu Un
   - **Steuerung:** Am Computer zielst du mit der Maus und schießt per Klick, oder du nimmst W A S D / die Pfeiltasten und die Leertaste. Am Handy tippst du einfach auf einen Gegner, dann schießt Blob darauf.
 - **Kostenlos und unbegrenzt:** Alles kommt von den normalen Textmodellen.
 
+## Podcast
+Unter **Podcast** in der Seitenleiste macht Blob eine Podcast-Folge „Blob erklärt’s“ zu jedem Thema, allein oder mit Gästen. Gäste können Menschen (Expertin, Lehrer, Mitschülerin) oder Wesen sein (Tiere, Pflanzen, Fabelwesen, Gegenstände, historische Figuren).
+- **Wünsche:** Beschreib einfach, was du willst, zum Beispiel Thema, Länge („30 Minuten“, „eine halbe Stunde“), Erklärart, Niveau oder die Zahl der Gäste. Blob hält sich daran.
+  - Unter dem Eingabefeld kannst du Länge (5–60 Minuten) und Gäste (Nur Blob bis 3 Gäste) auch direkt wählen. Was im Text steht, hat Vorrang.
+  - „Podcast für meinen anstehenden Bio-Test“ nimmt den Stoff aus **Anstehendes**. Dort gibt es unter jedem Eintrag auch einen Knopf „Podcast“.
+  - Im Chat startet „Mach mir einen Podcast über …“ direkt einen Podcast.
+- **Schnell trotz Länge:** Blob schreibt die Abschnitte gleichzeitig, und mehrere Rechner auf deinem Gerät erzeugen die Stimmen parallel. Nach wenigen Sekunden kannst du schon anhören, der Rest entsteht im Hintergrund.
+- **Stimmen:** Jede Person hat eine eigene Stimme. Blob spricht im Podcast etwas lebendiger als sonst. Tiefe oder hohe Wesen (Drache, Maus …) klingen tiefer oder höher.
+  - Die Stimmen laufen direkt auf dem Gerät, kostenlos und unbegrenzt, ohne iPhone-Einstellungen.
+  - Beim ersten Mal lädt die App die Stimmen der Gäste (je ca. 20–80 MB). Danach sind sie gespeichert.
+- **Abspielen:** Du hast Play/Pause, 15 Sekunden zurück, 30 Sekunden vor und eine Zeitleiste zum Springen. Das Tempo stellst du von 0,75× bis 2× ein, die Stimmen bleiben dabei natürlich. Mitlesen geht auch: Der Text läuft mit, und ein Tipp auf eine Zeile springt dorthin.
+- **Steuerung am Sperrbildschirm:** Am Handy kannst du den Podcast auch am Sperrbildschirm steuern.
+- **Speichern:** „Als MP3 speichern“ öffnet das Teilen-Menü, z. B. für „In Dateien sichern“ oder WhatsApp. „Als Video“ macht ein Video mit Titelbild, das du in Fotos sichern kannst. Den Knopf gibt es nur, wenn der Browser Videos erstellen kann.
+- **Deine Folgen:** Die letzten 25 Folgen bleiben auf dem Gerät gespeichert.
+
 ## Anstehendes
 In der Seitenleiste unter **Anstehendes** trägst du Tests, Klassenarbeiten, Vorträge, Referate, Hausaufgaben und Abgaben ein.
 - **Eintrag:** Ein Eintrag hat Art, Fach, Datum, Thema, Notizen und Fotos (z. B. die Themenliste vom Lehrer, Buchseiten, den Hefteintrag oder Arbeitsblätter).

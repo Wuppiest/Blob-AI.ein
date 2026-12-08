@@ -773,7 +773,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hw{position:absolute;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;opacity:0;transition:opacity .25s;
   --bw:clamp(86px,calc((100vw - 80px) / 5.3),160px)}
 .hw[hidden]{display:none}
-.app.hw-on .hw:not(.clip):not(.learn):not(.anst){opacity:1}
+.app.hw-on .hw:not(.clip):not(.learn):not(.anst):not(.pod){opacity:1}
+.app.pod-on .pod{opacity:1}
 .app.learn-on .learn{opacity:1}
 .app.anst-on .anst{opacity:1}
 .app.clip-on .clip{opacity:1}
@@ -936,6 +937,59 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .ls-item .clip-del{top:50%;margin-top:-13px}
 .ls-card{max-width:900px}
 .ls-head{display:flex;align-items:center;gap:8px}
+/* Podcast */
+.pd-opts{display:flex;flex-direction:column;gap:8px}
+.pd-opt{display:flex;align-items:center;gap:10px;max-width:100%}
+.pd-opt .hw-mode{margin-top:0}
+.pd-opt .hw-plab{width:52px}
+.pd-running{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--border-2);background:var(--surface-2);color:var(--text)}
+.pd-running span:last-child{font-size:13px;color:var(--text-3)}
+.pd-running b{color:var(--text);font-size:15px}
+.pd-list{display:flex;flex-direction:column;gap:10px}
+.pd-item{position:relative;display:flex;align-items:center;gap:14px;padding:12px 44px 12px 14px;border-radius:14px;border:1px solid var(--border-2);background:var(--surface);cursor:pointer}
+.pd-item:hover{background:var(--surface-2)}
+.pd-ems{display:flex;flex:none}
+.pd-ems i{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px;background:color-mix(in srgb,var(--c) 22%,var(--surface-2));border:2px solid var(--surface);margin-left:-10px}
+.pd-ems i:first-child{margin-left:0}
+.pd-it{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pd-it b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-it span{font-size:12.5px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-del{top:50%;transform:translateY(-50%)}
+.pd-card{max-width:820px}
+.pd-studio{display:flex;justify-content:center;flex-wrap:wrap;gap:18px 26px;padding:26px 16px 20px;border-radius:18px;background:radial-gradient(circle at 50% 0%,rgba(60,207,176,.14),transparent 70%),var(--surface-2);border:1px solid var(--border-2)}
+.pd-sp{display:flex;flex-direction:column;align-items:center;gap:6px;width:104px;text-align:center}
+.pd-av{width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 20%,var(--surface));box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent);transition:transform .2s,box-shadow .2s}
+.pd-sp b{font-size:14px}
+.pd-sp small{font-size:11.5px;color:var(--text-3);line-height:1.25}
+.pd-em{font-size:40px;line-height:1}
+.pd-blob{width:62px;height:62px}
+.pd-studio.on .pd-sp.talk .pd-av{transform:scale(1.1);box-shadow:0 0 0 4px var(--c),0 0 26px color-mix(in srgb,var(--c) 60%,transparent);animation:pdTalk .5s ease-in-out infinite alternate}
+.pd-studio.on .pd-sp.talk .pd-mouth{d:path("M52 55Q59 63 66 55")}
+@keyframes pdTalk{to{transform:scale(1.04)}}
+.pd-live{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:8px}
+.pd-live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent,#3ccfb0);animation:pdBlink 1s ease-in-out infinite alternate}
+@keyframes pdBlink{to{opacity:.25}}
+.pd-ctrl{display:flex;align-items:center;gap:10px}
+.pd-play{flex:none;width:58px;height:58px;border-radius:50%;background:var(--text);color:var(--bg);display:flex;align-items:center;justify-content:center}
+.pd-play:disabled{opacity:.4}
+.pd-skip{font-size:13px;font-weight:700;width:44px}
+.pd-seek{position:relative;flex:1;height:10px;border-radius:5px;background:var(--surface-2);cursor:pointer;overflow:hidden}
+.pd-seek i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:5px}
+.pd-buf{background:var(--border-2)}
+.pd-bar{background:var(--accent,#3ccfb0)}
+.pd-lines{max-height:min(46vh,440px);overflow:auto;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:14px;border:1px solid var(--border);background:var(--surface);scroll-behavior:smooth}
+.pd-lines:empty{display:none}
+.pd-line{font-size:15px;line-height:1.55;color:var(--text-3);padding:7px 10px;border-radius:10px;cursor:pointer;transition:background .2s,color .2s}
+.pd-line b{color:var(--c);margin-right:8px;font-weight:700}
+.pd-line:hover{background:var(--surface-2)}
+.pd-line.on{color:var(--text);background:var(--surface-2)}
+.pd-savest{font-size:13px;color:var(--text-2)}
+@media (max-width:640px){
+  .pd-opt{flex-direction:column;align-items:flex-start;gap:6px}
+  .pd-opt .hw-mode{flex-wrap:wrap;width:auto;overflow:visible}
+  .pd-sp{width:84px}.pd-av{width:64px;height:64px}.pd-em{font-size:32px}.pd-blob{width:50px;height:50px}
+  .pd-ctrl{flex-wrap:wrap}.pd-seek{order:5;flex-basis:100%}.pd-ctrl .clip-time{margin-left:auto}
+}
 /* Anstehendes */
 .an-head{display:flex;align-items:flex-start;gap:16px;justify-content:space-between}
 .an-head .btn{flex:none}
@@ -1301,6 +1355,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
     <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
     <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></symbol>
     <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></symbol>
+    <symbol id="i-podcast" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="7" rx="1.6"/></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
     <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="m15 19 1-3.5 4.5-4.5a1.4 1.4 0 0 1 2 2L18 17.5z"/></symbol>
   </defs>
@@ -1330,6 +1385,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <button class="tool" data-tool="images"><svg class="i"><use href="#i-image"/></svg>Bilder</button>
       <button class="tool" data-tool="clips"><svg class="i"><use href="#i-video"/></svg>Clips</button>
       <button class="tool" data-tool="learn"><svg class="i"><use href="#i-book"/></svg>Lernstoff</button>
+      <button class="tool" data-tool="podcast"><svg class="i"><use href="#i-podcast"/></svg>Podcast</button>
       <button class="tool" data-tool="anstehend"><svg class="i"><use href="#i-calendar"/></svg>Anstehendes<span class="sb-count" hidden></span></button>
       <button class="tool" data-tool="board"><svg class="i"><use href="#i-board"/></svg>Tafel</button>
       <button class="tool" data-tool="voice"><svg class="i"><use href="#i-wave"/></svg>Sprachchat</button>
@@ -1466,6 +1522,14 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <div class="hw-body" id="clipBody"></div>
     </div>
 
+    <div class="hw pod" id="pod" hidden>
+      <div class="hw-top">
+        <span class="hw-title"><svg class="i"><use href="#i-podcast"/></svg><span class="hw-tt">Podcast</span></span>
+        <span class="hw-prog" id="podProg"></span>
+        <button class="icon-btn" id="podClose" aria-label="Podcast schließen"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="hw-body" id="podBody"></div>
+    </div>
     <div class="hw anst" id="anst" hidden>
       <div class="hw-top">
         <span class="hw-title"><svg class="i"><use href="#i-calendar"/></svg><span class="hw-tt">Anstehendes</span></span>
@@ -1727,7 +1791,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '1.0',
+  version: '1.1',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -2324,9 +2388,11 @@ $('#history').addEventListener('keydown', (e) => {
 $('#searchInput').addEventListener('input', (e) => { state.query = e.target.value; renderHistory(); });
 
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
-  if (b.dataset.tool === 'anstehend') { Anst.open(); return; }
+  if (b.dataset.tool === 'anstehend') { if (Podcast.isOpen) Podcast.close(); Anst.open(); return; }
   if (Anst.isOpen && !b.querySelector('.badge')) Anst.close();
-  if (b.dataset.tool === 'handwriting') { if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); HW.open(); return; }
+  if (b.dataset.tool === 'podcast') { Podcast.open(); return; }
+  if (Podcast.isOpen && !b.querySelector('.badge')) Podcast.close();
+  if (b.dataset.tool === 'handwriting') { if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); if (Podcast.isOpen) Podcast.close(); HW.open(); return; }
   if (b.dataset.tool === 'clips') { if (Learn.isOpen) Learn.close(); Clip.open(); return; }
   if (b.dataset.tool === 'learn') { Learn.open(); return; }
   if (Learn.isOpen && !b.querySelector('.badge')) Learn.close();
@@ -2856,7 +2922,7 @@ function newChat() {
 }
 
 function openChat(id) {
-  try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); if (Anst.isOpen) Anst.close(); } catch (_) {}
+  try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); if (Anst.isOpen) Anst.close(); if (Podcast.isOpen) Podcast.close(); } catch (_) {}
   if (state.activeId === id) { if (isMobile()) app.classList.remove('sb-open'); return; }
   if (state.generating) stopGeneration();
   state.activeId = id;
@@ -2874,6 +2940,7 @@ function send(text) {
   if (fromInput && attachments.some(a => !a.full)) { toast('Bild wird noch vorbereitet …', 'i-image'); return; }
   // Modus automatisch wechseln: „erklär das an der Tafel“ → Tafel, „mach ein Bild von …“ → Bilder, Frage im Bilder-Modus → Chat
   if (fromInput && text && !images.length && !state.voice && !(wantsAnnotate(text) && activeChat() && annotSource(activeChat()))) {
+    if (wantsPodcast(text)) { input.value = ''; autosize(); updateSendBtn(); Podcast.open(text); return; }
     if (wantsClip(text)) { input.value = ''; autosize(); updateSendBtn(); Clip.open(text); return; }
     if (wantsLearn(text)) { input.value = ''; autosize(); updateSendBtn(); Learn.open(text); return; }
     if (wantsBoard(text)) { input.value = ''; autosize(); updateSendBtn(); Tafel.open(text); return; }
@@ -3785,8 +3852,22 @@ const BlobVoice = (() => {
     for (let i = 0; i < n; i++) data[i] = dv.getInt16(44 + i * 2, true) / 32768;
     return { data, rate, pitch };
   }
+  // Für die Podcast-Hintergrundrechner: Bausteine, Einstellungen und Modelldatei einer Stimme, Text → Laut-IDs
+  async function libUrls() { await libs(); return { ort: files['ort.js'], wasm: files['ort-wasm-simd.wasm'] }; }
+  async function cfgOf(id) { const f = fileOf(id); if (!configs[f]) configs[f] = JSON.parse(await (await get('voice/' + f + '.onnx.json')).text()); return configs[f]; }
+  async function modelBytes(id, onProg) { const v = info(id), f = fileOf(id); const b = await (await get('voice/' + f + '.onnx', (g, t) => { onProg && onProg(t ? g / t : 0); emit({ id: f, name: v.name, frac: t ? g / t : 0 }); })).arrayBuffer(); emit({ id: f, name: v.name, frac: 1, done: true }); return b; }
+  async function prepIds(text, { voice = current(), rate = 1, pitch = 1, lively = 0 } = {}) {
+    const f = fileOf(voice), mood = voice.split(':')[1], cfg = await cfgOf(voice);
+    const map = cfg.phoneme_id_map || {}, pad = (map._ || [0])[0], ids = [...(map['^'] || [1]), pad];
+    for (const ph of await phonemes(text)) { const m = map[ph]; if (m) ids.push(...m, pad); }
+    ids.push(...(map.$ || [2]));
+    if (ids.length < 5) return null;
+    const inf = cfg.inference || {}, ls = (inf.length_scale || 1) / Math.max(.4, rate) * pitch;
+    const sid = cfg.num_speakers > 1 ? ((cfg.speaker_id_map || {})[mood || 'neutral'] ?? 0) : null;
+    return { f, ids, sid, scales: [(inf.noise_scale ?? .667) + lively * .12, ls, (inf.noise_w ?? .8) + lively * .1], rate: cfg.audio.sample_rate, pitch };
+  }
   async function remove(id) { try { const c = await caches.open(CACHE); await c.delete(base() + 'voice/' + fileOf(id) + '.onnx'); } catch (_) {} delete sessions[fileOf(id)]; delete loading[fileOf(id)]; }
-  return { VOICES, DEFAULT, current, info, ready, isLoaded, synth, split, play, seconds, wav, fromWav, remove, onProgress: (f) => { progress.add(f); return () => progress.delete(f); }, available: () => !!(window.WebAssembly && (window.AudioContext || window.webkitAudioContext) && serverBase()) };
+  return { libUrls, cfgOf, modelBytes, prepIds, VOICES, DEFAULT, current, info, ready, isLoaded, synth, split, play, seconds, wav, fromWav, remove, onProgress: (f) => { progress.add(f); return () => progress.delete(f); }, available: () => !!(window.WebAssembly && (window.AudioContext || window.webkitAudioContext) && serverBase()) };
 })();
 
 const Speaker = (() => {
@@ -10268,7 +10349,7 @@ So antwortest du:
 
   async function open(text = '') {
     if (state.voice) Voice.close();
-    try { if (HW.isOpen) HW.close(); if (typeof Clip !== "undefined" && Clip.isOpen) Clip.close(); if (typeof Learn !== "undefined" && Learn.isOpen) Learn.close(); if (Anst.isOpen) Anst.close(); } catch (_) {}
+    try { if (HW.isOpen) HW.close(); if (typeof Clip !== "undefined" && Clip.isOpen) Clip.close(); if (typeof Learn !== "undefined" && Learn.isOpen) Learn.close(); if (Anst.isOpen) Anst.close(); if (Podcast.isOpen) Podcast.close(); } catch (_) {}
     await load();
     isOpen = true; root.hidden = false;
     app.classList.add('clip-on');
@@ -11521,7 +11602,7 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
 
   async function open(text = '') {
     if (state.voice) Voice.close();
-    try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); if (Anst.isOpen) Anst.close(); } catch (_) {}
+    try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); if (Anst.isOpen) Anst.close(); if (Podcast.isOpen) Podcast.close(); } catch (_) {}
     await load();
     isOpen = true; root.hidden = false;
     app.classList.add('learn-on');
@@ -11546,6 +11627,751 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
   }
   return { open, close, prefill, get isOpen() { return isOpen; }, _topics: () => topics, _cur: () => cur, _set: (t) => { cur = t; view = 'topic'; render(); }, _tab: (k) => { tab = k; render(); }, _gs: () => GS, _parse: parseMake };
 })();
+/* ============ Podcast: Blob und Gäste reden über ein Thema – lange Folgen, schnell gemacht ============ */
+const Podcast = (() => {
+  const root = $('#pod'), body = $('#podBody'), prog = $('#podProg');
+  const RATE = 22050, WPM = 150, SEG_MIN = 5, MAX_PAR = 6;
+  const LAME_URL = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js', MUX_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js';
+  const LENS = [['auto', 'Automatisch'], ['5', '5 Min.'], ['10', '10 Min.'], ['20', '20 Min.'], ['30', '30 Min.'], ['45', '45 Min.'], ['60', '60 Min.']];
+  const GUESTS = [['auto', 'Automatisch'], ['0', 'Nur Blob'], ['1', '1 Gast'], ['2', '2 Gäste'], ['3', '3 Gäste']];
+  const SPEEDS = [.75, 1, 1.25, 1.5, 1.75, 2];
+  const COLORS = ['#3ccfb0', '#f59e0b', '#a78bfa', '#f472b6', '#60a5fa'];
+  const IDEAS = ['Photosynthese – mit einer Pflanze als Gast', 'Der Zweite Weltkrieg, 30 Minuten, ruhig erklärt', 'Bruchrechnung mit zwei Gästen, lustig', 'Das Sonnensystem mit einem Außerirdischen', 'Englische Zeiten (Tenses) für Klasse 7', 'Wie funktioniert ein Vulkan? 10 Minuten'];
+  let isOpen = false, loaded = false, list = [], view = 'start', cur = null, job = null, err = '', pending = '';
+  let want = (() => { try { const w = JSON.parse(localStorage.getItem('blobai:podwahl')); if (w && w.len && w.guests) return w; } catch (_) {} return { len: 'auto', guests: 'auto' }; })();
+  const saveWant = () => { try { localStorage.setItem('blobai:podwahl', JSON.stringify(want)); } catch (_) {} };
+
+  /* ---------- Speicher (IndexedDB) ---------- */
+  let dbP = null;
+  const idb = () => dbP || (dbP = new Promise((res, rej) => { const r = indexedDB.open('blob-podcasts', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  async function dbGet(k) { const d = await idb(); return new Promise((res) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); }
+  async function dbPut(k, v) { const d = await idb(); return new Promise((res, rej) => { const tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); }); }
+  async function dbDel(k) { const d = await idb(); return new Promise((res) => { const tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); }); }
+  async function load() { if (loaded) return; loaded = true; try { list = (await dbGet('list')) || []; } catch (_) { list = []; } }
+  async function storeList() { try { await dbPut('list', list); } catch (e) { console.warn('Podcasts speichern', e); } }
+
+  /* ---------- Wünsche aus dem Text lesen ---------- */
+  const NUM = { ein: 1, eine: 1, einen: 1, einem: 1, zwei: 2, drei: 3, vier: 4 };
+  function wishes(text) {
+    const t = String(text || '').toLowerCase();
+    let len = null, guests = null;
+    let m = t.match(/(\d+(?:[.,]\d+)?)\s*(?:-|bis)?\s*(?:\d+\s*)?(min|minuten|minütig)/); if (m) len = parseFloat(m[1].replace(',', '.'));
+    m = t.match(/(\d+(?:[.,]\d+)?|eine|einer)\s*(std|stunde|stunden)/); if (m) len = (/\d/.test(m[1]) ? parseFloat(m[1].replace(',', '.')) : 1) * 60;
+    if (/halbe\s*stunde/.test(t)) len = 30; if (/dreiviertel\s*stunde/.test(t)) len = 45; if (/viertel\s*stunde/.test(t) && !/dreiviertel/.test(t)) len = 15;
+    if (len == null && /\b(ganz\s+)?kurz(e|en|er|es)?\b/.test(t)) len = 5;
+    if (len == null && /\b(sehr\s+)?lang(e|en|er|es)?\b(?!\s*sam)/.test(t)) len = /sehr/.test(t) ? 45 : 30;
+    m = t.match(/(\d|ein|eine|einen|einem|zwei|drei|vier)\s+(gäste?n?|gast|gesprächspartner\w*|expert\w*|wesen|personen|sprecher\w*)/);
+    if (m) { guests = /\d/.test(m[1]) ? +m[1] : NUM[m[1]]; if (/personen|sprecher/.test(m[2])) guests = Math.max(0, guests - 1); }
+    if (/\b(allein|alleine|nur (du|blob)|ohne gäste|ohne gast|solo)\b/.test(t)) guests = 0;
+    return { len: len != null ? Math.max(1, Math.min(90, len)) : null, guests: guests != null ? Math.max(0, Math.min(4, guests)) : null };
+  }
+
+  /* ---------- Planen und Schreiben ---------- */
+  const PLAN_PROMPT = `Du bist Blob, ein fröhlicher, neugieriger Lernhelfer, und planst eine Folge deines Lern-Podcasts „Blob erklärt’s“ für Schüler. Die App liest später alles mit verschiedenen Stimmen vor.
+Antworte NUR mit einem JSON-Objekt in einem \`\`\`json-Block:
+{"titel":"kurzer Titel der Folge","beschreibung":"ein Satz, worum es geht","sprecher":[{"name":"Blob","rolle":"Gastgeber","emoji":"🫧","geschlecht":"d","stimme":"normal","art":"neugierig, begeistert, witzig"},{"name":"…","rolle":"…","emoji":"passendes Emoji","geschlecht":"w oder m","stimme":"normal, tief, sehr tief, hoch oder sehr hoch","art":"Charakter in wenigen Worten"}],"abschnitte":[{"titel":"…","inhalt":"Stichpunkte: welche Fakten, Beispiele, Fragen und Erklärungen genau drankommen"}]}
+Regeln:
+- Blob ist immer der erste Sprecher und moderiert.
+- Gäste passen zum Thema: Menschen (z. B. Expertin, Lehrer, Mitschülerin) oder Wesen (Tiere, Pflanzen, Fabelwesen, Gegenstände, historische Figuren, Außerirdische …). Jeder Gast hat einen eigenen Charakter und einen kurzen Namen. Ein Riese oder Drache spricht tief, eine Maus oder Fee hoch.
+- Die Abschnitte bauen aufeinander auf, ohne Wiederholungen, und decken das Thema vollständig und fachlich richtig ab. Der erste beginnt mit Begrüßung und Einstieg, der letzte endet mit Zusammenfassung, ein paar kurzen Quizfragen zum Mitdenken und Verabschiedung.
+- Halte dich an alles, was der Nutzer will (Stil, Erklärart, Niveau, Klasse, Schwerpunkte, Gäste). Geht es um einen anstehenden Test, deckt die Folge genau dessen Stoff ab.`;
+  const SEG_PROMPT = `Du schreibst den Dialog für eine Folge des Lern-Podcasts „Blob erklärt’s“. Die App liest ihn mit verschiedenen Stimmen vor.
+Format: Jede Zeile ist „NAME: gesprochener Text“. Sonst nichts: keine Überschriften, keine Regieanweisungen, keine Klammern, kein Markdown, keine Emojis.
+So klingt es gut:
+- Eine echte, lebendige Unterhaltung. Blob ist neugierig, begeistert und witzig, stellt die Fragen, die Schüler haben, fasst zwischendurch zusammen und macht Vergleiche aus dem Alltag. Gäste bleiben in ihrer Rolle und ihrem Charakter.
+- Häufige Sprecherwechsel: Eine Zeile hat meist 1–4 Sätze, selten mehr. Kurze Ausrufe und Reaktionen („Wow!“, „Moment mal …“, „Ha, genau!“, „Echt jetzt?“) machen es lebendig. Gut vorlesbare, eher kurze Sätze.
+- Schreib alles so, wie man es spricht: Zahlen und Formeln ausgeschrieben, wo es sonst falsch vorgelesen würde („C O zwei“, „x hoch zwei“, „neunzehnhundertneununddreißig“ ist nicht nötig, 1939 geht), keine Abkürzungen wie „z. B.“ oder „usw.“.
+- Fachlich korrekt und genau so erklärt, wie der Nutzer es will.`;
+  const fast = () => getModel(models.list.some(m => m.id === 'schnell') ? 'schnell' : state.model);
+  const alt = () => models.list.some(m => m.id === 'kompakt') ? getModel('kompakt') : fast();
+  async function llm(messages, signal, { onChunk, model = fast() } = {}) {
+    let lastErr = null;
+    for (let tries = 0; tries < 4; tries++) {
+      let acc = '';
+      try {
+        for await (const ch of Providers.server({ model: tries % 2 ? alt() : model, messages, signal, hyper: true, long: true })) { acc += ch; if (onChunk) onChunk(acc); }
+        return stripThink(acc);
+      } catch (e) {
+        if (e.name === 'AbortError' || signal.aborted) throw e;
+        if (onChunk && acc.length > 300) return stripThink(acc);   // schon viel da: damit weitermachen statt doppelt
+        lastErr = e;
+        await new Promise(r => setTimeout(r, 1500 + tries * 2500));
+      }
+    }
+    throw lastErr || new Error('Keine Antwort bekommen');
+  }
+  function parseJSON(text) {
+    const t = stripThink(text), m = t.match(/```(?:json)?\s*([\s\S]*?)```/i), raw = m ? m[1] : t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1);
+    try { return JSON.parse(raw); } catch (_) {}
+    try { return JSON.parse(raw.replace(/,\s*([}\]])/g, '$1').replace(/[“”„]/g, '"')); } catch (_) { return null; }
+  }
+
+  /* ---------- Stimmen ---------- */
+  const POOL_M = ['thorsten', 'karlsson', 'pavoque', 'thorsten_emotional:amused'], POOL_W = ['kerstin', 'ramona', 'eva_k'];
+  const isW = (id) => POOL_W.includes(id), file = (id) => id.split(':')[0];
+  const PITCH = { 'sehr tief': .82, tief: .9, normal: 1, hoch: 1.1, 'sehr hoch': 1.2 };
+  function castVoices(sp) {
+    const used = {}, host = BlobVoice.current();
+    used[file(host)] = 1;
+    sp[0].voice = host; sp[0].pitch = 1; sp[0].rate = 1.06; sp[0].lively = 1;
+    for (let i = 1; i < sp.length; i++) {
+      const g = String(sp[i].geschlecht || '').toLowerCase()[0];
+      const pool = g === 'w' ? POOL_W.concat(POOL_M) : g === 'm' ? POOL_M.concat(POOL_W) : (i % 2 ? POOL_M : POOL_W).concat(i % 2 ? POOL_W : POOL_M);
+      let v = pool.find(x => !used[file(x)] && (g === 'w' ? isW(x) : g === 'm' ? !isW(x) : true)) || pool.find(x => !used[file(x)]) || pool[0];
+      const n = used[file(v)] || 0; used[file(v)] = n + 1;
+      let p = PITCH[String(sp[i].stimme || 'normal').toLowerCase()] || 1;
+      if (n && p === 1) p = [1, .9, 1.1, .85][n % 4];   // gleiche Stimme ein zweites Mal: anders gestimmt
+      sp[i].voice = v; sp[i].pitch = p; sp[i].rate = 1; sp[i].lively = .5;
+    }
+    return sp;
+  }
+
+  /* ---------- Hintergrundrechner für die Stimmen ---------- */
+  const WORKER_SRC = `let ort=null;const S={};
+onmessage=async(e)=>{const m=e.data;try{
+if(m.t==='init'){importScripts(m.ort);ort=self.ort;ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths={'ort-wasm-simd.wasm':m.wasm,'ort-wasm.wasm':m.wasm};postMessage({id:m.id});}
+else if(m.t==='load'){if(!S[m.f])S[m.f]=await ort.InferenceSession.create(m.model,{executionProviders:['wasm'],graphOptimizationLevel:'all'});postMessage({id:m.id});}
+else if(m.t==='run'){const n=m.ids.length,feeds={input:new ort.Tensor('int64',BigInt64Array.from(m.ids,BigInt),[1,n]),input_lengths:new ort.Tensor('int64',BigInt64Array.from([BigInt(n)]),[1]),scales:new ort.Tensor('float32',Float32Array.from(m.scales),[3])};
+if(m.sid!=null)feeds.sid=new ort.Tensor('int64',BigInt64Array.from([BigInt(m.sid)]),[1]);const r=await S[m.f].run(feeds);const d=new Float32Array(r.output.data);postMessage({id:m.id,data:d},[d.buffer]);}
+}catch(err){postMessage({id:m.id,error:String(err&&err.message||err)});}};`;
+  function mkWorker(src) {
+    const url = URL.createObjectURL(new window.Blob([src], { type: 'text/javascript' }));
+    const w = new Worker(url), wait = new Map(); let n = 0;
+    w.onmessage = (e) => { const m = e.data, p = wait.get(m.id); if (!p) return; wait.delete(m.id); m.error ? p.rej(new Error(m.error)) : p.res(m); };
+    w.onerror = (e) => { wait.forEach(p => p.rej(new Error(e.message || 'Rechner abgestürzt'))); wait.clear(); };
+    return { w, call: (msg, tr) => new Promise((res, rej) => { const id = ++n; wait.set(id, { res, rej }); w.postMessage({ ...msg, id }, tr || []); }), kill: () => { try { w.terminate(); } catch (_) {} URL.revokeObjectURL(url); } };
+  }
+  const workerCount = () => { const hc = navigator.hardwareConcurrency || 2, mob = isTouch || /iP(hone|ad|od)|Android/.test(navigator.userAgent); return Math.max(1, Math.min(mob ? 3 : 4, hc - (hc > 2 ? 1 : 0))); };
+  // Rechner starten: jeder bekommt feste Stimmen (spart Speicher), der Gastgeber die meisten
+  async function startPool(jb) {
+    const files = [...new Set(jb.speakers.map(s => file(s.voice)))], W = Math.max(files.length, workerCount()), byFile = {};
+    files.forEach(f => byFile[f] = []);
+    const plan = [];
+    for (let i = 0; i < W; i++) { const f = i < files.length ? files[i] : files[0]; plan.push(f); }
+    if (W > files.length && files.length > 1 && W - files.length >= 2) plan[W - 1] = files[1];
+    let urls = null;
+    try { urls = await BlobVoice.libUrls(); } catch (e) { throw new Error('Blobs Stimme konnte nicht geladen werden. Prüf deine Internetverbindung.'); }
+    const bytes = {};
+    const voiceOf = (f) => jb.speakers.find(s => file(s.voice) === f).voice;
+    const need = files.filter(f => true);
+    let doneB = 0;
+    await Promise.all(need.map(async (f) => {
+      bytes[f] = await BlobVoice.modelBytes(voiceOf(f), (fr) => { jb.dl[f] = fr; jb.ping(); });
+      await BlobVoice.cfgOf(voiceOf(f)); doneB++;
+    }));
+    if (jb.ctrl.signal.aborted) return;
+    let canWorker = typeof Worker !== 'undefined';
+    for (let i = 0; i < plan.length && canWorker; i++) {
+      try {
+        const k = mkWorker(WORKER_SRC);
+        await k.call({ t: 'init', ort: urls.ort, wasm: urls.wasm });
+        const cp = bytes[plan[i]].slice(0);
+        await k.call({ t: 'load', f: plan[i], model: cp }, [cp]);
+        jb.workers.push({ k, f: plan[i], busy: false });
+        byFile[plan[i]].push(jb.workers[jb.workers.length - 1]);
+        jb.pump();
+      } catch (e) { console.warn('Podcast-Rechner', e); if (!jb.workers.length) canWorker = false; break; }
+    }
+    // Fehlt einer Stimme ein eigener Rechner (z. B. zu wenig Speicher): ein vorhandener lädt sie dazu
+    for (const f of files) {
+      if (byFile[f].length || !jb.workers.length) continue;
+      const wk = jb.workers[files.indexOf(f) % jb.workers.length]; const cp = bytes[f].slice(0);
+      try { await wk.k.call({ t: 'load', f, model: cp }, [cp]); wk.extra = (wk.extra || []).concat(f); } catch (e) { console.warn(e); }
+    }
+    if (!jb.workers.length) {   // ohne Hintergrundrechner: direkt hier rechnen (langsamer)
+      jb.workers.push({ main: true, f: '*', busy: false });
+    }
+    jb.pump();
+  }
+  async function runUnit(wk, u, jb) {
+    const p = u.prep;
+    if (wk.main) {
+      await BlobVoice.ready(u.voice);
+      const a = await BlobVoice.synth(u.text, { voice: u.voice, rate: u.rate, pitch: u.pitch });
+      return a ? { data: a.data, rate: a.rate, pitch: a.pitch } : null;
+    }
+    const r = await wk.k.call({ t: 'run', f: p.f, ids: p.ids, scales: p.scales, sid: p.sid });
+    return { data: r.data, rate: p.rate, pitch: p.pitch };
+  }
+
+  /* ---------- Audio zusammensetzen ---------- */
+  function toOut(a) {
+    const d = a.data, sr = a.rate * (a.pitch || 1);
+    // Stille am Anfang/Ende kürzen (die Pausen setzt die App selbst)
+    let s = 0, e = d.length - 1; const th = .012;
+    while (s < e && Math.abs(d[s]) < th) s++; while (e > s && Math.abs(d[e]) < th) e--;
+    s = Math.max(0, s - Math.round(sr * .02)); e = Math.min(d.length - 1, e + Math.round(sr * .06));
+    const src = d.subarray(s, e + 1);
+    if (Math.abs(sr - RATE) < 1) return new Float32Array(src);
+    const n = Math.round(src.length * RATE / sr), o = new Float32Array(n), k = sr / RATE;
+    for (let i = 0; i < n; i++) { const x = i * k, j = x | 0, f = x - j; o[i] = (src[j] || 0) * (1 - f) + (src[j + 1] || 0) * f; }
+    return o;
+  }
+  function jingle(up = true) {
+    const notes = up ? [523.25, 659.25, 783.99, 1046.5] : [1046.5, 783.99, 659.25, 523.25], step = .16, len = step * notes.length + 1.1, o = new Float32Array(Math.round(RATE * len));
+    notes.forEach((f, k) => {
+      const t0 = Math.round(k * step * RATE), dur = Math.round(1.1 * RATE);
+      for (let i = 0; i < dur && t0 + i < o.length; i++) { const t = i / RATE, env = Math.min(1, t / .008) * Math.exp(-t * 3.2); o[t0 + i] += (Math.sin(2 * Math.PI * f * t) * .6 + Math.sin(4 * Math.PI * f * t) * .12) * env * .16; }
+    });
+    return o;
+  }
+  function pcm16(f32) { const o = new Int16Array(f32.length); for (let i = 0; i < f32.length; i++) { const v = Math.max(-1, Math.min(1, f32[i])); o[i] = v < 0 ? v * 32768 : v * 32767; } return o; }
+  function wavBlob(i16) {
+    const n = i16.length, dv = new DataView(new ArrayBuffer(44));
+    const w = (o, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(o + i, str.charCodeAt(i)); };
+    w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, RATE, true); dv.setUint32(28, RATE * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 2, true);
+    return new window.Blob([dv.buffer, i16.buffer], { type: 'audio/wav' });
+  }
+  // Skripte von außen (MP3-Kodierer, Video) einmal holen und als eigene Adresse merken
+  const libCache = {};
+  function lib(url) { return libCache[url] || (libCache[url] = (async () => { const r = await fetch(url); if (!r.ok) throw new Error('Laden fehlgeschlagen'); return URL.createObjectURL(new window.Blob([await r.text()], { type: 'text/javascript' })); })().catch(e => { delete libCache[url]; throw e; })); }
+  const ENC_SRC = `let enc=null,out=[],bytes=0;onmessage=(e)=>{const m=e.data;try{
+if(m.t==='init'){importScripts(m.lame);enc=new lamejs.Mp3Encoder(1,m.rate,m.kbps);postMessage({id:m.id});}
+else if(m.t==='pcm'){const s=m.pcm;for(let i=0;i<s.length;i+=1152*16){const b=enc.encodeBuffer(s.subarray(i,i+1152*16));if(b.length){out.push(new Uint8Array(b));bytes+=b.length;}}postMessage({id:m.id,bytes});}
+else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b));bytes+=b.length;}postMessage({id:m.id,blob:new Blob(out,{type:'audio/mpeg'}),bytes});out=[];}
+}catch(err){postMessage({id:m.id,error:String(err&&err.message||err)});}};`;
+
+  /* ---------- Eine Folge machen ---------- */
+  function newJob(req) {
+    const jb = {
+      id: uid(), req, ctrl: new AbortController(), plan: null, speakers: [], segs: [], units: [], blocks: [], lines: [], tl: [], parts: [], planned: 0,
+      workers: [], dl: {}, written: 0, synthDone: 0, next: 0, prepping: 0, fill: null, done: false, failed: '', status: 'Blob plant die Folge …',
+      enc: null, encQ: Promise.resolve(), mp3: null, chunks: [], finishing: false, est: 0,
+      ping() { clearTimeout(this.pt); this.pt = setTimeout(() => updateLive(), 120); },
+      pump() { pump(this); },
+    };
+    return jb;
+  }
+  // Nächste Sätze vorbereiten (Laute) und an freie Rechner geben – immer die frühesten zuerst
+  async function pump(jb) {
+    if (jb.ctrl.signal.aborted) return;
+    // Laute vorbereiten (bis zu 24 im Voraus)
+    const ahead = jb.units.filter(u => u.st === 'new').slice(0, Math.max(0, 24 - jb.units.filter(u => u.st === 'prep' || u.st === 'ready').length));
+    for (const u of ahead) {
+      u.st = 'prep';
+      BlobVoice.prepIds(u.text, { voice: u.voice, rate: u.rate, pitch: u.pitch, lively: u.lively })
+        .then(p => { u.prep = p; u.st = p ? 'ready' : 'done'; if (!p) { u.pcm = new Float32Array(0); collect(jb); } pump(jb); })
+        .catch(e => { console.warn('Laute', e); u.st = 'done'; u.pcm = new Float32Array(0); collect(jb); pump(jb); });
+    }
+    for (const wk of jb.workers) {
+      if (wk.busy) continue;
+      const u = jb.units.find(x => x.st === 'ready' && (wk.main || x.prep.f === wk.f || (wk.extra || []).includes(x.prep.f)));
+      if (!u) continue;
+      u.st = 'run'; wk.busy = true;
+      runUnit(wk, u, jb).then(a => { u.pcm = a ? toOut(a) : new Float32Array(0); u.st = 'done'; jb.synthDone++; })
+        .catch(e => { console.warn('Stimme', e); u.st = 'done'; u.pcm = new Float32Array(0); jb.synthDone++; })
+        .finally(() => { wk.busy = false; collect(jb); pump(jb); });
+    }
+  }
+  // Fertige Sätze der Reihe nach zu Abspiel-Blöcken zusammenfügen
+  function collect(jb) {
+    if (!jb.fill) jb.fill = { parts: [], n: 0, start: 0 };
+    const F = jb.fill;
+    const add = (f32) => { F.parts.push(f32); F.n += f32.length; };
+    const sil = (s) => add(new Float32Array(Math.round(s * RATE)));
+    if (!jb.blocks.length && !F.n && !F.jingle) { F.jingle = true; add(jingle(true)); sil(.25); }
+    while (jb.next < jb.units.length && jb.units[jb.next].st === 'done') {
+      const u = jb.units[jb.next], prev = jb.units[jb.next - 1];
+      let open = false; for (let k = 0; k < u.seg; k++) if (!jb.segs[k].done) { open = true; break; }
+      if (open) break;   // ein früherer Teil wird noch geschrieben
+      if (prev) sil(u.seg !== prev.seg ? .95 : u.sp !== prev.sp ? .38 : u.line !== prev.line ? .3 : .16);
+      const at = (F.start * RATE + F.n) / RATE;
+      if (jb.lines[u.lineIdx].at == null) { jb.lines[u.lineIdx].at = at; jb.tl.push(u.lineIdx); }
+      if (u.firstOfSeg && jb.parts[u.seg]) jb.parts[u.seg].at = at;
+      add(u.pcm); u.pcm = null;
+      jb.next++;
+    }
+    const allWritten = jb.segs.length && jb.segs.every(s => s.done), allDone = allWritten && jb.next >= jb.units.length;
+    if (allDone && !F.end) { F.end = true; sil(.6); add(jingle(false)); }
+    const target = jb.blocks.length === 0 ? 5 : jb.blocks.length === 1 ? 18 : 50;
+    if (F.n && (F.n / RATE >= target || allDone)) closeBlock(jb);
+    if (allDone && !jb.finishing) { jb.finishing = true; finish(jb); }
+    jb.ping();
+  }
+  function closeBlock(jb) {
+    const F = jb.fill, f32 = new Float32Array(F.n); let o = 0;
+    for (const p of F.parts) { f32.set(p, o); o += p.length; }
+    const i16 = pcm16(f32), dur = F.n / RATE;
+    const b = { url: URL.createObjectURL(wavBlob(i16)), start: F.start, dur };
+    jb.blocks.push(b);
+    jb.fill = { parts: [], n: 0, start: F.start + dur, jingle: true, end: F.end };
+    encode(jb, i16, b);
+    if (P && P.jb === jb) onNewBlock();
+  }
+  function encode(jb, i16, b) {
+    jb.encQ = jb.encQ.then(async () => {
+      if (jb.encFail) return;
+      if (!jb.enc) { const lame = await lib(LAME_URL); jb.enc = mkWorker(ENC_SRC); await jb.enc.call({ t: 'init', lame, rate: RATE, kbps: 48 }); }
+      const r = await jb.enc.call({ t: 'pcm', pcm: i16 }, [i16.buffer]);
+      jb.chunks.push({ b: r.bytes, t: b.start + b.dur });
+    }).catch(e => { console.warn('MP3', e); jb.encFail = true; });
+  }
+  async function finish(jb) {
+    await jb.encQ;
+    let mp3 = null;
+    if (!jb.encFail && jb.enc) { try { const r = await jb.enc.call({ t: 'end' }); mp3 = r.blob; } catch (e) { console.warn('MP3', e); } }
+    if (jb.enc) jb.enc.kill();
+    jb.workers.forEach(w => w.k && w.k.kill()); jb.workers = [];
+    const dur = jb.blocks.reduce((a, b) => a + b.dur, 0);
+    const meta = { id: jb.id, titel: jb.plan.titel, beschreibung: jb.plan.beschreibung || '', req: jb.req, created: Date.now(), dur,
+      speakers: jb.speakers.map(s => ({ name: s.name, rolle: s.rolle, emoji: s.emoji, voice: s.voice, pitch: s.pitch })),
+      lines: jb.tl.map(i => ({ s: jb.lines[i].s, t: jb.lines[i].t, at: jb.lines[i].at })), parts: jb.parts.map(p => ({ titel: p.titel, at: p.at || 0 })), chunks: jb.chunks, mp3: !!mp3 };
+    jb.meta = meta; jb.mp3 = mp3; jb.done = true; jb.status = '';
+    if (mp3) {
+      try { await dbPut('mp3:' + jb.id, mp3); list = [meta].concat(list.filter(x => x.id !== jb.id)); await prune(); await storeList(); }
+      catch (e) { console.warn('Podcast speichern', e); toast('Zu wenig Speicher – die Folge wird nicht dauerhaft gespeichert', 'i-alert'); }
+      jb.mp3Url = URL.createObjectURL(mp3);
+      if (!P || P.jb !== jb) { jb.blocks.forEach(b => URL.revokeObjectURL(b.url)); jb.blocks = [{ url: jb.mp3Url, start: 0, dur }]; }
+    }
+    if (cur && cur.jb === jb) { cur.meta = meta; }
+    Blob.relax && Blob.relax();
+    jb.ping();
+    if (isOpen && view === 'play') render();
+    else toast('Dein Podcast „' + meta.titel + '“ ist fertig', 'i-check');
+  }
+  async function prune() {   // höchstens 25 Folgen behalten
+    const keep = list.slice(0, 25), gone = list.slice(25);
+    for (const g of gone) await dbDel('mp3:' + g.id);
+    list = keep;
+  }
+  // Für die Stimme: so umschreiben, wie man es spricht (angezeigt wird der Originaltext)
+  const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = { '²': ' hoch zwei', '³': ' hoch drei', '⁴': ' hoch vier', '¹': ' hoch eins', '⁻¹': ' hoch minus eins' };
+  function speakable(t) {
+    return t.replace(/[₀-₉]/g, c => ' ' + SUB.indexOf(c))
+      .replace(/⁻¹|[²³⁴¹]/g, c => SUP[c])
+      .replace(/\bz\.\s?B\./g, 'zum Beispiel').replace(/\bd\.\s?h\./g, 'das heißt').replace(/\bu\.\s?a\./g, 'unter anderem').replace(/\busw\./g, 'und so weiter').replace(/\bbzw\./g, 'beziehungsweise').replace(/\bca\./g, 'circa').replace(/\bev\./g, 'eventuell')
+      .replace(/(\d)\s?%/g, '$1 Prozent').replace(/(\d)\s?°C/g, '$1 Grad Celsius').replace(/(\d)\s?°/g, '$1 Grad')
+      .replace(/\s[–—]\s/g, ', ').replace(/[„“”«»"]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  // Zeilen „NAME: Text“ aus einem fertigen oder gerade entstehenden Teil lesen
+  function feedLines(jb, si, text, final) {
+    const sg = jb.segs[si];
+    const rows = text.replace(/\r/g, '').split('\n');
+    if (!final) rows.pop();   // letzte Zeile ist evtl. noch nicht fertig
+    for (let r = sg.used; r < rows.length; r++) {
+      const raw = rows[r].trim().replace(/^[*_#>\-\s]+/, '').replace(/\*\*/g, '');
+      sg.used = r + 1;
+      const m = raw.match(/^([A-Za-zÄÖÜäöüß0-9 .'’\-]{1,40}?)\s*(?:\([^)]*\))?\s*[:：]\s*(.+)$/);
+      if (!m) continue;
+      const who = m[1].trim().toLowerCase();
+      let s = jb.speakers.findIndex(x => x.name.toLowerCase() === who);
+      if (s < 0) s = jb.speakers.findIndex(x => who.includes(x.name.toLowerCase()) || x.name.toLowerCase().includes(who));
+      if (s < 0) continue;
+      const said = m[2].replace(/\([^)]*\)|\[[^\]]*\]|\*[^*]*\*/g, ' ').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/\s+/g, ' ').trim();
+      if (!said || !/[A-Za-zÄÖÜäöü0-9]/.test(said)) continue;
+      jb.lines.push({ s, t: said, at: null, seg: si });
+      const li = jb.lines.length - 1, sp = jb.speakers[s];
+      BlobVoice.split(speakable(said)).forEach((txt, k) => jb.units.push({ text: txt, sp: s, seg: si, line: li, lineIdx: li, voice: sp.voice, rate: sp.rate, pitch: sp.pitch, lively: sp.lively, st: 'new', firstOfSeg: !sg.started && k === 0 }));
+      sg.started = true;
+      jb.est += said.split(/\s+/).length / WPM * 60;
+    }
+    // Einheiten stehen in der Reihenfolge, in der sie geschrieben wurden – fürs Abspielen nach Teil sortieren
+    jb.units.sort((a, b) => a.seg - b.seg || a.line - b.line);
+    // Die Zeilenliste ebenfalls nach Teil ordnen und Verweise anpassen
+    pump(jb);
+  }
+  async function make(req) {
+    if (job && !job.done && !job.failed) { toast('Blob macht gerade schon einen Podcast', 'i-alert'); return; }
+    req = (req || '').trim(); if (!req) { const t = $('#podReq'); if (t) t.focus(); return; }
+    if (!serverBase() || models.status !== 'ready') { await modelsReady; if (!serverBase() || models.status !== 'ready') { toast('Für Podcasts braucht Blob die Verbindung zum Server', 'i-alert'); return; } }
+    stopPlayer();
+    const jb = job = newJob(req); err = '';
+    cur = { jb, meta: null }; view = 'play'; render();
+    const sig = jb.ctrl.signal;
+    try {
+      Blob.setState('thinking', true);
+      const w = wishes(req);
+      const len = w.len || (want.len !== 'auto' ? +want.len : 15), guests = w.guests != null ? w.guests : want.guests !== 'auto' ? +want.guests : null;
+      const nSeg = Math.max(1, Math.min(18, Math.round(len / SEG_MIN)));
+      let ax = ''; try { ax = await Anst.ctxFor(req, { quiet: true, signal: sig }); } catch (_) {}
+      if (sig.aborted) return;
+      const ask = 'Wunsch des Nutzers: ' + req + ax + '\n\nLänge der Folge: ca. ' + len + ' Minuten → plane genau ' + nSeg + ' Abschnitt' + (nSeg > 1 ? 'e' : '') + '.\nGäste: ' + (guests == null ? 'passend zum Thema 1 oder 2 (oder wie der Nutzer es will)' : guests === 0 ? 'keine – Blob spricht allein (sprecher enthält nur Blob)' : 'genau ' + guests) + '.';
+      let plan = null;
+      for (let tries = 0; tries < 2 && !plan; tries++) {
+        const out = await llm([{ role: 'system', content: PLAN_PROMPT }, { role: 'user', content: ask }], sig);
+        plan = parseJSON(out);
+        if (!plan || !Array.isArray(plan.abschnitte) || !plan.abschnitte.length || !Array.isArray(plan.sprecher)) plan = null;
+      }
+      if (!plan) throw new Error('Blob konnte die Folge nicht planen. Versuch es nochmal.');
+      plan.titel = String(plan.titel || 'Podcast').slice(0, 90);
+      let sp = plan.sprecher.filter(x => x && x.name).slice(0, 5).map(x => ({ name: String(x.name).replace(/[:\n]/g, '').trim().slice(0, 30), rolle: String(x.rolle || '').slice(0, 60), emoji: String(x.emoji || '🎙️').slice(0, 4), geschlecht: x.geschlecht, stimme: x.stimme, art: String(x.art || '').slice(0, 120) }));
+      if (!sp.length || !/^blob$/i.test(sp[0].name)) { sp = sp.filter(x => !/^blob$/i.test(x.name)); sp.unshift({ name: 'Blob', rolle: 'Gastgeber', emoji: '🫧', art: 'neugierig, begeistert, witzig' }); }
+      if (guests === 0) sp = sp.slice(0, 1); else if (guests != null) sp = sp.slice(0, guests + 1);
+      jb.plan = plan; jb.speakers = castVoices(sp);
+      jb.segs = plan.abschnitte.slice(0, 18).map(a => ({ titel: String(a.titel || ''), inhalt: String(a.inhalt || ''), text: '', used: 0, done: false, started: false }));
+      jb.parts = jb.segs.map(s => ({ titel: s.titel, at: null }));
+      const perSeg = Math.round(len * WPM / jb.segs.length); jb.planned = len * 60;
+      jb.status = 'Blob schreibt das Drehbuch …'; render();
+      startPool(jb).catch(e => { jb.failed = e.message; jb.ping(); });
+      // Teile parallel schreiben (die vorderen zuerst)
+      const who = jb.speakers.map((s, i) => '- ' + s.name + (i ? ' (' + s.rolle + (s.art ? '; ' + s.art : '') + ')' : ' (Gastgeber; neugierig, begeistert, witzig)')).join('\n');
+      const outline = jb.segs.map((s, i) => (i + 1) + '. ' + s.titel + ': ' + s.inhalt).join('\n');
+      let nextSeg = 0;
+      const writeOne = async (i) => {
+        const sg = jb.segs[i], N = jb.segs.length;
+        const u = 'Folge: „' + plan.titel + '“\nWunsch des Nutzers: ' + req + (ax ? ax : '') + '\n\nSprecher (genau diese Namen verwenden):\n' + who + '\n\nGesamtplan der Folge:\n' + outline +
+          '\n\nSchreib jetzt NUR Teil ' + (i + 1) + ' von ' + N + ': „' + sg.titel + '“ – ' + sg.inhalt +
+          '\nLänge: etwa ' + perSeg + ' Wörter (das sind ca. ' + Math.round(perSeg / WPM) + ' Minuten gesprochen), nicht deutlich kürzer.' +
+          (i === 0 ? '\nDas ist der Anfang: Blob begrüßt die Zuhörer („Hallo und herzlich willkommen bei Blob erklärt’s …“), stellt das Thema vor' + (jb.speakers.length > 1 ? ' und die Gäste, die sich kurz vorstellen.' : '.') : '\nKeine Begrüßung: Das Gespräch läuft schon, steig direkt ins Thema ein.') +
+          (i === N - 1 ? '\nDas ist der Schluss: Fasst das Wichtigste kurz zusammen, stellt ein paar kurze Quizfragen zum Mitdenken (mit Auflösung) und verabschiedet euch.' : '\nKeine Verabschiedung: Ende mit einer kurzen Überleitung zum nächsten Teil („' + jb.segs[i + 1].titel + '“).') +
+          (jb.speakers.length === 1 ? '\nBlob spricht allein, aber lebendig, als würde er direkt mit den Zuhörern reden. Jede Zeile beginnt mit „Blob:“.' : '');
+        await llm([{ role: 'system', content: SEG_PROMPT }, { role: 'user', content: u }], sig, { onChunk: (acc) => { if (acc == null) return; sg.text = acc; if (jb.speakers.length) feedLines(jb, i, acc, false); } })
+          .then(out => { sg.text = out; feedLines(jb, i, out, true); });
+        sg.done = true; jb.written++;
+        collect(jb);
+      };
+      const runner = async () => { while (nextSeg < jb.segs.length && !sig.aborted) { const i = nextSeg++; await writeOne(i); } };
+      await Promise.all(Array.from({ length: Math.min(MAX_PAR, jb.segs.length) }, runner));
+      if (sig.aborted) return;
+      if (!jb.units.length) throw new Error('Blob hat kein Drehbuch geschrieben. Versuch es nochmal.');
+      jb.status = '';
+      collect(jb);
+    } catch (e) {
+      if (e.name === 'AbortError' || sig.aborted) return;
+      console.warn('Podcast', e);
+      jb.failed = e.message || String(e);
+      jb.ctrl.abort();
+      jb.workers.forEach(w => w.k && w.k.kill());
+    } finally { Blob.relax && Blob.relax(); render(); }
+  }
+  function cancel() {
+    if (!job || job.done) return;
+    job.ctrl.abort(); job.workers.forEach(w => w.k && w.k.kill()); if (job.enc) job.enc.kill();
+    job.blocks.forEach(b => URL.revokeObjectURL(b.url));
+    stopPlayer(); job = null; cur = null; view = 'start'; render();
+  }
+
+  /* ---------- Abspielen ---------- */
+  let P = null;   // { jb?, meta, blocks, bi, au, wait }
+  const speed = () => { const v = +state.settings.podSpeed; return SPEEDS.includes(v) ? v : 1; };
+  function mkAudio() {
+    const au = new Audio(); au.preload = 'auto';
+    try { au.preservesPitch = true; au.mozPreservesPitch = true; au.webkitPreservesPitch = true; } catch (_) {}
+    return au;
+  }
+  function setupPlayer(c) {
+    if (P && P.cur === c) return;
+    stopPlayer();
+    const au = mkAudio();
+    P = { cur: c, jb: c.jb && !c.jb.mp3Url ? c.jb : null, au, bi: 0, playing: false, wait: false, blocks: c.jb ? (c.jb.mp3Url ? [{ url: c.jb.mp3Url, start: 0, dur: c.jb.meta.dur }] : c.jb.blocks) : c.blocks };
+    au.addEventListener('ended', onEnded);
+    au.addEventListener('timeupdate', tick);
+    au.addEventListener('play', () => { au.playbackRate = speed(); });
+    au.addEventListener('loadedmetadata', () => { au.playbackRate = speed(); });
+    au.addEventListener('pause', () => { if (P && P.au === au && !P.switching && !au.ended) { P.playing = false; syncBtn(); } });
+    if ('mediaSession' in navigator) {
+      try {
+        const m = metaOf(c);
+        navigator.mediaSession.metadata = new MediaMetadata({ title: m ? m.titel : 'Podcast', artist: 'Blob-AI Podcast', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+        navigator.mediaSession.setActionHandler('play', () => play());
+        navigator.mediaSession.setActionHandler('pause', () => pause());
+        navigator.mediaSession.setActionHandler('seekbackward', () => seek(now() - 15));
+        navigator.mediaSession.setActionHandler('seekforward', () => seek(now() + 30));
+        navigator.mediaSession.setActionHandler('seekto', (d) => seek(d.seekTime));
+      } catch (_) {}
+    }
+  }
+  function stopPlayer() { if (!P) return; try { P.au.pause(); P.au.removeAttribute('src'); P.au.load(); } catch (_) {} P = null; }
+  const metaOf = (c) => c ? (c.meta || (c.jb && c.jb.plan && { titel: c.jb.plan.titel })) : null;
+  const total = () => P ? P.blocks.reduce((a, b) => a + b.dur, 0) : 0;
+  const estTotal = () => { if (!P) return 0; const jb = P.cur.jb; if (jb && !jb.done) return Math.max(total(), jb.est, jb.written < jb.segs.length ? jb.planned : 0); return total(); };
+  const now = () => { if (!P) return 0; const b = P.blocks[P.bi]; return b ? b.start + (P.au.currentTime || 0) : total(); };
+  function loadBlock(i, off = 0, go = true) {
+    const b = P.blocks[i]; if (!b) return false;
+    P.bi = i; P.switching = true;
+    if (P.au.getAttribute('src') !== b.url) P.au.src = b.url;
+    const setT = () => { try { P.au.currentTime = Math.max(0, Math.min(b.dur - .05, off)); } catch (_) {} };
+    if (P.au.readyState >= 1) setT(); else P.au.addEventListener('loadedmetadata', setT, { once: true });
+    P.au.playbackRate = speed(); P.au.defaultPlaybackRate = speed();
+    if (go) P.au.play().then(() => { P.switching = false; }).catch(e => { P.switching = false; P.playing = false; syncBtn(); console.warn(e); });
+    else P.switching = false;
+    return true;
+  }
+  function play() {
+    if (!P) return;
+    if (!P.blocks.length) { P.playing = true; P.wait = true; syncBtn(); return; }
+    P.playing = true;
+    if (P.au.getAttribute('src') && P.blocks[P.bi] && P.au.getAttribute('src') === P.blocks[P.bi].url && !P.au.ended) { P.au.playbackRate = speed(); P.au.play().catch(() => {}); }
+    else if (P.bi >= P.blocks.length) { if (P.cur.jb && !P.cur.jb.done) P.wait = true; else { P.bi = 0; loadBlock(0); } }
+    else loadBlock(P.bi, 0);
+    syncBtn();
+  }
+  function pause() { if (!P) return; P.playing = false; P.wait = false; P.au.pause(); syncBtn(); }
+  function onEnded() {
+    if (!P) return;
+    const t = now();
+    // Fertige MP3 da? Dann ab hier aus der Datei abspielen (spart Speicher)
+    if (P.jb && P.jb.mp3Url && P.blocks === P.jb.blocks) { const jb = P.jb; P.blocks = [{ url: jb.mp3Url, start: 0, dur: jb.meta.dur }]; P.jb = null; jb.blocks.forEach(b => URL.revokeObjectURL(b.url)); jb.blocks = P.blocks; if (t < jb.meta.dur - .3) { loadBlock(0, t); return; } }
+    if (P.bi + 1 < P.blocks.length) { loadBlock(P.bi + 1, 0); return; }
+    if (P.cur.jb && !P.cur.jb.done) { P.bi = P.blocks.length; P.wait = true; syncBtn(); return; }
+    P.playing = false; P.bi = 0; syncBtn(); tick();
+  }
+  function onNewBlock() { if (P && P.wait && P.playing) { P.wait = false; loadBlock(P.blocks.length - 1 >= P.bi ? P.bi : P.blocks.length - 1, 0); } if (isOpen && view === 'play') tick(); }
+  function seek(t) {
+    if (!P || !P.blocks.length) return;
+    const tot = total(); t = Math.max(0, Math.min(tot - .05, t));
+    let i = P.blocks.findIndex(b => t >= b.start && t < b.start + b.dur); if (i < 0) i = P.blocks.length - 1;
+    P.wait = false;
+    loadBlock(i, t - P.blocks[i].start, P.playing);
+    tick();
+  }
+  const fmt = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+  function syncBtn() {
+    const b = $('#podPlay'); if (!b) return;
+    const on = P && P.playing;
+    b.innerHTML = on ? '<svg viewBox="0 0 24 24" width="30" height="30"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill="currentColor"/></svg>';
+    b.setAttribute('aria-label', on ? 'Pause' : 'Abspielen');
+    const st = $('#podStudio'); if (st) st.classList.toggle('on', !!on && !(P && P.wait));
+    if ('mediaSession' in navigator) try { navigator.mediaSession.playbackState = on ? 'playing' : 'paused'; } catch (_) {}
+  }
+  let lastLine = -1;
+  function tick() {
+    if (!P || !isOpen || view !== 'play') return;
+    const t = now(), tot = estTotal(), ready = total();
+    const bar = $('#podBar'), buf = $('#podBuf'), tm = $('#podTime');
+    if (bar) bar.style.width = (tot ? Math.min(100, t / tot * 100) : 0) + '%';
+    if (buf) buf.style.width = (tot ? Math.min(100, ready / tot * 100) : 0) + '%';
+    if (tm) tm.textContent = fmt(t) + ' / ' + (P.cur.jb && !P.cur.jb.done ? '≈ ' : '') + fmt(tot);
+    const lines = linesOf(P.cur); let li = -1;
+    for (let i = 0; i < lines.length; i++) { if (lines[i].at != null && lines[i].at <= t + .05) li = i; else if (lines[i].at != null) break; }
+    if (li !== lastLine) {
+      lastLine = li;
+      const box = $('#podLines');
+      if (box) {
+        box.querySelectorAll('.pd-line.on').forEach(e => e.classList.remove('on'));
+        const el = box.querySelector('[data-li="' + li + '"]');
+        if (el) { el.classList.add('on'); if (!box.matches(':hover')) box.scrollTo({ top: el.offsetTop - box.clientHeight * .35, behavior: 'smooth' }); }
+      }
+      const sp = li >= 0 ? lines[li].s : -1;
+      document.querySelectorAll('#podStudio .pd-sp').forEach(e => e.classList.toggle('talk', +e.dataset.s === sp));
+    }
+  }
+  const linesOf = (c) => c ? (c.meta ? c.meta.lines : c.jb ? c.jb.tl.map(i => c.jb.lines[i]) : []) : [];
+  const speakersOf = (c) => c ? (c.meta ? c.meta.speakers : c.jb ? c.jb.speakers : []) : [];
+
+  /* ---------- Speichern: MP3 (Dateien) und Video (Fotos) ---------- */
+  const safeName = (t) => (t || 'Podcast').replace(/[^\wÄÖÜäöüß -]/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'Podcast';
+  async function shareFile(f) {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: f.name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  }
+  async function mp3Of(c) { if (c.jb && c.jb.mp3) return c.jb.mp3; if (c.meta) return await dbGet('mp3:' + c.meta.id); return null; }
+  async function saveMp3() {
+    const m = cur && cur.meta; if (!m) return;
+    const b = await mp3Of(cur); if (!b) { toast('Die Audiodatei fehlt', 'i-alert'); return; }
+    await shareFile(new File([b], safeName(m.titel) + '.mp3', { type: 'audio/mpeg' }));
+  }
+  let vidOk = null;
+  async function canVideo() {
+    if (vidOk != null) return vidOk;
+    vidOk = false;
+    try {
+      if (!window.VideoEncoder || !window.AudioEncoder) return false;
+      const a = await AudioEncoder.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: 44100, numberOfChannels: 1, bitrate: 64000 });
+      const v = await VideoEncoder.isConfigSupported({ codec: 'avc1.42001f', width: 720, height: 720, bitrate: 200000, framerate: 1 });
+      vidOk = !!(a.supported && v.supported);
+    } catch (_) {}
+    return vidOk;
+  }
+  function cover(m) {
+    const cv = document.createElement('canvas'); cv.width = 720; cv.height = 720; const g = cv.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 720, 720); gr.addColorStop(0, '#0c0c0e'); gr.addColorStop(1, '#14322d'); g.fillStyle = gr; g.fillRect(0, 0, 720, 720);
+    g.fillStyle = '#3ccfb0'; g.font = '700 30px system-ui,-apple-system,sans-serif'; g.fillText('BLOB ERKLÄRT’S · PODCAST', 56, 92);
+    g.fillStyle = '#fff'; g.font = '800 54px system-ui,-apple-system,sans-serif';
+    const words = m.titel.split(' '); let line = '', y = 200;
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > 608 && line) { g.fillText(line, 56, y); y += 64; line = w; } else line = t; }
+    if (line) g.fillText(line, 56, y);
+    g.font = '64px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+    m.speakers.forEach((s, i) => g.fillText(i === 0 ? '🫧' : s.emoji || '🎙️', 56 + i * 96, 560));
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '500 26px system-ui,-apple-system,sans-serif';
+    g.fillText(m.speakers.map(s => s.name).join(' · ') + ' · ' + fmt(m.dur), 56, 640);
+    return cv;
+  }
+  async function saveVideo() {
+    const m = cur && cur.meta; if (!m) return;
+    if (!(await canVideo())) { toast('Dein Browser kann leider keine Videos erstellen – speichere die MP3', 'i-alert'); return; }
+    const mp3 = await mp3Of(cur); if (!mp3) return;
+    const st = $('#podSaveSt'); const say = (t) => { if (st) st.textContent = t; };
+    let muxed = null;
+    try {
+      say('Video wird erstellt …');
+      const muxUrl = await lib(MUX_URL); if (!window.Mp4Muxer) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = muxUrl; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+      const SR = 44100;
+      const { Muxer, ArrayBufferTarget } = window.Mp4Muxer;
+      const target = new ArrayBufferTarget();
+      const mux = new Muxer({ target, video: { codec: 'avc', width: 720, height: 720 }, audio: { codec: 'aac', sampleRate: SR, numberOfChannels: 1 }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+      let vErr = null, aErr = null;
+      const ve = new VideoEncoder({ output: (c, md) => mux.addVideoChunk(c, md), error: e => vErr = e });
+      ve.configure({ codec: 'avc1.42001f', width: 720, height: 720, bitrate: 250000, framerate: 1 });
+      const ae = new AudioEncoder({ output: (c, md) => mux.addAudioChunk(c, md), error: e => aErr = e });
+      ae.configure({ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 1, bitrate: 64000 });
+      const cv = cover(m), dur = m.dur;
+      for (let s = 0, k = 0; s <= dur; s += 5, k++) { const fr = new VideoFrame(cv, { timestamp: Math.round(s * 1e6), duration: 5e6 }); ve.encode(fr, { keyFrame: k % 6 === 0 }); fr.close(); }
+      await ve.flush();
+      // MP3 stückweise dekodieren (spart Speicher) und als AAC kodieren
+      const ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, SR);
+      const ch = (m.chunks && m.chunks.length ? m.chunks : [{ b: mp3.size, t: dur }]);
+      let pos = 0, ts = 0;
+      // Stücke von ~3 Minuten bilden
+      const groups = []; let g0 = 0, gt = 0;
+      ch.forEach((c, i) => { if (c.t - gt >= 180 || i === ch.length - 1) { groups.push([g0, c.b]); g0 = c.b; gt = c.t; } });
+      for (let gi = 0; gi < groups.length; gi++) {
+        const [a, b] = groups[gi];
+        const buf = await ac.decodeAudioData(await mp3.slice(a, b).arrayBuffer());
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i += SR) {
+          const part = d.slice(i, Math.min(d.length, i + SR));
+          const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: part.length, numberOfChannels: 1, timestamp: Math.round(ts / SR * 1e6), data: part });
+          ae.encode(ad); ad.close(); ts += part.length;
+        }
+        say('Video wird erstellt … ' + Math.round((gi + 1) / groups.length * 100) + ' %');
+        await new Promise(r => setTimeout(r, 0));
+      }
+      await ae.flush();
+      if (vErr || aErr) throw (vErr || aErr);
+      mux.finalize();
+      muxed = new File([target.buffer], safeName(m.titel) + '.mp4', { type: 'video/mp4' });
+      say('');
+    } catch (e) { console.warn('Video', e); say(''); toast('Das Video hat nicht geklappt – speichere die MP3', 'i-alert'); return; }
+    await shareFile(muxed);
+  }
+
+  /* ---------- Ansichten ---------- */
+  const blobFace = '<svg viewBox="0 0 120 120" class="pd-blob"><path fill="#f7f8fa" d="M58 14C82 13 99 30 102 52C105 72 108 88 100 98C91 108 70 109 52 108C34 107 18 103 14 92C10 80 13 60 18 44C24 26 38 14 58 14Z"/><circle cx="45" cy="47" r="4.6" fill="#141416"/><circle cx="73" cy="47" r="4.6" fill="#141416"/><path class="pd-mouth" d="M53 55.5Q59 60.5 65 55.5" fill="none" stroke="#141416" stroke-width="3.2" stroke-linecap="round"/></svg>';
+  function render() {
+    if (!isOpen) return;
+    prog.textContent = '';
+    if (view === 'play' && cur) return renderPlay();
+    renderStart();
+  }
+  function seg(key, opts, val) { return '<div class="hw-mode" role="radiogroup">' + opts.map(([k, n]) => '<button role="radio" class="hw-seg' + (val === k ? ' on' : '') + '" aria-checked="' + (val === k) + '" data-a="' + key + '" data-v="' + k + '">' + n + '</button>').join('') + '</div>'; }
+  function renderStart() {
+    body.innerHTML = '<div class="hw-card">' +
+      '<h2 class="hw-h">Podcast</h2>' +
+      '<p class="hw-p">Blob macht dir eine Podcast-Folge zu jedem Thema – allein oder mit Gästen: Menschen, Tiere, Fabelwesen oder sogar dein Schulbuch. Sag einfach, was du willst: Thema, Länge, Erklärart, wie viele Gäste … Auch „für meinen anstehenden Bio-Test“ geht.</p>' +
+      (job && !job.done && !job.failed ? '<button class="pd-running" data-a="openJob"><span class="clip-spin"></span><span><b>' + esc(job.plan ? job.plan.titel : 'Blob macht gerade einen Podcast') + '</b><br>Tippen zum Anhören</span></button>' : '') +
+      '<div class="hw-ask"><textarea class="hw-text" id="podReq" rows="3" placeholder="z. B. „Photosynthese mit einer Pflanze als Gast, 20 Minuten, mit vielen Alltagsbeispielen“"></textarea><button class="btn solid" data-a="make">Los</button></div>' +
+      '<div class="pd-opts"><div class="pd-opt"><span class="hw-plab">Länge</span>' + seg('len', LENS, want.len) + '</div><div class="pd-opt"><span class="hw-plab">Gäste</span>' + seg('guests', GUESTS, want.guests) + '</div></div>' +
+      '<div class="clip-ideas">' + IDEAS.map(i => '<button class="clip-idea" data-a="idea">' + esc(i) + '</button>').join('') + '</div>' +
+      (list.length ? '<h3 class="clip-h3">Deine Folgen</h3><div class="pd-list">' + list.map(m => '<div class="pd-item" data-a="open" data-id="' + m.id + '" role="button" tabindex="0"><span class="pd-ems">' + m.speakers.map((s, i) => '<i style="--c:' + COLORS[i % COLORS.length] + '">' + (i === 0 ? '🫧' : esc(s.emoji || '🎙️')) + '</i>').join('') + '</span><span class="pd-it"><b>' + esc(m.titel) + '</b><span>' + fmt(m.dur) + ' · ' + m.speakers.map(s => esc(s.name)).join(', ') + ' · ' + new Date(m.created).toLocaleDateString('de-DE') + '</span></span><button class="clip-del pd-del" data-a="del" data-id="' + m.id + '" aria-label="Löschen">×</button></div>').join('') + '</div>' : '') +
+      '<p class="hw-p clip-note">Die Stimmen laufen direkt auf deinem Gerät – kostenlos und unbegrenzt. Beim ersten Mal lädt Blob die Stimmen der Gäste (je ca. 20–80 MB), danach sind sie gespeichert.</p>' +
+      '</div>';
+    const ta = $('#podReq'); if (pending) { ta.value = pending; pending = ''; }
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !isTouch) { e.preventDefault(); make(ta.value); } });
+  }
+  function liveStatus(jb) {
+    if (jb.failed) return '';
+    if (jb.done) return '';
+    const bits = [];
+    if (!jb.plan) bits.push(jb.status || 'Blob plant die Folge …');
+    else {
+      if (jb.written < jb.segs.length) bits.push('Drehbuch: ' + jb.written + ' von ' + jb.segs.length + ' Teilen');
+      const dls = Object.entries(jb.dl).filter(([, v]) => v < 1);
+      if (dls.length) bits.push('Stimmen laden: ' + Math.round(dls.reduce((a, [, v]) => a + v, 0) / dls.length * 100) + ' %');
+      else if (jb.units.length) bits.push('Stimmen: ' + Math.min(100, Math.round(jb.synthDone / Math.max(1, jb.units.length) * (jb.written / jb.segs.length) * 100)) + ' %');
+      if (!jb.blocks.length) bits.push('gleich geht’s los …');
+    }
+    return bits.join(' · ');
+  }
+  function updateLive() {
+    if (!isOpen || view !== 'play' || !cur) return;
+    const jb = cur.jb;
+    const el = $('#podLive'); if (el && jb) { const t = liveStatus(jb); el.textContent = t; el.hidden = !t; }
+    if (jb && jb.failed) { render(); return; }
+    // neue Zeilen anhängen
+    const box = $('#podLines'); const lines = linesOf(cur), sps = speakersOf(cur);
+    if (box) {
+      const have = box.children.length;
+      if (lines.length > have) box.insertAdjacentHTML('beforeend', lines.slice(have).map((l, k) => lineHtml(l, have + k, sps)).join(''));
+      // Zeiten nachtragen
+      lines.forEach((l, i) => { const el2 = box.children[i]; if (el2 && l.at != null) el2.classList.add('ready'); });
+    }
+    if (jb && jb.plan && !$('#podStudio')) render();
+    const pl = $('#podPlay'); if (pl) pl.disabled = false;
+    tick();
+  }
+  const lineHtml = (l, i, sps) => { const s = sps[l.s] || {}; return '<p class="pd-line' + (l.at != null ? ' ready' : '') + '" data-li="' + i + '" data-a="jump" style="--c:' + COLORS[l.s % COLORS.length] + '"><b>' + esc(s.name || '') + '</b>' + esc(l.t) + '</p>'; };
+  function renderPlay() {
+    const jb = cur.jb, m = cur.meta, sps = speakersOf(cur);
+    if (jb && jb.failed) {
+      body.innerHTML = '<div class="hw-card"><h2 class="hw-h">Das hat nicht geklappt</h2><p class="hw-p hw-warn">' + esc(jb.failed) + '</p><div class="hw-bar"><button class="btn solid" data-a="retry">Nochmal versuchen</button><button class="btn" data-a="back">Zurück</button></div></div>';
+      return;
+    }
+    const title = m ? m.titel : jb && jb.plan ? jb.plan.titel : 'Blob macht deinen Podcast';
+    const desc = m ? m.beschreibung : jb && jb.plan ? jb.plan.beschreibung || '' : '';
+    body.innerHTML = '<div class="hw-card pd-card">' +
+      '<div class="ls-head"><button class="icon-btn" data-a="back" aria-label="Zurück"><svg class="i"><use href="#i-left"/></svg></button><h2 class="hw-h">' + esc(title) + '</h2></div>' +
+      (desc ? '<p class="hw-p">' + esc(desc) + '</p>' : '') +
+      (sps.length ? '<div class="pd-studio" id="podStudio">' + sps.map((s, i) => '<div class="pd-sp" data-s="' + i + '" style="--c:' + COLORS[i % COLORS.length] + '"><span class="pd-av">' + (i === 0 ? blobFace : '<span class="pd-em">' + esc(s.emoji || '🎙️') + '</span>') + '</span><b>' + esc(s.name) + '</b><small>' + esc(s.rolle || '') + '</small></div>').join('') + '</div>' : '<div class="clip-making"><div class="clip-spin"></div><div>Blob plant die Folge …</div></div>') +
+      '<div class="pd-live" id="podLive"' + (jb && !jb.done ? '' : ' hidden') + '>' + esc(jb ? liveStatus(jb) : '') + '</div>' +
+      '<div class="pd-ctrl"><button class="icon-btn pd-skip" data-a="back15" aria-label="15 Sekunden zurück">−15</button><button class="pd-play" id="podPlay" data-a="toggle" aria-label="Abspielen"></button><button class="icon-btn pd-skip" data-a="fwd30" aria-label="30 Sekunden vor">+30</button>' +
+      '<div class="pd-seek" id="podSeek"><i class="pd-buf" id="podBuf"></i><i class="pd-bar" id="podBar"></i></div><span class="clip-time" id="podTime">0:00</span></div>' +
+      '<div class="pd-opt"><span class="hw-plab">Tempo</span>' + seg('speed', SPEEDS.map(v => [String(v), String(v).replace('.', ',') + '×']), String(speed())) + '</div>' +
+      '<div class="pd-lines" id="podLines">' + linesOf(cur).map((l, i) => lineHtml(l, i, sps)).join('') + '</div>' +
+      (m ? '<div class="hw-bar"><button class="btn solid" data-a="mp3"><svg class="i"><use href="#i-download"/></svg> Als MP3 speichern</button><button class="btn" data-a="video" id="podVid" hidden><svg class="i"><use href="#i-video"/></svg> Als Video (für Fotos)</button><span class="pd-savest" id="podSaveSt"></span><span class="hw-sp"></span><button class="btn" data-a="again">Neu machen</button></div>' +
+        '<p class="hw-p clip-note">MP3: in „Dateien“ sichern oder an andere Apps schicken. ' + (isIOS() ? 'Fürs Fotos-Album nimm „Als Video“ und dann „Video sichern“.' : '') + '</p>'
+        : '<div class="hw-bar"><span class="hw-sp"></span><button class="btn" data-a="cancel">Abbrechen</button></div><p class="hw-p clip-note">Du kannst schon anhören, während Blob den Rest fertig macht. Speichern geht, sobald alles fertig ist.</p>') +
+      '</div>';
+    setupPlayer(cur); syncBtn(); lastLine = -2; tick();
+    const sk = $('#podSeek');
+    sk.addEventListener('click', (e) => { const r = sk.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * estTotal()); });
+    if (m) canVideo().then(ok => { const v = $('#podVid'); if (v) v.hidden = !ok; });
+  }
+  const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  body.addEventListener('click', async (e) => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const a = el.dataset.a;
+    if (a === 'make') make(($('#podReq') || {}).value);
+    else if (a === 'idea') { $('#podReq').value = el.textContent; $('#podReq').focus(); }
+    else if (a === 'len' || a === 'guests') { want[a] = el.dataset.v; saveWant(); el.parentElement.querySelectorAll('.hw-seg').forEach(b => { b.classList.toggle('on', b === el); b.setAttribute('aria-checked', b === el); }); }
+    else if (a === 'speed') { state.settings.podSpeed = +el.dataset.v; try { window.save(); } catch (_) {} if (P) { P.au.playbackRate = speed(); P.au.defaultPlaybackRate = speed(); } el.parentElement.querySelectorAll('.hw-seg').forEach(b => b.classList.toggle('on', b === el)); }
+    else if (a === 'toggle') { if (P && P.playing) pause(); else play(); }
+    else if (a === 'back15') seek(now() - 15);
+    else if (a === 'fwd30') seek(now() + 30);
+    else if (a === 'jump') { const l = linesOf(cur)[+el.dataset.li]; if (l && l.at != null) { seek(l.at); if (P && !P.playing) play(); } }
+    else if (a === 'back') { pause(); view = 'start'; if (job && job.failed) job = null; render(); }
+    else if (a === 'openJob') { if (job) { cur = { jb: job, meta: job.meta || null }; view = 'play'; render(); } }
+    else if (a === 'open') {
+      if (e.target.closest('[data-a="del"]')) return;
+      const m = list.find(x => x.id === el.dataset.id); if (!m) return;
+      if (job && job.meta && job.meta.id === m.id && job.mp3Url) { cur = { jb: job, meta: m }; }
+      else { const b = await dbGet('mp3:' + m.id); if (!b) { toast('Die Audiodatei fehlt', 'i-alert'); return; } stopPlayer(); cur = { meta: m, blocks: [{ url: URL.createObjectURL(b), start: 0, dur: m.dur }] }; }
+      view = 'play'; render(); body.scrollTop = 0;
+    }
+    else if (a === 'del') { const m = list.find(x => x.id === el.dataset.id); if (!m || !confirm('„' + m.titel + '“ löschen?')) return; list = list.filter(x => x !== m); await storeList(); await dbDel('mp3:' + m.id); render(); }
+    else if (a === 'cancel') { if (confirm('Podcast abbrechen?')) cancel(); }
+    else if (a === 'retry' || a === 'again') { const r = (cur && (cur.meta ? cur.meta.req : cur.jb && cur.jb.req)) || ''; job = null; pause(); make(r); }
+    else if (a === 'mp3') saveMp3();
+    else if (a === 'video') saveVideo();
+  });
+  body.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.pd-item')) { e.preventDefault(); e.target.click(); } });
+  $('#podClose').addEventListener('click', () => close());
+  document.addEventListener('keydown', (e) => { if (!isOpen || view !== 'play' || e.target.closest('input,textarea')) return; if (e.key === ' ') { e.preventDefault(); if (P && P.playing) pause(); else play(); } else if (e.key === 'ArrowLeft') seek(now() - 15); else if (e.key === 'ArrowRight') seek(now() + 30); });
+
+  async function open(text = '') {
+    if (state.voice) Voice.close();
+    try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); if (Anst.isOpen) Anst.close(); } catch (_) {}
+    await load();
+    isOpen = true; root.hidden = false;
+    app.classList.add('pod-on');
+    if (isMobile()) app.classList.remove('sb-open');
+    if (view === 'play' && !cur) view = 'start';
+    if (text) { if (job && !job.done && !job.failed) { cur = { jb: job, meta: null }; view = 'play'; } else { pending = ''; render(); make(text); return; } }
+    render();
+  }
+  function prefill(text) { pending = text; open(); }
+  function close() {
+    if (!isOpen) return;
+    pause();
+    isOpen = false; app.classList.remove('pod-on');
+    setTimeout(() => { if (!isOpen) root.hidden = true; }, 260);
+  }
+  return { open, close, prefill, get isOpen() { return isOpen; }, _job: () => job, _P: () => P, _wishes: wishes, _list: () => list, _cast: castVoices };
+})();
+// „Mach mir einen Podcast über …“ → Podcast
+const wantsPodcast = (t) => /\bpodcast/i.test(t) && /\b(mach|mache|erstell|erstelle|nimm|produzier|bau|gib|schreib|starte?)\w*\b/i.test(t);
 /* ---------- Anstehendes: Tests, Klassenarbeiten, Vorträge … mit Notizen, Bildern und Datum ---------- */
 const Anst = (() => {
   const root = $('#anst'), body = $('#anstBody'), prog = $('#anstProg');
@@ -11726,6 +12552,7 @@ const Anst = (() => {
       (isNew ? '' : '<div class="an-use"><span class="an-lab">Mit Blob lernen</span><div class="hw-bar">' +
         '<button class="btn" data-a="useClip"><svg class="i"><use href="#i-video"/></svg> Erklärvideo</button>' +
         '<button class="btn" data-a="useLearn"><svg class="i"><use href="#i-book"/></svg> Lernstoff</button>' +
+        '<button class="btn" data-a="usePod"><svg class="i"><use href="#i-podcast"/></svg> Podcast</button>' +
         '<button class="btn" data-a="useBoard"><svg class="i"><use href="#i-board"/></svg> An der Tafel</button>' +
         '<button class="btn" data-a="useChat"><svg class="i"><use href="#i-chat"/></svg> Im Chat fragen</button></div></div>') +
       '</div>';
@@ -11768,10 +12595,11 @@ const Anst = (() => {
     else if (a === 'addImg') addImgs();
     else if (a === 'rmImg') { const i = draft.bilder.findIndex(b => b.id === el.dataset.id); if (i >= 0 && confirm('Foto entfernen?')) { draft.bilder.splice(i, 1); if (cur) commit(); render(); } }
     else if (a === 'zoom') { const b = draft.bilder.find(x => x.id === el.dataset.id); if (b) openLightbox(b.url); }
-    else if (a === 'useClip' || a === 'useLearn' || a === 'useBoard' || a === 'useChat') {
+    else if (a === 'useClip' || a === 'useLearn' || a === 'useBoard' || a === 'useChat' || a === 'usePod') {
       const it = cur; commit(); close();
       if (a === 'useClip') Clip.open('Erkläre mir den Stoff für ' + ask(it));
       else if (a === 'useLearn') Learn.prefill('Lernstoff für ' + ask(it), it.datum && daysUntil(it.datum) > 0 ? it.datum : '');
+      else if (a === 'usePod') Podcast.prefill('Podcast für ' + ask(it));
       else if (a === 'useBoard') Tafel.open('Erkläre mir an der Tafel das Wichtigste für ' + ask(it));
       else { newChat(); setImageMode(false); input.value = 'Hilf mir, mich auf ' + ask(it) + ' vorzubereiten: '; autosize(); updateSendBtn(); input.focus(); }
     }
@@ -11781,7 +12609,7 @@ const Anst = (() => {
 
   async function open() {
     if (state.voice) Voice.close();
-    try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); } catch (_) {}
+    try { if (HW.isOpen) HW.close(); if (Clip.isOpen) Clip.close(); if (Learn.isOpen) Learn.close(); if (Podcast.isOpen) Podcast.close(); } catch (_) {}
     await load();
     isOpen = true; root.hidden = false;
     app.classList.add('anst-on');
