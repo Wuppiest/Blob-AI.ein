@@ -255,6 +255,7 @@ Unter **Podcast** in der Seitenleiste macht Blob eine Podcast-Folge „Blob erkl
   - Die Stimmen laufen direkt auf dem Gerät, kostenlos und unbegrenzt, ohne iPhone-Einstellungen.
   - Beim ersten Mal lädt die App die Stimmen der Gäste (je ca. 20–80 MB). Danach sind sie gespeichert.
 - **Abspielen:** Du hast Play/Pause, 15 Sekunden zurück, 30 Sekunden vor und eine Zeitleiste zum Springen. Das Tempo stellst du von 0,75× bis 2× ein, die Stimmen bleiben dabei natürlich. Mitlesen geht auch: Der Text läuft mit, und ein Tipp auf eine Zeile springt dorthin.
+- **∞ Endlos:** Mit diesem Knopf neben dem Tempo fängt der Podcast am Ende sofort wieder von vorn an, so oft du willst. Das ist zum Beispiel zum Einschlafen oder zum Wiederholen gedacht. Ist der Podcast fertig, läuft die Schleife ohne Lücke weiter, auch bei gesperrtem Bildschirm. Die App merkt sich die Einstellung.
 - **Steuerung am Sperrbildschirm:** Am Handy kannst du den Podcast auch am Sperrbildschirm steuern.
 - **Speichern:** „Als MP3 speichern“ öffnet das Teilen-Menü, z. B. für „In Dateien sichern“ oder WhatsApp. „Als Video“ macht ein Video mit Titelbild, das du in Fotos sichern kannst. Den Knopf gibt es nur, wenn der Browser Videos erstellen kann.
 - **Deine Folgen:** Die letzten 25 Folgen bleiben auf dem Gerät gespeichert.

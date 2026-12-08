@@ -983,6 +983,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .pd-line b{color:var(--c);margin-right:8px;font-weight:700}
 .pd-line:hover{background:var(--surface-2)}
 .pd-line.on{color:var(--text);background:var(--surface-2)}
+.pd-loop{margin-left:4px;font-size:13px;padding:6px 11px;white-space:nowrap}
+.pd-loop.on{color:var(--accent,#3ccfb0);border-color:var(--accent,#3ccfb0)}
 .pd-savest{font-size:13px;color:var(--text-2)}
 @media (max-width:640px){
   .pd-opt{flex-direction:column;align-items:flex-start;gap:6px}
@@ -12063,6 +12065,9 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
   /* ---------- Abspielen ---------- */
   let P = null;   // { jb?, meta, blocks, bi, au, wait }
   const speed = () => { const v = +state.settings.podSpeed; return SPEEDS.includes(v) ? v : 1; };
+  const loopOn = () => !!state.settings.podLoop;
+  // Endlos: Ist alles in einer Datei, wiederholt der Player selbst (lückenlos, auch bei gesperrtem Bildschirm)
+  const syncLoop = () => { if (P) P.au.loop = loopOn() && P.blocks.length === 1 && !(P.cur.jb && !P.cur.jb.done); };
   function mkAudio() {
     const au = new Audio(); au.preload = 'auto';
     try { au.preservesPitch = true; au.mozPreservesPitch = true; au.webkitPreservesPitch = true; } catch (_) {}
@@ -12101,7 +12106,7 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
     if (P.au.getAttribute('src') !== b.url) P.au.src = b.url;
     const setT = () => { try { P.au.currentTime = Math.max(0, Math.min(b.dur - .05, off)); } catch (_) {} };
     if (P.au.readyState >= 1) setT(); else P.au.addEventListener('loadedmetadata', setT, { once: true });
-    P.au.playbackRate = speed(); P.au.defaultPlaybackRate = speed();
+    P.au.playbackRate = speed(); P.au.defaultPlaybackRate = speed(); syncLoop();
     if (go) P.au.play().then(() => { P.switching = false; }).catch(e => { P.switching = false; P.playing = false; syncBtn(); console.warn(e); });
     else P.switching = false;
     return true;
@@ -12123,6 +12128,7 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
     if (P.jb && P.jb.mp3Url && P.blocks === P.jb.blocks) { const jb = P.jb; P.blocks = [{ url: jb.mp3Url, start: 0, dur: jb.meta.dur }]; P.jb = null; jb.blocks.forEach(b => URL.revokeObjectURL(b.url)); jb.blocks = P.blocks; if (t < jb.meta.dur - .3) { loadBlock(0, t); return; } }
     if (P.bi + 1 < P.blocks.length) { loadBlock(P.bi + 1, 0); return; }
     if (P.cur.jb && !P.cur.jb.done) { P.bi = P.blocks.length; P.wait = true; syncBtn(); return; }
+    if (loopOn() && P.playing) { lastLine = -2; loadBlock(0, 0); return; }
     P.playing = false; P.bi = 0; syncBtn(); tick();
   }
   function onNewBlock() { if (P && P.wait && P.playing) { P.wait = false; loadBlock(P.blocks.length - 1 >= P.bi ? P.bi : P.blocks.length - 1, 0); } if (isOpen && view === 'play') tick(); }
@@ -12325,7 +12331,7 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
       '<div class="pd-live" id="podLive"' + (jb && !jb.done ? '' : ' hidden') + '>' + esc(jb ? liveStatus(jb) : '') + '</div>' +
       '<div class="pd-ctrl"><button class="icon-btn pd-skip" data-a="back15" aria-label="15 Sekunden zurück">−15</button><button class="pd-play" id="podPlay" data-a="toggle" aria-label="Abspielen"></button><button class="icon-btn pd-skip" data-a="fwd30" aria-label="30 Sekunden vor">+30</button>' +
       '<div class="pd-seek" id="podSeek"><i class="pd-buf" id="podBuf"></i><i class="pd-bar" id="podBar"></i></div><span class="clip-time" id="podTime">0:00</span></div>' +
-      '<div class="pd-opt"><span class="hw-plab">Tempo</span>' + seg('speed', SPEEDS.map(v => [String(v), String(v).replace('.', ',') + '×']), String(speed())) + '</div>' +
+      '<div class="pd-opt"><span class="hw-plab">Tempo</span>' + seg('speed', SPEEDS.map(v => [String(v), String(v).replace('.', ',') + '×']), String(speed())) + '<button class="clip-tg pd-loop' + (loopOn() ? ' on' : '') + '" data-a="loop" aria-pressed="' + loopOn() + '" title="Immer wieder von vorn abspielen – z. B. zum Einschlafen und Wiederholen">∞ Endlos</button></div>' +
       '<div class="pd-lines" id="podLines">' + linesOf(cur).map((l, i) => lineHtml(l, i, sps)).join('') + '</div>' +
       (m ? '<div class="hw-bar"><button class="btn solid" data-a="mp3"><svg class="i"><use href="#i-download"/></svg> Als MP3 speichern</button><button class="btn" data-a="video" id="podVid" hidden><svg class="i"><use href="#i-video"/></svg> Als Video (für Fotos)</button><span class="pd-savest" id="podSaveSt"></span><span class="hw-sp"></span><button class="btn" data-a="again">Neu machen</button></div>' +
         '<p class="hw-p clip-note">MP3: in „Dateien“ sichern oder an andere Apps schicken. ' + (isIOS() ? 'Fürs Fotos-Album nimm „Als Video“ und dann „Video sichern“.' : '') + '</p>'
@@ -12345,6 +12351,7 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
     else if (a === 'idea') { $('#podReq').value = el.textContent; $('#podReq').focus(); }
     else if (a === 'len' || a === 'guests') { want[a] = el.dataset.v; saveWant(); el.parentElement.querySelectorAll('.hw-seg').forEach(b => { b.classList.toggle('on', b === el); b.setAttribute('aria-checked', b === el); }); }
     else if (a === 'speed') { state.settings.podSpeed = +el.dataset.v; try { window.save(); } catch (_) {} if (P) { P.au.playbackRate = speed(); P.au.defaultPlaybackRate = speed(); } el.parentElement.querySelectorAll('.hw-seg').forEach(b => b.classList.toggle('on', b === el)); }
+    else if (a === 'loop') { state.settings.podLoop = !loopOn(); try { window.save(); } catch (_) {} syncLoop(); el.classList.toggle('on', loopOn()); el.setAttribute('aria-pressed', loopOn()); }
     else if (a === 'toggle') { if (P && P.playing) pause(); else play(); }
     else if (a === 'back15') seek(now() - 15);
     else if (a === 'fwd30') seek(now() + 30);
