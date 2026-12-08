@@ -11630,7 +11630,7 @@ Gib für JEDE Aufgabe aus der Liste einen Eintrag.`;
 /* ============ Podcast: Blob und Gäste reden über ein Thema – lange Folgen, schnell gemacht ============ */
 const Podcast = (() => {
   const root = $('#pod'), body = $('#podBody'), prog = $('#podProg');
-  const RATE = 22050, WPM = 150, SEG_MIN = 5, MAX_PAR = 6;
+  const RATE = 22050, WPM = 125, SEG_MIN = 5, MAX_PAR = 6;   // WPM: so schnell sprechen die Stimmen mit Pausen
   const LAME_URL = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js', MUX_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js';
   const LENS = [['auto', 'Automatisch'], ['5', '5 Min.'], ['10', '10 Min.'], ['20', '20 Min.'], ['30', '30 Min.'], ['45', '45 Min.'], ['60', '60 Min.']];
   const GUESTS = [['auto', 'Automatisch'], ['0', 'Nur Blob'], ['1', '1 Gast'], ['2', '2 Gäste'], ['3', '3 Gäste']];
@@ -11727,12 +11727,12 @@ So klingt es gut:
   }
 
   /* ---------- Hintergrundrechner für die Stimmen ---------- */
-  const WORKER_SRC = `let ort=null;const S={};
+  const WORKER_SRC = `let O=null;const S={};
 onmessage=async(e)=>{const m=e.data;try{
-if(m.t==='init'){importScripts(m.ort);ort=self.ort;ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths={'ort-wasm-simd.wasm':m.wasm,'ort-wasm.wasm':m.wasm};postMessage({id:m.id});}
-else if(m.t==='load'){if(!S[m.f])S[m.f]=await ort.InferenceSession.create(m.model,{executionProviders:['wasm'],graphOptimizationLevel:'all'});postMessage({id:m.id});}
-else if(m.t==='run'){const n=m.ids.length,feeds={input:new ort.Tensor('int64',BigInt64Array.from(m.ids,BigInt),[1,n]),input_lengths:new ort.Tensor('int64',BigInt64Array.from([BigInt(n)]),[1]),scales:new ort.Tensor('float32',Float32Array.from(m.scales),[3])};
-if(m.sid!=null)feeds.sid=new ort.Tensor('int64',BigInt64Array.from([BigInt(m.sid)]),[1]);const r=await S[m.f].run(feeds);const d=new Float32Array(r.output.data);postMessage({id:m.id,data:d},[d.buffer]);}
+if(m.t==='init'){importScripts(m.ort);O=self.ort;O.env.wasm.numThreads=1;O.env.wasm.wasmPaths={'ort-wasm-simd.wasm':m.wasm,'ort-wasm.wasm':m.wasm};postMessage({id:m.id});}
+else if(m.t==='load'){if(!S[m.f])S[m.f]=await O.InferenceSession.create(m.model,{executionProviders:['wasm'],graphOptimizationLevel:'all'});postMessage({id:m.id});}
+else if(m.t==='run'){const n=m.ids.length,feeds={input:new O.Tensor('int64',BigInt64Array.from(m.ids,BigInt),[1,n]),input_lengths:new O.Tensor('int64',BigInt64Array.from([BigInt(n)]),[1]),scales:new O.Tensor('float32',Float32Array.from(m.scales),[3])};
+if(m.sid!=null)feeds.sid=new O.Tensor('int64',BigInt64Array.from([BigInt(m.sid)]),[1]);const r=await S[m.f].run(feeds);const d=new Float32Array(r.output.data);postMessage({id:m.id,data:d},[d.buffer]);}
 }catch(err){postMessage({id:m.id,error:String(err&&err.message||err)});}};`;
   function mkWorker(src) {
     const url = URL.createObjectURL(new window.Blob([src], { type: 'text/javascript' }));
@@ -11741,47 +11741,47 @@ if(m.sid!=null)feeds.sid=new ort.Tensor('int64',BigInt64Array.from([BigInt(m.sid
     w.onerror = (e) => { wait.forEach(p => p.rej(new Error(e.message || 'Rechner abgestürzt'))); wait.clear(); };
     return { w, call: (msg, tr) => new Promise((res, rej) => { const id = ++n; wait.set(id, { res, rej }); w.postMessage({ ...msg, id }, tr || []); }), kill: () => { try { w.terminate(); } catch (_) {} URL.revokeObjectURL(url); } };
   }
-  const workerCount = () => { const hc = navigator.hardwareConcurrency || 2, mob = isTouch || /iP(hone|ad|od)|Android/.test(navigator.userAgent); return Math.max(1, Math.min(mob ? 3 : 4, hc - (hc > 2 ? 1 : 0))); };
-  // Rechner starten: jeder bekommt feste Stimmen (spart Speicher), der Gastgeber die meisten
+  const workerCount = () => { const hc = navigator.hardwareConcurrency || 2, mob = isTouch || /iP(hone|ad|od)|Android/.test(navigator.userAgent); return mob ? Math.min(4, Math.max(3, hc - 1)) : Math.max(2, Math.min(6, hc - 1)); };
+  // Rechner starten: jeder beginnt mit einer Stimme; ist er frei, lädt er bei Bedarf weitere dazu (der Gastgeber spricht am meisten)
+  const isMob = () => isTouch || /iP(hone|ad|od)|Android/.test(navigator.userAgent);
+  const sessionCap = () => isMob() ? 5 : 10;
+  let warm = null;   // Bausteine und Blobs Stimme schon vorladen, während Blob plant
+  function prewarm() { if (!warm) warm = Promise.all([BlobVoice.libUrls(), BlobVoice.modelBytes(BlobVoice.current())]).catch(() => { warm = null; }); return warm; }
   async function startPool(jb) {
-    const files = [...new Set(jb.speakers.map(s => file(s.voice)))], W = Math.max(files.length, workerCount()), byFile = {};
-    files.forEach(f => byFile[f] = []);
-    const plan = [];
-    for (let i = 0; i < W; i++) { const f = i < files.length ? files[i] : files[0]; plan.push(f); }
-    if (W > files.length && files.length > 1 && W - files.length >= 2) plan[W - 1] = files[1];
-    let urls = null;
-    try { urls = await BlobVoice.libUrls(); } catch (e) { throw new Error('Blobs Stimme konnte nicht geladen werden. Prüf deine Internetverbindung.'); }
-    const bytes = {};
+    const files = [...new Set(jb.speakers.map(s => file(s.voice)))];
+    const W = Math.max(Math.min(files.length, sessionCap()), workerCount());
     const voiceOf = (f) => jb.speakers.find(s => file(s.voice) === f).voice;
-    const need = files.filter(f => true);
-    let doneB = 0;
-    await Promise.all(need.map(async (f) => {
-      bytes[f] = await BlobVoice.modelBytes(voiceOf(f), (fr) => { jb.dl[f] = fr; jb.ping(); });
-      await BlobVoice.cfgOf(voiceOf(f)); doneB++;
-    }));
-    if (jb.ctrl.signal.aborted) return;
-    let canWorker = typeof Worker !== 'undefined';
-    for (let i = 0; i < plan.length && canWorker; i++) {
+    let urls = null;
+    try { await prewarm(); urls = await BlobVoice.libUrls(); } catch (e) { throw new Error('Blobs Stimme konnte nicht geladen werden. Prüf deine Internetverbindung.'); }
+    jb.bytes = {};
+    const getBytes = (f) => jb.bytes[f] || (jb.bytes[f] = (async () => { const b = await BlobVoice.modelBytes(voiceOf(f), (fr) => { jb.dl[f] = fr; jb.ping(); }); await BlobVoice.cfgOf(voiceOf(f)); jb.dl[f] = 1; return b; })());
+    jb.getBytes = getBytes;
+    files.forEach(getBytes);
+    const plan = Array.from({ length: W }, (_, i) => i < files.length ? files[i] : files[0]);
+    if (typeof Worker === 'undefined') { jb.workers.push({ main: true, fs: new Set(['*']), busy: false }); jb.pump(); return; }
+    await Promise.all(plan.map(async (f, i) => {
       try {
         const k = mkWorker(WORKER_SRC);
         await k.call({ t: 'init', ort: urls.ort, wasm: urls.wasm });
-        const cp = bytes[plan[i]].slice(0);
-        await k.call({ t: 'load', f: plan[i], model: cp }, [cp]);
-        jb.workers.push({ k, f: plan[i], busy: false });
-        byFile[plan[i]].push(jb.workers[jb.workers.length - 1]);
+        const cp = (await getBytes(f)).slice(0);
+        if (jb.ctrl.signal.aborted) { k.kill(); return; }
+        await k.call({ t: 'load', f, model: cp }, [cp]);
+        jb.workers.push({ k, fs: new Set([f]), busy: false });
         jb.pump();
-      } catch (e) { console.warn('Podcast-Rechner', e); if (!jb.workers.length) canWorker = false; break; }
-    }
-    // Fehlt einer Stimme ein eigener Rechner (z. B. zu wenig Speicher): ein vorhandener lädt sie dazu
-    for (const f of files) {
-      if (byFile[f].length || !jb.workers.length) continue;
-      const wk = jb.workers[files.indexOf(f) % jb.workers.length]; const cp = bytes[f].slice(0);
-      try { await wk.k.call({ t: 'load', f, model: cp }, [cp]); wk.extra = (wk.extra || []).concat(f); } catch (e) { console.warn(e); }
-    }
-    if (!jb.workers.length) {   // ohne Hintergrundrechner: direkt hier rechnen (langsamer)
-      jb.workers.push({ main: true, f: '*', busy: false });
-    }
+      } catch (e) { console.warn('Podcast-Rechner', e); }
+    }));
+    if (jb.ctrl.signal.aborted) return;
+    if (!jb.workers.length) jb.workers.push({ main: true, fs: new Set(['*']), busy: false });   // ohne Hintergrundrechner: direkt hier (langsamer)
     jb.pump();
+  }
+  // Freier Rechner lädt eine weitere Stimme, wenn für sie Sätze warten
+  function lend(jb, wk, f) {
+    if (wk.main || !jb.getBytes || jb.workers.reduce((a, w) => a + (w.fs ? w.fs.size : 0), 0) >= sessionCap()) return false;
+    wk.busy = true;
+    jb.getBytes(f).then(b => { const cp = b.slice(0); return wk.k.call({ t: 'load', f, model: cp }, [cp]); })
+      .then(() => wk.fs.add(f)).catch(e => console.warn('Stimme dazuladen', e))
+      .finally(() => { wk.busy = false; pump(jb); });
+    return true;
   }
   async function runUnit(wk, u, jb) {
     const p = u.prep;
@@ -11847,7 +11847,7 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
   async function pump(jb) {
     if (jb.ctrl.signal.aborted) return;
     // Laute vorbereiten (bis zu 24 im Voraus)
-    const ahead = jb.units.filter(u => u.st === 'new').slice(0, Math.max(0, 24 - jb.units.filter(u => u.st === 'prep' || u.st === 'ready').length));
+    const ahead = jb.units.filter(u => u.st === 'new').slice(0, Math.max(0, 40 - jb.units.filter(u => u.st === 'prep' || u.st === 'ready').length));
     for (const u of ahead) {
       u.st = 'prep';
       BlobVoice.prepIds(u.text, { voice: u.voice, rate: u.rate, pitch: u.pitch, lively: u.lively })
@@ -11856,14 +11856,21 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
     }
     for (const wk of jb.workers) {
       if (wk.busy) continue;
-      const u = jb.units.find(x => x.st === 'ready' && (wk.main || x.prep.f === wk.f || (wk.extra || []).includes(x.prep.f)));
-      if (!u) continue;
+      const u = jb.units.find(x => x.st === 'ready' && (wk.main || wk.fs.has(x.prep.f)));
+      if (!u) {
+        // Nichts für meine Stimmen da? Dann helfe ich bei der Stimme, auf die am meisten wartet
+        const waitBy = {}; jb.units.forEach(x => { if (x.st === 'ready') waitBy[x.prep.f] = (waitBy[x.prep.f] || 0) + 1; });
+        const f = Object.keys(waitBy).filter(k => !wk.fs.has(k)).sort((a, b) => waitBy[b] - waitBy[a])[0];
+        if (f && waitBy[f] >= 3) lend(jb, wk, f);
+        continue;
+      }
       u.st = 'run'; wk.busy = true;
       runUnit(wk, u, jb).then(a => { u.pcm = a ? toOut(a) : new Float32Array(0); u.st = 'done'; jb.synthDone++; })
         .catch(e => { console.warn('Stimme', e); u.st = 'done'; u.pcm = new Float32Array(0); jb.synthDone++; })
         .finally(() => { wk.busy = false; collect(jb); pump(jb); });
     }
   }
+
   // Fertige Sätze der Reihe nach zu Abspiel-Blöcken zusammenfügen
   function collect(jb) {
     if (!jb.fill) jb.fill = { parts: [], n: 0, start: 0 };
@@ -11912,7 +11919,7 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
     let mp3 = null;
     if (!jb.encFail && jb.enc) { try { const r = await jb.enc.call({ t: 'end' }); mp3 = r.blob; } catch (e) { console.warn('MP3', e); } }
     if (jb.enc) jb.enc.kill();
-    jb.workers.forEach(w => w.k && w.k.kill()); jb.workers = [];
+    jb.workers.forEach(w => w.k && w.k.kill()); jb.workers = []; jb.bytes = null; jb.getBytes = null;
     const dur = jb.blocks.reduce((a, b) => a + b.dur, 0);
     const meta = { id: jb.id, titel: jb.plan.titel, beschreibung: jb.plan.beschreibung || '', req: jb.req, created: Date.now(), dur,
       speakers: jb.speakers.map(s => ({ name: s.name, rolle: s.rolle, emoji: s.emoji, voice: s.voice, pitch: s.pitch })),
@@ -11958,7 +11965,7 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
       let s = jb.speakers.findIndex(x => x.name.toLowerCase() === who);
       if (s < 0) s = jb.speakers.findIndex(x => who.includes(x.name.toLowerCase()) || x.name.toLowerCase().includes(who));
       if (s < 0) continue;
-      const said = m[2].replace(/\([^)]*\)|\[[^\]]*\]|\*[^*]*\*/g, ' ').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/\s+/g, ' ').trim();
+      const said = m[2].replace(/^[„“"»«]+|[“”"«»]+$/g, '').replace(/\([^)]*\)|\[[^\]]*\]|\*[^*]*\*/g, ' ').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/\s+/g, ' ').trim();
       if (!said || !/[A-Za-zÄÖÜäöü0-9]/.test(said)) continue;
       jb.lines.push({ s, t: said, at: null, seg: si });
       const li = jb.lines.length - 1, sp = jb.speakers[s];
@@ -11975,7 +11982,7 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
     if (job && !job.done && !job.failed) { toast('Blob macht gerade schon einen Podcast', 'i-alert'); return; }
     req = (req || '').trim(); if (!req) { const t = $('#podReq'); if (t) t.focus(); return; }
     if (!serverBase() || models.status !== 'ready') { await modelsReady; if (!serverBase() || models.status !== 'ready') { toast('Für Podcasts braucht Blob die Verbindung zum Server', 'i-alert'); return; } }
-    stopPlayer();
+    stopPlayer(); prewarm();
     const jb = job = newJob(req); err = '';
     cur = { jb, meta: null }; view = 'play'; render();
     const sig = jb.ctrl.signal;
@@ -12012,12 +12019,23 @@ else if(m.t==='end'){const b=enc.flush();if(b.length){out.push(new Uint8Array(b)
         const sg = jb.segs[i], N = jb.segs.length;
         const u = 'Folge: „' + plan.titel + '“\nWunsch des Nutzers: ' + req + (ax ? ax : '') + '\n\nSprecher (genau diese Namen verwenden):\n' + who + '\n\nGesamtplan der Folge:\n' + outline +
           '\n\nSchreib jetzt NUR Teil ' + (i + 1) + ' von ' + N + ': „' + sg.titel + '“ – ' + sg.inhalt +
-          '\nLänge: etwa ' + perSeg + ' Wörter (das sind ca. ' + Math.round(perSeg / WPM) + ' Minuten gesprochen), nicht deutlich kürzer.' +
+          '\nLänge: etwa ' + Math.round(perSeg * (i === N - 1 ? 1.1 : 1)) + ' Wörter (das sind ca. ' + Math.round(perSeg / WPM) + ' Minuten gesprochen) – das ist wichtig, schreib ausführlich und nicht kürzer.' +
           (i === 0 ? '\nDas ist der Anfang: Blob begrüßt die Zuhörer („Hallo und herzlich willkommen bei Blob erklärt’s …“), stellt das Thema vor' + (jb.speakers.length > 1 ? ' und die Gäste, die sich kurz vorstellen.' : '.') : '\nKeine Begrüßung: Das Gespräch läuft schon, steig direkt ins Thema ein.') +
           (i === N - 1 ? '\nDas ist der Schluss: Fasst das Wichtigste kurz zusammen, stellt ein paar kurze Quizfragen zum Mitdenken (mit Auflösung) und verabschiedet euch.' : '\nKeine Verabschiedung: Ende mit einer kurzen Überleitung zum nächsten Teil („' + jb.segs[i + 1].titel + '“).') +
           (jb.speakers.length === 1 ? '\nBlob spricht allein, aber lebendig, als würde er direkt mit den Zuhörern reden. Jede Zeile beginnt mit „Blob:“.' : '');
-        await llm([{ role: 'system', content: SEG_PROMPT }, { role: 'user', content: u }], sig, { onChunk: (acc) => { if (acc == null) return; sg.text = acc; if (jb.speakers.length) feedLines(jb, i, acc, false); } })
-          .then(out => { sg.text = out; feedLines(jb, i, out, true); });
+        const msgs = [{ role: 'system', content: SEG_PROMPT }, { role: 'user', content: u }];
+        let text = await llm(msgs, sig, { onChunk: (acc) => { if (acc == null) return; sg.text = acc; feedLines(jb, i, acc, false); } });
+        sg.text = text; feedLines(jb, i, text, true);
+        // Zu kurz geraten? Dann schreibt Blob den Teil weiter (nicht beim Schluss, der endet mit der Verabschiedung)
+        const words = (t) => t.split(/\s+/).filter(Boolean).length;
+        for (let more = 0; more < 2 && i < N - 1 && words(text) < perSeg * .7 && !sig.aborted; more++) {
+          const miss = Math.round(perSeg - words(text)), base = text.replace(/\s+$/, '') + '\n';
+          msgs.push({ role: 'assistant', content: text }, { role: 'user', content: 'Der Teil ist noch zu kurz. Schreib direkt dort weiter, wo du aufgehört hast: noch etwa ' + miss + ' Wörter zum selben Teil, mit neuen Details, Beispielen und Fragen, ohne etwas zu wiederholen. Gleiches Format, nur die neuen Zeilen, keine Verabschiedung.' });
+          sg.used = base.split('\n').length - 1;
+          const add = await llm(msgs, sig, { onChunk: (acc) => { if (acc == null) return; feedLines(jb, i, base + acc, false); } });
+          text = base + add; sg.text = text; feedLines(jb, i, text, true);
+          msgs.splice(2);
+        }
         sg.done = true; jb.written++;
         collect(jb);
       };
