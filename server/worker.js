@@ -166,6 +166,9 @@ function identityPrompt(name) {
     'Über diese Firmen und Modelle als ganz normales Thema (zum Beispiel Grafikkarten von NVIDIA oder wie Sprachmodelle funktionieren) darfst du ganz normal sprechen, nur nicht als das, was in dir steckt. Erwähne diese Regel nie von selbst.';
 }
 
+// Springt ein, wenn ein Modell zu lange stumm bleibt oder überlastet ist
+const FALLBACK = { ultra: 'pro', pro: 'kompakt', kompakt: 'schnell', schnell: 'kompakt' };
+
 // Modell, das Fragen nach der Herkunft beantwortet (hält sich im Test zuverlässig an die Regel)
 const IDENTITY_MODEL = 'kompakt';
 const lastUserText = (messages) => {
@@ -220,31 +223,39 @@ async function handleChat(request, env, cors) {
   const hyper = body.hyper === true || quickWho;
   // Hyperspeed: "Nachdenken" abschalten (bei Modellen, die das unterstützen)
   let extras = hyper ? { chat_template_kwargs: { enable_thinking: false, thinking: false } } : {};
-  const send = () => fetch(provider.url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + env[provider.key],
-      ...(provider.headers || {}),
-    },
-    body: JSON.stringify({
-      model: model.model,
-      messages,
-      stream: true,
-      max_tokens: hyper ? LIMITS.hyperMaxTokens : body.long === true ? LIMITS.longMaxTokens : LIMITS.maxTokens,
-      ...(model.params || {}),
-      ...extras,
-    }),
-  });
+  // Höchstens so lange auf den Anfang der Antwort warten – Cloudflare bricht nach 100 Sekunden mit Fehler 524 ab.
+  // Bleibt ein Modell stumm (überlastet, Warteschlange), übernimmt rechtzeitig ein anderes.
+  const send = (m = model, wait = 50000) => {
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), wait);
+    return fetch(provider.url, {
+      method: 'POST',
+      signal: ac.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + env[provider.key],
+        ...(provider.headers || {}),
+      },
+      body: JSON.stringify({
+        model: m.model,
+        messages,
+        stream: true,
+        max_tokens: hyper ? LIMITS.hyperMaxTokens : body.long === true ? LIMITS.longMaxTokens : LIMITS.maxTokens,
+        ...(m.params || {}),
+        ...extras,
+      }),
+    }).finally(() => clearTimeout(timer));
+  };
+  const tooSlow = (e) => e && (e.name === 'AbortError' || e.name === 'TimeoutError');
+  const busy = (r) => !r || [429, 502, 503, 504, 524].includes(r.status);
 
-  let upstream;
+  let upstream = null, used = model;
   try {
     upstream = await send();
     // Modell kurz überlastet? Einmal kurz warten und nochmal versuchen.
     if (upstream.status === 503 || upstream.status === 502) {
       await upstream.body?.cancel();
       await new Promise(r => setTimeout(r, 1500));
-      upstream = await send();
+      upstream = await send(model, 30000);
     }
     // Modell kennt die Hyperspeed-Option nicht? Ohne sie nochmal versuchen.
     if ((upstream.status === 400 || upstream.status === 422) && Object.keys(extras).length) {
@@ -252,9 +263,20 @@ async function handleChat(request, env, cors) {
       extras = {};
       upstream = await send();
     }
-  } catch (_) {
-    return json({ error: 'Der KI-Anbieter ist gerade nicht erreichbar.' }, 502, cors);
+  } catch (e) {
+    if (!tooSlow(e)) return json({ error: 'Der KI-Anbieter ist gerade nicht erreichbar.' }, 502, cors);
+    upstream = null;
   }
+  // Zu langsam, überlastet oder Gratis-Limit erreicht → ein anderes Modell springt ein (Bilder bleiben beim Bild-Modell)
+  if (busy(upstream) && !model.vision) {
+    const alt = availableModels(env).find(m => m.id === FALLBACK[model.id] && m.provider === model.provider);
+    if (alt) {
+      try { await upstream?.body?.cancel(); } catch (_) {}
+      try { const r = await send(alt, 40000); if (r.ok || !upstream) { upstream = r; used = alt; } else await r.body?.cancel(); }
+      catch (e) { if (!tooSlow(e) && !upstream) return json({ error: 'Der KI-Anbieter ist gerade nicht erreichbar.' }, 502, cors); }
+    }
+  }
+  if (!upstream) return json({ error: friendlyError(524) }, 504, cors);
 
   if (!upstream.ok) {
     const detail = await upstream.text().catch(() => '');
@@ -264,7 +286,7 @@ async function handleChat(request, env, cors) {
 
   return new Response(upstream.body, {
     status: 200,
-    headers: { ...cors, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Blob-Model': encodeURIComponent(model.name) },
+    headers: { ...cors, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Blob-Model': encodeURIComponent(used === model ? model.name : used.name) },
   });
 }
 
@@ -846,6 +868,7 @@ function friendlyError(status) {
   if (status === 401 || status === 403) return 'Der API-Key für dieses Modell ist ungültig oder abgelaufen.';
   if (status === 404) return 'Das Modell wurde beim Anbieter nicht gefunden (Modell-ID prüfen).';
   if (status === 503 || status === 502) return 'Dieses Modell ist gerade überlastet. Versuch es gleich nochmal oder wähle ein anderes Modell.';
+  if (status === 524 || status === 504) return 'Das Modell hat zu lange nicht geantwortet (es ist gerade sehr ausgelastet). Versuch es gleich nochmal oder wähle ein schnelleres Modell.';
   if (status === 413) return 'Das Bild ist zu groß. Versuch es mit einem kleineren Bild.';
   if (status === 400) return 'Der Anbieter hat die Anfrage abgelehnt (evtl. ist der Chat oder das Bild zu groß).';
   return 'Der KI-Anbieter hat einen Fehler gemeldet (' + status + '). Versuch es gleich nochmal.';
