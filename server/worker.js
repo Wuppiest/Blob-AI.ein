@@ -329,10 +329,13 @@ async function handleChat(request, env, cors) {
       catch (e) { if (!tooSlow(e) && !upstream) return json({ error: 'Der KI-Anbieter ist gerade nicht erreichbar.' }, 502, cors); }
     }
   }
+  // Das Ersatzmodell stellt sich bei der langen Regel sonst ständig vor – kurze Fassung reicht
+  const cfMsgs = () => messages.map((m, i) => i === 0 && m.role === 'system' && typeof m.content === 'string'
+    ? { ...m, content: m.content.replace(who, 'Du bist Blob, der Lernhelfer der App Blob-AI. Stell dich nicht vor und nenne kein Modell, keine Firma und keinen Anbieter, außer du wirst gefragt, wer du bist – dann sag nur, dass du Blob-AI bist. Antworte direkt auf die Aufgabe.') } : m);
   const cfStream = (st) => new Response(st, { status: 200, headers: { ...cors, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Blob-Model': encodeURIComponent(model.name) } });
   // Hat zuletzt nur noch Workers AI Bilder verstanden? Dann gleich dorthin
   if (skipVision && visionState.good === 'cf' && env.AI) {
-    const st = await workersVision(env, messages, hyper ? LIMITS.hyperMaxTokens : 4096);
+    const st = await workersVision(env, cfMsgs(), hyper ? LIMITS.hyperMaxTokens : 4096);
     if (st) return cfStream(st);
     visionState.good = '';
   }
@@ -360,7 +363,7 @@ async function handleChat(request, env, cors) {
   }
   // Kein Bild-Modell beim Anbieter erreichbar → Cloudflares eigene Bild-Modelle (Workers AI) springen ein
   if (model.vision && !(upstream && upstream.ok) && env.AI && left() > 15000) {
-    const st = await workersVision(env, messages, hyper ? LIMITS.hyperMaxTokens : 4096);
+    const st = await workersVision(env, cfMsgs(), hyper ? LIMITS.hyperMaxTokens : 4096);
     if (st) {
       try { await upstream?.body?.cancel(); } catch (_) {}
       visionState.good = 'cf'; visionState.downAt = Date.now();

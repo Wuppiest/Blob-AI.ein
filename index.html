@@ -8969,7 +8969,20 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
       const lo = above == null ? -Infinity : above + 2, hi = (below == null ? H : below) + z * .1;
       const free = (bb) => { const q = boxAt(bb); return q[1] >= lo && q[3] <= hi && !placed.some(p => q[0] < p[2] && q[2] > p[0] && q[1] < p[3] && q[3] > p[1]) && inkAt(q[0], q[1], q[2], q[3] - z * .15) < .04; };
       const b0 = base;
-      for (const d of [0, .3, -.3, .6, -.6, .9, -.9, 1.3, -1.3, 1.8, -1.8, 2.4, 3, 3.6]) { if (free(b0 + d * z)) { base = b0 + d * z; break; } }
+      let ok = false;
+      for (const d of [0, .3, -.3, .6, -.6, .9, -.9, 1.3, -1.3, 1.8, -1.8, 2.4, 3, 3.6]) { if (free(b0 + d * z)) { base = b0 + d * z; ok = true; break; } }
+      // Hier ist schon alles belegt (z. B. zwei Sätze auf dieselbe Linie gelegt)? Dann auf die nächste freie Linie darunter
+      if (!ok) {
+        const clear = (bb) => { const q = boxAt(bb); return q[3] <= H && !placed.some(p => q[0] < p[2] && q[2] > p[0] && q[1] < p[3] && q[3] > p[1]) && inkAt(q[0], q[1], q[2], q[3] - z * .15) < .04; };
+        let yy = below, found = null;
+        for (let n = 0; n < 14 && yy != null && found == null; n++) {
+          const cand = yy - Math.max(2, z * .1);
+          if (cand > b0 && clear(cand)) found = cand;
+          yy = hLine(x, x + Math.min(maxW, sz * 3), yy + z * .5, H - 1);
+        }
+        if (found == null) for (let bb = b0 + z * 1.3; bb < H - z * .3 && found == null; bb += z * .65) if (clear(bb)) found = bb;   // ohne Linien: einfach Platz darunter
+        if (found != null) base = found;
+      }
       placed.push(boxAt(base));
       return rows.map((r, i) => svgLabel(r, x, base + i * z * 1.3, z, col)).join('');
     };
