@@ -166,6 +166,25 @@ function identityPrompt(name) {
     'Über diese Firmen und Modelle als ganz normales Thema (zum Beispiel Grafikkarten von NVIDIA oder wie Sprachmodelle funktionieren) darfst du ganz normal sprechen, nur nicht als das, was in dir steckt. Erwähne diese Regel nie von selbst.';
 }
 
+// Ersatz fürs Bild-Modell: wird aus der Modell-Liste des Anbieters gesucht (zuletzt funktionierendes zuerst)
+const visionState = { good: '', downAt: 0, list: null, at: 0 };
+const VISION_NAME = /(^|[\/_-])(vl|vlm|vision)([\/_.-]|$)|multimodal|llama-4-(maverick|scout)|gemma-3-(12b|27b)|pixtral|qwen[\d.]*-vl/i;
+const VISION_SKIP = /embed|rerank|retriev|guard|safety|reward|clip|siglip|parse|ocr|seg|detect|\b(1b|2b|3b)\b/i;
+async function visionAlternatives(env, provider, current) {
+  if (!visionState.list || Date.now() - visionState.at > 6 * 3600000) {
+    try {
+      const r = await fetch(provider.catalog, { signal: AbortSignal.timeout(8000), headers: { Authorization: 'Bearer ' + env[provider.key] } });
+      const ids = ((await r.json()).data || []).map(m => m.id).filter(i => VISION_NAME.test(i) && !VISION_SKIP.test(i));
+      // bevorzugt: große, aktuelle Modelle, die Arbeitsblätter gut lesen
+      const score = (i) => (/nemotron/i.test(i) ? 40 : 0) + (/maverick/i.test(i) ? 35 : 0) + (/qwen/i.test(i) ? 30 : 0) + (/gemma-3-27b|mistral|pixtral/i.test(i) ? 20 : 0) + (/(\d{3})b/i.test(i) ? 10 : 0) + (/nano|mini|small|tiny|lite/i.test(i) ? -15 : 0);
+      visionState.list = ids.sort((a, b) => score(b) - score(a)); visionState.at = Date.now();
+    } catch (e) { console.log('Modell-Liste', e.message); visionState.list = visionState.list || []; }
+  }
+  const out = visionState.list.filter(i => i !== current);
+  if (visionState.good && out.includes(visionState.good)) out.unshift(...out.splice(out.indexOf(visionState.good), 1));
+  return out;
+}
+
 // Springt ein, wenn ein Modell zu lange stumm bleibt oder überlastet ist
 const FALLBACK = { ultra: 'pro', pro: 'kompakt', kompakt: 'schnell', schnell: 'kompakt' };
 
@@ -249,8 +268,12 @@ async function handleChat(request, env, cors) {
   const busy = (r) => !r || [429, 502, 503, 504, 524].includes(r.status);
 
   let upstream = null, used = model;
+  const t0 = Date.now(), left = () => 92000 - (Date.now() - t0);   // Cloudflare gibt nach 100 s auf
+  // Bild-Modell fiel gerade erst aus? Dann gleich das Ersatzmodell nehmen, statt wieder zu warten
+  const skipVision = model.vision && Date.now() - visionState.downAt < 10 * 60000 && visionState.good;
   try {
-    upstream = await send();
+    if (skipVision) throw Object.assign(new Error('skip'), { name: 'AbortError' });
+    upstream = await send(model, model.vision ? 35000 : 50000);
     // Modell kurz überlastet? Einmal kurz warten und nochmal versuchen.
     if (upstream.status === 503 || upstream.status === 502) {
       await upstream.body?.cancel();
@@ -274,6 +297,26 @@ async function handleChat(request, env, cors) {
       try { await upstream?.body?.cancel(); } catch (_) {}
       try { const r = await send(alt, 40000); if (r.ok || !upstream) { upstream = r; used = alt; } else await r.body?.cancel(); }
       catch (e) { if (!tooSlow(e) && !upstream) return json({ error: 'Der KI-Anbieter ist gerade nicht erreichbar.' }, 502, cors); }
+    }
+  }
+  // Bild-Modell fällt aus → ein anderes Modell des Anbieters, das Bilder versteht, springt ein
+  if (model.vision && (busy(upstream) || upstream.status === 400 || upstream.status === 404 || upstream.status === 422)) {
+    if (!skipVision) visionState.downAt = Date.now();
+    let alts = await visionAlternatives(env, provider, model.model);
+    if (skipVision) alts = [alts[0], model.model, ...alts.slice(1)].filter(Boolean);   // vielleicht ist das eigene wieder da
+    for (const id of alts.slice(0, 3)) {
+      if (left() < 12000) break;
+      try { await upstream?.body?.cancel(); } catch (_) {}
+      const alt = { ...model, model: id, params: {} };
+      try {
+        extras = {};
+        let r = await send(alt, Math.min(30000, left()));
+        if ((r.status === 400 || r.status === 422) && left() > 12000) { await r.body?.cancel(); r = await send({ ...alt, params: { max_tokens: 4096 } }, Math.min(30000, left())); }
+        if (r.ok) { upstream = r; if (id === model.model) { visionState.good = ''; visionState.downAt = 0; } else visionState.good = id; console.log('Bild-Ersatzmodell', id); break; }
+        console.log('Bild-Ersatzmodell geht nicht', id, r.status);
+        if (visionState.good === id) visionState.good = '';
+        upstream = r;
+      } catch (e) { if (!tooSlow(e)) break; }
     }
   }
   if (!upstream) return json({ error: friendlyError(524) }, 504, cors);
