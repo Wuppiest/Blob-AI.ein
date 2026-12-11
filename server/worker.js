@@ -167,7 +167,7 @@ function identityPrompt(name) {
 }
 
 // Ersatz fürs Bild-Modell: wird aus der Modell-Liste des Anbieters gesucht (zuletzt funktionierendes zuerst)
-const visionState = { good: '', downAt: 0, list: null, at: 0 };
+const visionState = { good: '', downAt: 0, list: null, at: 0, dead: new Set() };
 const VISION_NAME = /(^|[\/_-])(vl|vlm|vision)([\/_.-]|$)|multimodal|llama-4-(maverick|scout)|gemma-3-(12b|27b)|pixtral|qwen[\d.]*-vl/i;
 const VISION_SKIP = /embed|rerank|retriev|guard|safety|reward|clip|siglip|parse|ocr|seg|detect|\b(1b|2b|3b)\b/i;
 async function visionAlternatives(env, provider, current) {
@@ -180,7 +180,7 @@ async function visionAlternatives(env, provider, current) {
       visionState.list = ids.sort((a, b) => score(b) - score(a)); visionState.at = Date.now();
     } catch (e) { console.log('Modell-Liste', e.message); visionState.list = visionState.list || []; }
   }
-  const out = visionState.list.filter(i => i !== current);
+  const out = visionState.list.filter(i => i !== current && !visionState.dead.has(i));
   if (visionState.good && out.includes(visionState.good)) out.unshift(...out.splice(out.indexOf(visionState.good), 1));
   return out;
 }
@@ -304,8 +304,9 @@ async function handleChat(request, env, cors) {
     if (!skipVision) visionState.downAt = Date.now();
     let alts = await visionAlternatives(env, provider, model.model);
     if (skipVision) alts = [alts[0], model.model, ...alts.slice(1)].filter(Boolean);   // vielleicht ist das eigene wieder da
-    for (const id of alts.slice(0, 3)) {
-      if (left() < 12000) break;
+    let tries = 0;
+    for (const id of alts) {
+      if (left() < 12000 || tries >= 4) break;   // höchstens 4 echte Versuche; nicht vorhandene Modelle zählen nicht
       try { await upstream?.body?.cancel(); } catch (_) {}
       const alt = { ...model, model: id, params: {} };
       try {
@@ -314,9 +315,10 @@ async function handleChat(request, env, cors) {
         if ((r.status === 400 || r.status === 422) && left() > 12000) { await r.body?.cancel(); r = await send({ ...alt, params: { max_tokens: 4096 } }, Math.min(30000, left())); }
         if (r.ok) { upstream = r; if (id === model.model) { visionState.good = ''; visionState.downAt = 0; } else visionState.good = id; console.log('Bild-Ersatzmodell', id); break; }
         console.log('Bild-Ersatzmodell geht nicht', id, r.status);
+        if (r.status === 404 || r.status === 410) visionState.dead.add(id); else tries++;
         if (visionState.good === id) visionState.good = '';
         upstream = r;
-      } catch (e) { if (!tooSlow(e)) break; }
+      } catch (e) { if (!tooSlow(e)) break; tries++; }
     }
   }
   if (!upstream) return json({ error: friendlyError(524) }, 504, cors);
