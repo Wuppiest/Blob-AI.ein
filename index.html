@@ -1795,7 +1795,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
    ========================================================= */
 const BLOB_CONFIG = {
   appName: 'Blob-AI',
-  version: '1.2.1',
+  version: '1.2.2',
   serverUrl: 'https://blob-ai-ein.ben-kusche25.workers.dev',
   systemPrompt:
     'Du bist Blob-AI, ein freundlicher, schneller und präziser Assistent für Schule und Alltag. ' +
@@ -9050,11 +9050,24 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
         const printed = inkAt(tx * W, ty * H - def * .8, Math.min(W - 1, tx * W + def * 4), ty * H) > .03;
         const hit = lines.length && (Math.abs(lines[0].dy) < .015 ? lines[0] : printed ? lines.filter(o => o.dy > 0).sort((a, b) => a.dy - b.dy)[0] : null);
         if (hit) {
-          // langer Text: auf mehrere freie Linien darunter verteilen, statt ihn winzig zu machen
-          const f0 = hit.f, run = [f0].concat(fields.filter(f => f.t === 'line' && f !== f0 && !usedF.has(f) && f.y1 > f0.y1 && Math.abs(f.x0 - f0.x0) < .06).sort((a, b) => a.y1 - b.y1));
-          const rows = wrap(str, def * .95, (f0.x1 - f0.x0) * W - def * .5);
+          // Schreiblinien, die (z. B. bei schiefem Foto) in Stücke zerfallen sind, wieder zu ganzen Linien zusammensetzen
+          const free = fields.filter(f => f.t === 'line' && !usedF.has(f)), whole = (f0) => {
+            const parts = [f0];
+            for (let grew = true; grew;) { grew = false; for (const f of free) if (!parts.includes(f) && parts.some(p => Math.abs(f.y1 - p.y1) < .012 && f.x0 < p.x1 + .04 && f.x1 > p.x0 - .04)) { parts.push(f); grew = true; } }
+            return { parts, f: { t: 'line', x0: Math.min(...parts.map(p => p.x0)), x1: Math.max(...parts.map(p => p.x1)), y0: Math.min(...parts.map(p => p.y0)), y1: parts.reduce((a, p) => a + p.y1, 0) / parts.length } };
+          };
+          const run = [], seen = new Set();
+          for (const f of [hit.f].concat(free.filter(f => f.y1 > hit.f.y1 + .012).sort((a, b) => a.y1 - b.y1))) {
+            if (seen.has(f)) continue;
+            const g = whole(f); g.parts.forEach(p => seen.add(p));
+            if (run.length && Math.abs(g.f.x0 - run[0].f.x0) > .08) continue;   // nur Linien direkt darunter, gleich eingerückt
+            run.push(g); if (run.length >= 6) break;
+          }
+          // langer Text: auf mehrere freie Linien verteilen, statt ihn winzig zu machen
+          const lw = (run[0].f.x1 - run[0].f.x0) * W - def * .5;
+          const rows = labelWidth(str, def * .8) <= lw ? [str] : wrap(str, def * .95, lw);
           const n = Math.min(rows.length, run.length);
-          for (let i = 0; i < n; i++) { usedF.add(run[i]); fsvg += fieldText(run[i], i === n - 1 ? rows.slice(i).join(' ') : rows[i]); }
+          for (let i = 0; i < n; i++) { run[i].parts.forEach(p => usedF.add(p)); fsvg += fieldText(run[i].f, i === n - 1 ? rows.slice(i).join(' ') : rows[i]); }
           fn++; continue;
         }
       }
