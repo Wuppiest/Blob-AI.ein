@@ -185,6 +185,36 @@ async function visionAlternatives(env, provider, current) {
   return out;
 }
 
+// Letzter Ersatz fürs Bild-Modell: Workers AI (gleiches Gratis-Kontingent wie die Spracherkennung)
+const CF_VISION = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/google/gemma-3-12b-it'];
+async function workersVision(env, messages, maxTokens) {
+  for (const m of CF_VISION) {
+    try {
+      const out = await env.AI.run(m, { messages, stream: true, max_tokens: maxTokens });
+      if (!out || typeof out.getReader !== 'function') continue;
+      console.log('Bild-Ersatz über Workers AI', m);
+      return out.pipeThrough(cfToOpenAI());
+    } catch (e) { console.log('Workers AI Bild-Modell geht nicht', m, String(e && e.message || e).slice(0, 200)); }
+  }
+  return null;
+}
+// Workers AI schickt {"response":"…"} – die App erwartet das übliche Format mit choices[0].delta.content
+function cfToOpenAI() {
+  const enc = new TextEncoder(), dec = new TextDecoder(); let buf = '';
+  const out = (ctrl, line) => {
+    line = line.trim(); if (!line.startsWith('data:')) return;
+    const d = line.slice(5).trim();
+    if (d === '[DONE]') { ctrl.enqueue(enc.encode('data: [DONE]\n\n')); return; }
+    let j; try { j = JSON.parse(d); } catch (_) { return; }
+    const t = j.choices ? j.choices[0]?.delta?.content : j.response;
+    if (t) ctrl.enqueue(enc.encode('data: ' + JSON.stringify({ choices: [{ index: 0, delta: { content: t } }] }) + '\n\n'));
+  };
+  return new TransformStream({
+    transform(chunk, ctrl) { buf += dec.decode(chunk, { stream: true }); let i; while ((i = buf.indexOf('\n')) >= 0) { out(ctrl, buf.slice(0, i)); buf = buf.slice(i + 1); } },
+    flush(ctrl) { if (buf) out(ctrl, buf); },
+  });
+}
+
 // Springt ein, wenn ein Modell zu lange stumm bleibt oder überlastet ist
 const FALLBACK = { ultra: 'pro', pro: 'kompakt', kompakt: 'schnell', schnell: 'kompakt' };
 
@@ -299,6 +329,13 @@ async function handleChat(request, env, cors) {
       catch (e) { if (!tooSlow(e) && !upstream) return json({ error: 'Der KI-Anbieter ist gerade nicht erreichbar.' }, 502, cors); }
     }
   }
+  const cfStream = (st) => new Response(st, { status: 200, headers: { ...cors, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Blob-Model': encodeURIComponent(model.name) } });
+  // Hat zuletzt nur noch Workers AI Bilder verstanden? Dann gleich dorthin
+  if (skipVision && visionState.good === 'cf' && env.AI) {
+    const st = await workersVision(env, messages, hyper ? LIMITS.hyperMaxTokens : 4096);
+    if (st) return cfStream(st);
+    visionState.good = '';
+  }
   // Bild-Modell fällt aus → ein anderes Modell des Anbieters, das Bilder versteht, springt ein
   if (model.vision && (busy(upstream) || upstream.status === 400 || upstream.status === 404 || upstream.status === 422)) {
     if (!skipVision) visionState.downAt = Date.now();
@@ -319,6 +356,15 @@ async function handleChat(request, env, cors) {
         if (visionState.good === id) visionState.good = '';
         upstream = r;
       } catch (e) { if (!tooSlow(e)) break; tries++; }
+    }
+  }
+  // Kein Bild-Modell beim Anbieter erreichbar → Cloudflares eigene Bild-Modelle (Workers AI) springen ein
+  if (model.vision && !(upstream && upstream.ok) && env.AI && left() > 15000) {
+    const st = await workersVision(env, messages, hyper ? LIMITS.hyperMaxTokens : 4096);
+    if (st) {
+      try { await upstream?.body?.cancel(); } catch (_) {}
+      visionState.good = 'cf'; visionState.downAt = Date.now();
+      return cfStream(st);
     }
   }
   if (!upstream) return json({ error: friendlyError(524) }, 504, cors);
