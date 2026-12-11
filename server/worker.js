@@ -109,7 +109,7 @@ export default {
       'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '86400',
-      'Access-Control-Expose-Headers': 'X-Blob-Model, X-Blob-Prompt, X-Blob-Mode, X-Blob-Edit, X-Blob-Job',
+      'Access-Control-Expose-Headers': 'X-Blob-Model, X-Blob-Route, X-Blob-Prompt, X-Blob-Mode, X-Blob-Edit, X-Blob-Job',
     };
     if (allowed) cors['Access-Control-Allow-Origin'] = '*';
 
@@ -332,7 +332,8 @@ async function handleChat(request, env, cors) {
   // Das Ersatzmodell stellt sich bei der langen Regel sonst ständig vor – kurze Fassung reicht
   const cfMsgs = () => messages.map((m, i) => i === 0 && m.role === 'system' && typeof m.content === 'string'
     ? { ...m, content: m.content.replace(who, 'Du bist Blob, der Lernhelfer der App Blob-AI. Stell dich nicht vor und nenne kein Modell, keine Firma und keinen Anbieter, außer du wirst gefragt, wer du bist – dann sag nur, dass du Blob-AI bist. Antworte direkt auf die Aufgabe.') } : m);
-  const cfStream = (st) => new Response(st, { status: 200, headers: { ...cors, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Blob-Model': encodeURIComponent(model.name) } });
+  // X-Blob-Route sagt der App, wer geantwortet hat: haupt (das gewählte Modell), ersatz (anderes Modell), notfall (Workers AI)
+  const cfStream = (st) => new Response(st, { status: 200, headers: { ...cors, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Blob-Model': encodeURIComponent(model.name), 'X-Blob-Route': 'notfall' } });
   // Hat zuletzt nur noch Workers AI Bilder verstanden? Dann gleich dorthin
   if (skipVision && visionState.good === 'cf' && env.AI) {
     const st = await workersVision(env, cfMsgs(), hyper ? LIMITS.hyperMaxTokens : 4096);
@@ -353,7 +354,7 @@ async function handleChat(request, env, cors) {
         extras = {};
         let r = await send(alt, Math.min(30000, left()));
         if ((r.status === 400 || r.status === 422) && left() > 12000) { await r.body?.cancel(); r = await send({ ...alt, params: { max_tokens: 4096 } }, Math.min(30000, left())); }
-        if (r.ok) { upstream = r; if (id === model.model) { visionState.good = ''; visionState.downAt = 0; } else visionState.good = id; console.log('Bild-Ersatzmodell', id); break; }
+        if (r.ok) { upstream = r; if (id === model.model) { visionState.good = ''; visionState.downAt = 0; } else { visionState.good = id; used = { ...model, ersatz: true }; } console.log('Bild-Ersatzmodell', id); break; }
         console.log('Bild-Ersatzmodell geht nicht', id, r.status);
         if (r.status === 404 || r.status === 410) visionState.dead.add(id); else tries++;
         if (visionState.good === id) visionState.good = '';
@@ -380,7 +381,7 @@ async function handleChat(request, env, cors) {
 
   return new Response(upstream.body, {
     status: 200,
-    headers: { ...cors, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Blob-Model': encodeURIComponent(used === model ? model.name : used.name) },
+    headers: { ...cors, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Blob-Model': encodeURIComponent(used === model ? model.name : used.name), 'X-Blob-Route': used === model ? 'haupt' : 'ersatz' },
   });
 }
 

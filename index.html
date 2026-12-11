@@ -1996,6 +1996,7 @@ const Providers = {
       throw new Error(msg);
     }
     // Der Server sagt, welches Modell wirklich antwortet (z. B. Blob Vision bei Bildern)
+    Providers.lastRoute = res.headers.get('X-Blob-Route') || '';   // haupt / ersatz / notfall
     const used = res.headers.get('X-Blob-Model');
     if (used && onModel) { try { onModel(decodeURIComponent(used)); } catch (_) {} }
     yield* readSSE(res);
@@ -8989,7 +8990,7 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
     // Felder (von der App erkannt): Text genau in die Zelle bzw. auf die Linie, passend umbrochen und groß
     const fields = pic.fields || [], def = 26 / 1000 * H;
     let pen = PENS.blau, fsvg = '', fn = 0;
-    const rest = [];
+    const rest = [], usedF = new Set();
     function fieldText(f, str) {
       const X0 = f.x0 * W, X1 = f.x1 * W, Y0 = f.y0 * H, Y1 = f.y1 * H;
       if (f.t === 'line') {
@@ -9005,11 +9006,13 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
       for (;;) { rows = wrap(str, z, aw); if ((need(rows, z) <= ah && rows.every(r => labelWidth(r, z) <= aw)) || z < def * .35) break; z *= .9; }
       const rw = Math.max(...rows.map(r => labelWidth(r, z))), hg = need(rows, z);
       // in der Zelle nach freiem Platz suchen (falls schon etwas drinsteht)
-      let top = Y0 + pad;
+      let top = Y0 + pad, room = false;
       for (let t = Y0 + pad; t + hg <= Y1 - pad + 1; t += z * .5) {
         const q = [X0 + pad, t, X0 + pad + rw, t + hg];
-        if (inkAt(q[0], q[1], q[2], q[3]) < .006 && !placed.some(p => q[0] < p[2] && q[2] > p[0] && q[1] < p[3] && q[3] > p[1])) { top = t; break; }
+        if (inkAt(q[0], q[1], q[2], q[3]) < .006 && !placed.some(p => q[0] < p[2] && q[2] > p[0] && q[1] < p[3] && q[3] > p[1])) { top = t; room = true; break; }
       }
+      // Zelle ist schon bedruckt (z. B. die Vorgabe-Spalte) und nirgends frei → nicht drüberschreiben
+      if (!room && inkAt(X0 + pad, Y0 + pad, X1 - pad, Y1 - pad) > .015) return '';
       placed.push([X0 + pad, top, X0 + pad + rw, top + hg]);
       return rows.map((r, i) => svgLabel(r, X0 + pad, top + z * .95 + i * z * 1.3, z, pen)).join('');
     }
@@ -9017,15 +9020,43 @@ text = wie die gedruckte Schrift auf der Seite läuft: "normal" (waagerecht, nor
       const l = raw.trim().replace(/^[-*•]\s*/, '');
       const fc = l.match(/^(farbe|stift)\s*:?\s*(\S+)/i);
       if (fc) { pen = PENS[fc[2].toLowerCase()] || pen; rest.push(raw); continue; }
-      const ft = l.match(/^(?:text\s+|schreib\w*\s+|antwort\s+)?feld\s*:?\s*(\d+)\s*\|\s*([\s\S]+)$/i);
-      const fm = l.match(/^(kreuz|x|ankreuzen|haken|richtig|falsch|fehler)\s+feld\s*:?\s*(\d+)/i);
-      const f = ft ? fields[+ft[1] - 1] : fm ? fields[+fm[2] - 1] : null;
-      if (ft && f) { fsvg += fieldText(f, texPlain(ft[2].trim()).replace(/\\n|\n/g, ' ')); fn++; continue; }
+      let ft = l.match(/^(?:text\s+|schreib\w*\s+|antwort\s+)?feld\s*:?\s*(\d+)\s*\|\s*([\s\S]+)$/i);
+      let fm = l.match(/^(kreuz|x|ankreuzen|haken|richtig|falsch|fehler)\s+feld\s*:?\s*(\d+)/i);
+      let f = ft ? fields[+ft[1] - 1] : fm ? fields[+fm[2] - 1] : null;
+      if (ft && f) {
+        const val = texPlain(ft[2].trim()).replace(/[.!]+$/, '').trim();
+        // Platzhalter statt Antwort (z. B. „ein Name“, „…“) → nichts hinschreiben
+        if (!val || /^((ein|dein|der|mein)e?n?\s+)?(name|vorname|datum|antwort|text|satz)$|^[.…_\-–?]+$/i.test(val) || /zusammenhängender satz|hier (steht|kommt)/i.test(val)) continue;
+        // In Kästchen gehört ein Kreuz, kein Wort
+        if (f.t === 'box') {
+          // nur ein eindeutiges Kreuz übernehmen („Haken“ oder „richtig“ heißt beim Nachprüfen oft nur „passt“)
+          if (!/^(kreuz|x|✗|☒|angekreuzt|ankreuzen)$/i.test(val)) continue;
+          fm = [l, 'kreuz', ft[1]]; ft = null;
+        }
+      }
+      if (ft && f) { usedF.add(f); fsvg += fieldText(f, texPlain(ft[2].trim()).replace(/\\n|\n/g, ' ')); fn++; continue; }
       if (fm && f) {
+        usedF.add(f);
         const cx = (f.x0 + f.x1) / 2 * W, cy = f.t === 'line' ? f.y1 * H - def * .4 : (f.y0 + f.y1) / 2 * H, r = f.t === 'line' ? def * .3 : Math.min((f.x1 - f.x0) * W, (f.y1 - f.y0) * H) * .36;
         const k = fm[1].toLowerCase(), sw = Math.max(2, Math.min(W, H) / 1000 * 3.2), col = /falsch|fehler/.test(k) ? PENS.rot : /richtig/.test(k) ? PENS['grün'] : pen;
         const dd = /haken|richtig/.test(k) ? 'M' + (cx - r) + ' ' + cy + 'L' + (cx - r * .3) + ' ' + (cy + r * .7) + 'L' + (cx + r) + ' ' + (cy - r * .9) : 'M' + (cx - r) + ' ' + (cy - r) + 'L' + (cx + r) + ' ' + (cy + r) + 'M' + (cx + r) + ' ' + (cy - r) + 'L' + (cx - r) + ' ' + (cy + r);
         fsvg += '<path d="' + dd + '" fill="none" stroke="' + col + '" stroke-width="' + sw.toFixed(2) + '" stroke-linecap="round" stroke-linejoin="round"/>'; fn++; continue;
+      }
+      // Text mit Koordinaten, die auf gedruckten Text zeigen (z. B. die Aufgabe statt der Linie darunter)? Dann auf die nächste freie Schreiblinie
+      const tc = l.match(/^(?:text|schreib\w*|antwort)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)(?:\s+\d+(?:\.\d+)?)?\s*\|\s*([\s\S]+)$/i);
+      if (tc) {
+        const tx = +tc[1] / 1000, ty = +tc[2] / 1000, str = texPlain(tc[3].trim()).replace(/\\n|\n/g, ' ');
+        const lines = fields.filter(f => f.t === 'line' && !usedF.has(f) && tx < f.x1 - .02 && tx > f.x0 - .12).map(f => ({ f, dy: f.y1 - ty })).filter(o => o.dy > -.015 && o.dy < .12).sort((a, b) => Math.abs(a.dy) - Math.abs(b.dy));
+        const printed = inkAt(tx * W, ty * H - def * .8, Math.min(W - 1, tx * W + def * 4), ty * H) > .03;
+        const hit = lines.length && (Math.abs(lines[0].dy) < .015 ? lines[0] : printed ? lines.filter(o => o.dy > 0).sort((a, b) => a.dy - b.dy)[0] : null);
+        if (hit) {
+          // langer Text: auf mehrere freie Linien darunter verteilen, statt ihn winzig zu machen
+          const f0 = hit.f, run = [f0].concat(fields.filter(f => f.t === 'line' && f !== f0 && !usedF.has(f) && f.y1 > f0.y1 && Math.abs(f.x0 - f0.x0) < .06).sort((a, b) => a.y1 - b.y1));
+          const rows = wrap(str, def * .95, (f0.x1 - f0.x0) * W - def * .5);
+          const n = Math.min(rows.length, run.length);
+          for (let i = 0; i < n; i++) { usedF.add(run[i]); fsvg += fieldText(run[i], i === n - 1 ? rows.slice(i).join(' ') : rows[i]); }
+          fn++; continue;
+        }
       }
       rest.push(raw);
     }
@@ -9108,7 +9139,9 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
     ask.sheetText = blocks[blocks.length - 1];
     await drawAll();
     let fixed = 0, checked = false;
-    const rounds = state.effort === 'gering' ? 0 : deep ? 2 : 1;
+    // Antwortet gerade nur das Notfall-Modell (Hauptmodell ausgefallen), verschlechtert sein Nachprüfen oft Richtiges → dann lassen
+    const weak = Providers.lastRoute === 'notfall';
+    const rounds = state.effort === 'gering' || weak ? 0 : deep ? 2 : 1;
     for (let round = 0; round < rounds; round++) {
       const el = $('#hwAnswer'); if (el && view === 'ask') el.textContent = (ask.answer ? ask.answer + '\n\n' : '') + 'Blob prüft seine Lösungen … Das dauert etwa ½–1 Minute. Mit „Stopp“ siehst du das Blatt sofort (dann ungeprüft).';
       let fix = null;
@@ -9120,7 +9153,7 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
       fixed++;
       ask.msgs[ask.msgs.length - 1].content = ask.msgs[ask.msgs.length - 1].content.replace(SHEET_BLOCK, '').trim() + '\n\n[[extra-blatt:\n' + fix + '\n]]';
     }
-    if (rounds) ask.answer = (ask.answer ? ask.answer + '\n\n' : '') + (!checked ? 'Nicht nachgeprüft – schau bitte selbst kurz drüber.' : fixed ? '✓ Nachgeprüft – Blob hat dabei noch etwas verbessert.' : '✓ Nachgeprüft.');
+    if (rounds || weak) ask.answer = (ask.answer ? ask.answer + '\n\n' : '') + (weak ? 'Blobs Bild-KI ist gerade gestört, deshalb hat eine einfachere Ersatz-KI das gemacht. Schau bitte kurz drüber.' : !checked ? 'Nicht nachgeprüft – schau bitte selbst kurz drüber.' : fixed ? '✓ Nachgeprüft – Blob hat dabei noch etwas verbessert.' : '✓ Nachgeprüft.');
   }
   async function askBlob() {
     const ta = $('#hwAskText');
@@ -9184,7 +9217,8 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
       // nachprüfen und verbessern (höchstens zweimal), erst dann zeigen
       // gründlich (mit Nachdenken) – ohne Nachdenken „verbessert“ Blob sonst auch Richtiges. Bei Aufwand „gering“ nicht.
       let fixed = 0, checked = false;
-      const rounds = state.effort === 'gering' ? 0 : deep ? 2 : 1;
+      const weak = Providers.lastRoute === 'notfall';   // nur das Notfall-Modell erreichbar: Nachprüfen würde eher verschlimmern
+      const rounds = state.effort === 'gering' || weak ? 0 : deep ? 2 : 1;
       for (let round = 0; round < rounds; round++) {
         const el = $('#hwAnswer'); if (el && view === 'ask') el.textContent = (ask.answer ? ask.answer + '\n\n' : '') + 'Blob prüft, ob alles richtig auf dem Blatt steht … Das dauert etwa ½–1 Minute. Mit „Stopp“ siehst du das Ergebnis sofort (dann ungeprüft).';
         let fix = null;
@@ -9197,7 +9231,7 @@ Befehle: feld N | Antwort (ersetzt den Eintrag in Feld N) · weg feld N (löscht
         fixed++;
         ask.msgs[ask.msgs.length - 1].content += '\n\n(Beim Nachprüfen geändert:\n[[bild-beschriften:\n' + fix + '\n]])';
       }
-      if (rounds) ask.answer = (ask.answer ? ask.answer + '\n\n' : '') + (!checked ? 'Nicht nachgeprüft – schau bitte selbst kurz drüber.' : fixed ? '✓ Nachgeprüft – Blob hat dabei noch etwas verbessert.' : '✓ Nachgeprüft.');
+      if (rounds || weak) ask.answer = (ask.answer ? ask.answer + '\n\n' : '') + (weak ? 'Blobs Bild-KI ist gerade gestört, deshalb hat eine einfachere Ersatz-KI das gemacht. Schau bitte kurz drüber.' : !checked ? 'Nicht nachgeprüft – schau bitte selbst kurz drüber.' : fixed ? '✓ Nachgeprüft – Blob hat dabei noch etwas verbessert.' : '✓ Nachgeprüft.');
     } catch (e) {
       if (e.name !== 'AbortError') ask.err = e.message || 'Da ist etwas schiefgelaufen.';
       if (ask.msgs.length && ask.msgs[ask.msgs.length - 1].role === 'user') ask.msgs.pop();
